@@ -374,6 +374,38 @@ final class CompanyEmployeeTest extends TestCase
             ->assertSee('Pérez');
     }
 
+    public function test_employee_and_document_tables_are_alphabetical_by_visible_name(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->companyAdmin();
+        $title = $this->createJobTitle('Orden alfabético');
+
+        $this->createEmployee($title, [
+            'document_number' => '3030303030',
+            'first_names' => 'Zoe',
+            'last_name_paternal' => 'Arias',
+            'last_name_maternal' => 'Norte',
+            'email' => 'zoe.arias@sj-seguridad.test',
+        ]);
+        $this->createEmployee($title, [
+            'document_number' => '4040404040',
+            'first_names' => 'Beatriz',
+            'last_name_paternal' => 'Zuluaga',
+            'last_name_maternal' => 'Sur',
+            'email' => 'beatriz.zuluaga@sj-seguridad.test',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.index', ['status' => 'all']))
+            ->assertOk()
+            ->assertSeeInOrder(['Beatriz Zuluaga Sur', 'Zoe Arias Norte']);
+
+        $this->actingAs($admin)
+            ->get(route('company.personnel-documents.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Beatriz Zuluaga Sur', 'Zoe Arias Norte']);
+    }
+
     public function test_index_filters_by_typed_value_and_modal_fields(): void
     {
         $this->seedWithPilot();

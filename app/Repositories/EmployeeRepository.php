@@ -78,9 +78,7 @@ final class EmployeeRepository
             });
         }
 
-        return $query
-            ->orderBy('last_name_paternal')
-            ->orderBy('first_names')
+        return $this->orderByVisibleName($query)
             ->paginate($perPage)
             ->withQueryString();
     }
@@ -164,9 +162,7 @@ final class EmployeeRepository
         $this->applyIndexingState($query, $indexing);
         $this->applyDocumentFolder($query, $folder);
 
-        return $query
-            ->orderBy('last_name_paternal')
-            ->orderBy('first_names')
+        return $this->orderByVisibleName($query)
             ->paginate($perPage)
             ->withQueryString();
     }
@@ -312,6 +308,14 @@ final class EmployeeRepository
             ->orderBy('first_names')
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    private function orderByVisibleName(Builder $query): Builder
+    {
+        return $query
+            ->orderBy('first_names')
+            ->orderBy('last_name_paternal')
+            ->orderBy('last_name_maternal');
     }
 
     private function constrainByGrants(Builder $query, string $module = 'employees'): void
