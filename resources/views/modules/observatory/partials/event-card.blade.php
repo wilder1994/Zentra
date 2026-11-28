@@ -128,7 +128,23 @@
         this.moveOpen = id;
         this.siteId = @js((string) $event->installation_id);
         this.dest = 'new';
-    }
+    },
+    media: [],
+    mediaIndex: 0,
+    openMedia(items, index) {
+        this.media = items;
+        this.mediaIndex = index;
+    },
+    closeMedia() {
+        this.media = [];
+        this.mediaIndex = 0;
+    },
+    mediaPrev() {
+        if (this.mediaIndex > 0) this.mediaIndex--;
+    },
+    mediaNext() {
+        if (this.mediaIndex < this.media.length - 1) this.mediaIndex++;
+    },
 }">
     <div class="relative flex min-h-0 flex-col overflow-hidden">
         @if ($folioMap)
@@ -234,15 +250,28 @@
                     @if ($report->hasCoordinates())
                         <p class="text-[10px]" style="color: var(--ui-faint)">Pin {{ number_format((float) $report->latitude, 5) }}, {{ number_format((float) $report->longitude, 5) }}</p>
                     @endif
-                    @if ($report->videoUrl())
-                        <video src="{{ $report->videoUrl() }}" controls class="mt-2 max-h-48 w-full rounded-lg border border-slate-800"></video>
-                    @endif
-                    @if ($report->photoUrls() !== [])
+                    @php
+                        $reportMedia = [];
+                        if ($report->videoUrl()) {
+                            $reportMedia[] = ['type' => 'video', 'url' => $report->videoUrl()];
+                        }
+                        foreach ($report->photoUrls() as $photoUrl) {
+                            $reportMedia[] = ['type' => 'image', 'url' => $photoUrl];
+                        }
+                    @endphp
+                    @if ($reportMedia !== [])
                         <div class="mt-2 flex flex-wrap gap-2">
-                            @foreach ($report->photoUrls() as $url)
-                                <a href="{{ $url }}" target="_blank" rel="noopener">
-                                    <img src="{{ $url }}" alt="Evidencia" class="h-20 w-20 rounded-lg border border-slate-800 object-cover">
-                                </a>
+                            @foreach ($reportMedia as $mediaIndex => $item)
+                                <button type="button"
+                                        class="relative h-20 w-20 overflow-hidden rounded-lg border border-slate-800"
+                                        @click="openMedia(@js($reportMedia), {{ $mediaIndex }})">
+                                    @if ($item['type'] === 'video')
+                                        <video src="{{ $item['url'] }}" muted playsinline preload="metadata" class="pointer-events-none h-full w-full object-cover"></video>
+                                        <span class="pointer-events-none absolute inset-0 flex items-center justify-center text-lg text-white drop-shadow">▶</span>
+                                    @else
+                                        <img src="{{ $item['url'] }}" alt="Evidencia" class="h-full w-full object-cover">
+                                    @endif
+                                </button>
                             @endforeach
                         </div>
                     @endif
@@ -379,4 +408,20 @@
             </template>
         @endif
     @endif
+
+    <template x-teleport="body">
+        <div x-show="media.length > 0" x-cloak class="fixed inset-0 z-[80] flex items-center justify-center p-4"
+             @keydown.escape.window="if (media.length) closeMedia()"
+             @keydown.left.window="if (media.length) mediaPrev()"
+             @keydown.right.window="if (media.length) mediaNext()">
+            <div class="absolute inset-0 bg-slate-950/80" @click="closeMedia()"></div>
+            <button type="button" class="absolute left-3 top-1/2 z-10 h-10 w-10 -translate-y-1/2 rounded-full bg-slate-900/80 text-2xl text-white" x-show="mediaIndex > 0" @click="mediaPrev()" aria-label="Anterior">‹</button>
+            <div class="relative z-10 flex max-h-[85vh] max-w-5xl items-center justify-center" @click.stop>
+                <img x-show="media[mediaIndex] && media[mediaIndex].type === 'image'" :src="media[mediaIndex] ? media[mediaIndex].url : ''" alt="Evidencia" class="max-h-[85vh] max-w-full rounded-lg object-contain">
+                <video x-show="media[mediaIndex] && media[mediaIndex].type === 'video'" :src="media[mediaIndex] && media[mediaIndex].type === 'video' ? media[mediaIndex].url : ''" controls playsinline class="max-h-[85vh] max-w-full rounded-lg"></video>
+            </div>
+            <button type="button" class="absolute right-3 top-1/2 z-10 h-10 w-10 -translate-y-1/2 rounded-full bg-slate-900/80 text-2xl text-white" x-show="mediaIndex < media.length - 1" @click="mediaNext()" aria-label="Siguiente">›</button>
+            <button type="button" class="absolute right-3 top-3 z-10 h-9 rounded-lg bg-slate-900/80 px-3 text-sm text-white" @click="closeMedia()">Cerrar</button>
+        </div>
+    </template>
 </div>
