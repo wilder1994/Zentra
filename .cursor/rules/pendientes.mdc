@@ -6,4 +6,5 @@ alwaysApply: true
 
 - Todo lo definido con el usuario y **no implementado** va a `docs/PENDIENTES.md` (sección «Abiertos»), con fecha, archivos y lo que falta confirmar.
 - Al implementar uno, moverlo a «Hecho» con fecha y commit.
+- Los abiertos se numeran 1, 2, 3… Al cerrar uno, volver a numerar. No seguir con el número más alto.
 - Cuando el usuario pregunte «qué tenemos pendiente», responder desde `docs/PENDIENTES.md`.

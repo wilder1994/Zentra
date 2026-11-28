@@ -1,16 +1,16 @@
 # Pendientes (Zentra)
 
-Lista viva de lo definido y **no implementado**. Al implementar, mover a «Hecho» con fecha y commit.
+Lista viva de lo definido y **no implementado**. Al implementar, mover a «Hecho» con fecha y commit. Los abiertos se numeran **1, 2, 3…** en el orden de la lista. Al cerrar uno, se vuelven a numerar; no se sigue con el número más alto.
 
 ## Abiertos
 
-### 17. Dos cargas que el tope del pool no cubre
+### 1. Dos cargas que el tope del pool no cubre
 Definido 27 nov 2026. El pool ya está en 10 hijos. Siguen fuera de `5609367`.
 
 - Si el hash de la ruta en calle ya coincide, no recargar el GPS (`EnsureSnappedSupervisorRouteService`).
 - El tablero de instalaciones y Mi empresa no deben reconstruir el mes por un ping de supervisión.
 
-### 9. Observatorio WhatsApp: entrega 2 (videos + bandeja de revisión)
+### 2. Observatorio WhatsApp: entrega 2 (videos + bandeja de revisión)
 Definido 21 nov 2026. La conversación guiada (texto + fotos) ya existe; ver `docs/OBSERVATORIO.md`. Para usarla en producción faltan: migrar en el VPS, `META_OBSERVATORY_CLIENT_ID=82` y `META_ACCESS_TOKEN` permanente (usuario del sistema con la cuenta de WhatsApp, permisos `whatsapp_business_messaging` y `whatsapp_business_management`) en el `.env` del VPS, `config:cache` y `queue:restart`.
 
 - Videos: hecho en link y WhatsApp (mp4/webm, 30 s, 20 MB, se ve en la ficha). Sigue pendiente la bandeja de conversaciones abandonadas.
@@ -18,7 +18,7 @@ Definido 21 nov 2026. La conversación guiada (texto + fotos) ya existe; ver `do
 - Confirmar con el usuario: política de menores y retención de fotos recibidas por WhatsApp.
 - Messenger e Instagram quedan para después. No tocar el 315 ni el 555.
 
-### 8. FCM_SERVER_KEY + Firebase en APK residentes (push)
+### 3. FCM_SERVER_KEY + Firebase en APK residentes (push)
 Definido 9 nov 2026. Código listo (`SendResidentPushService`); en VPS `FCM_SERVER_KEY=` vacío a propósito.
 
 - Crear/habilitar **Cloud Messaging API (heredada)** en Firebase `zentra-cf05a` → Server key en `.env` + `config:cache`.
@@ -26,33 +26,33 @@ Definido 9 nov 2026. Código listo (`SendResidentPushService`); en VPS `FCM_SERV
 - Rehabilitar el script Push en `layouts/resident-app.blade.php` (hoy quitado: sin Firebase nativo `Push.register()` cerraba la APK tras login).
 - Sin eso: web `/r/` y APK sin push.
 
-### 6. Integraciones API: cerrar el login personal y aviso en empresa
+### 4. Integraciones API: cerrar el login personal y aviso en empresa
 Definido 21 oct 2026. Las API keys ya existen (ver Hecho 21 oct · Integraciones API).
 
 - Evaluar que la API del Observatorio solo acepte API keys y no el login personal (`POST /api/auth/login`); hoy acepta ambos.
 - En el panel empresa: «¿Necesitas conectar el Observatorio con otro sistema? Contacta a soporte».
 - Al revocar o regenerar se borra el token y con él su «último uso»; si se quiere historial, guardar el último uso en `api_integration_keys`.
 
-### 7. Siete tests viejos fallan (portería con turno de guarda y panel empresa)
+### 5. Siete tests viejos fallan (portería con turno de guarda y panel empresa)
 Visto 21 oct 2026: fallan igual en el commit `f94c887` (antes de los cambios del día), en `zentra_test`.
 
 - `CorrespondenceTest` (3), `OperateAsRoleTest::real_guard_cannot_open_admin_porteria_urls`, `ClientMemberMinorProtectionTest::client_admin_sees_minor_document_but_vigilante_does_not_at_door`, `CompanyClientExpedienteTest::doors_module_blocks_client_admin_but_not_vigilante`: el vigilante recibe 302 (lo manda a iniciar turno de portería desde el 15 oct) o 422.
 - `TenantIsolationTest::company_admin_can_access_company_panel`: espera el texto «Cartera de clientes», que ya no está en Mi empresa.
 - Falta: abrir turno de guarda en esos tests (como `PorteriaRevistaTest`) y actualizar el texto esperado.
 
-### 4. Mapa del recorrido en la ficha de turno: activar Maps Static API
+### 6. Mapa del recorrido en la ficha de turno: activar Maps Static API
 Definido 18 oct 2026. Código listo (`BuildShiftRouteMapService`).
 
 - 18 oct: el usuario activó **Maps Static API**. Falta ver una ficha de turno con el mapa en producción (turno con GPS).
 - Si la clave está restringida por sitio web, incluir el dominio de `APP_URL` (la petición sale del servidor con ese `Referer`); si es por IP, `82.25.66.93`.
 
-### 5. App de campo en tema claro: textos ilegibles
+### 7. App de campo en tema claro: textos ilegibles
 Definido 18 oct 2026 (visto en producción). Código: `field-app/index.html` (CSS).
 
 - En tema claro, `input, select, textarea, button` tienen `color: #fff` fijo: el valor de las listas y campos (p. ej. «Día», «Norte») sale blanco sobre fondo claro. El botón «Tema» casi no se ve y los subtítulos de los botones del menú tienen poco contraste.
 - Arreglo: usar `var(--ink)` en tema claro para campos y `.theme-btn`; revisar contraste de `.entry span`. Requiere PWA nueva y la APK siguiente (la 2.7 del 21 oct no lo incluye).
 
-### 2. Recorte de planilla PILA pesa 1,14 MB por empleado
+### 8. Recorte de planilla PILA pesa 1,14 MB por empleado
 Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 - Causa: el recorte copia el xlsx original completo; la imagen de fondo `xl/media/image1.png` (1,1 MB) se repite en cada empleado. SJ: 1.065 recortes ≈ 1,15 GB.
@@ -61,6 +61,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 - Detalle: [`EMPLEADOS-Y-CARGOS.md`](EMPLEADOS-Y-CARGOS.md) (Parafiscales).
 
 ## Hecho
+
+### 28 nov 2026 · Empleados y Documentos de la A a la Z
+Las tablas ordenan por el nombre que se ve (nombres y apellidos), no por el apellido. El listado de puestos no cambia. Commit `ef663d5`.
 
 ### 28 nov 2026 · Buscador de empleados sin recargar
 Al escribir o borrar, la tabla se pide en segundo plano (`fragment=1`) y el cursor se queda en el campo. Filtros y **Resultado: N** siguen recargando al aplicar. Commit `e376ca4`.
