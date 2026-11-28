@@ -36,7 +36,7 @@ El primer administrador de una empresa nueva usa **la misma ficha** (`admin.comp
 
 ## Listado
 
-Tabla: identificación, nombre, estado (Activo / Retiro), cargo, ingreso, teléfono, EPS, enlace **Ficha**. Búsqueda por nombre, documento, correo o teléfono. Filtro activos / archivados / todos. Tamaño de página 10 / 25 / 50 / 100. Acciones: **Formato**, **Carga masiva**, **Nuevo empleado**.
+Tabla: identificación, nombre, estado (Activo / Retiro), cargo, ingreso, teléfono, EPS, enlace **Ficha**. En la misma fila: buscador que filtra al escribir (identificación, nombre, estado, cargo, ingreso, teléfono, EPS o correo) y **Filtros** (modal: estado, cargo, ingreso desde/hasta, EPS). Tamaño de página en el texto **Resultado: 25** (10 / 25 / 50 / 100). Acciones: **Formato**, **Carga masiva**, **Nuevo empleado**.
 
 Filtro por cliente: pendiente. Un puesto admite varios empleados; un empleado = un puesto. El alta en el sitio solo toma gente libre; **Reasignar** está en la ficha.
 
@@ -107,7 +107,7 @@ El import lee la hoja `Empleados`, o `WM`, o la primera hoja.
 | Preview | Al aceptar |
 |---------|------------|
 | Documento nuevo | Crea la ficha |
-| Documento ya en la empresa | **Aviso.** Actualiza la ficha (nombres, cargo, tipo, correo, extras SJ-SIG, etc.). Si el cargo cambia, el aviso lo dice. No duplica. |
+| Documento ya en la empresa | **Aviso.** Fusiona por campo: igual → no toca; vacío en Excel → deja la ficha; valor distinto o ficha vacía → actualiza/llena. El aviso lista qué cambia (o «sin cambios»). No duplica. No toca documentos del módulo Documentos. |
 | Correo de otro empleado | **Error.** No se acepta el lote |
 | Mismo documento dos veces en el archivo | **Error** (duplicado interno) |
 | Cargo o tipo que no existe | **Aviso.** Se crea en el catálogo al aceptar |

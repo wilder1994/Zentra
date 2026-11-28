@@ -62,6 +62,15 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 28 nov 2026 · Tamaño de página «Resultado: 25»
+El selector de empleados muestra **Resultado: 10 / 25 / 50 / 100**, con espacio a la derecha para que la flecha no pise el número. Commit `2bbf433`.
+
+### 28 nov 2026 · Buscador y filtros de empleados
+El listado filtra al escribir por identificación, nombre, estado, cargo, ingreso, teléfono, EPS o correo. **Filtros** abre el modal de estado, cargo, ingreso desde/hasta y EPS. El tamaño de página sigue en la misma fila. Commit `2bbf433`.
+
+### 28 nov 2026 · Carga masiva de empleados: fusionar, no pisar
+Al reimportar un documento ya existente, cada campo se fusiona: igual no se toca; vacío en el Excel deja la ficha; valor nuevo o ficha vacía actualiza/llena. Los PDF del módulo Documentos no se tocan. Comparación con trim; correo en minúsculas; cargo/tipo sin importar mayúsculas. Commit `2bbf433`.
+
 ### 28 nov 2026 · PPTX del Observatorio sin reparación ni página negra
 Los gráficos usan el mismo formato de ejes y etiquetas que Supervisión (`#,##0`). PowerPoint abre el archivo sin reparar. El botón «Descargar PPTX» se queda en el tablero, pasa a «Descargando» con el borde en giro y baja el archivo por JSON; un segundo clic no lanza otra descarga. Commit `2fffba7`. El JSON del export ya no rompe por el tipo de retorno y el destello corre sobre la línea del borde: `32fc984`.
 
