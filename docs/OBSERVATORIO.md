@@ -88,7 +88,7 @@ Pestañas **Tablero** | **Eventos** (cuelgan del header, no van dentro de la bar
 
 ## Ficha
 
-Cuatro celdas compactas: mapa, ficha, novedades y bitácora, con el verde del sistema y el color del estado. En pantallas medianas y grandes con altura suficiente caben sin scroll de página. Si la pantalla es baja o es un teléfono, la página hace scroll y cada celda conserva el suyo. La ficha, las novedades y la bitácora siempre hacen scroll interno. El mapa abre en la comuna de esa sede y solo pinta ese polígono; los agrupados son los reportes de ese folio. La ficha muestra folio, estado, sede, dirección, comuna, DANE, cliente y apertura; si está cerrado, quién y cuándo. Versión = 1 + filas de bitácora; el ícono dice por qué cambió. Cada fila de la bitácora lleva la versión que produjo. Cada novedad muestra su `RP-`. Rector: Agregar / Cerrar folio.
+Cuatro celdas compactas: mapa, ficha, novedades y bitácora, con el verde del sistema y el color del estado. En pantallas medianas y grandes con altura suficiente caben sin scroll de página. Si la pantalla es baja o es un teléfono, la página hace scroll y cada celda conserva el suyo. La ficha, las novedades y la bitácora siempre hacen scroll interno. El mapa abre en la comuna de esa sede y solo pinta ese polígono; los agrupados son los reportes de ese folio. La ficha muestra folio, estado, sede, dirección, comuna, DANE, cliente y apertura; si está cerrado, quién y cuándo. Versión = 1 + filas de bitácora; el ícono dice por qué cambió. Cada fila de la bitácora lleva la versión que produjo. Cada novedad muestra su `RP-`. Fotos y video van en miniaturas del mismo tamaño; el clic abre un modal al centro y, si hay más de una, se pasa a los lados. Rector: Agregar / Cerrar folio.
 
 ## API
 

@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 28 nov 2026 · Visor de evidencia del folio
+En el folio, fotos y video salen en miniaturas del mismo tamaño. El clic abre un modal al centro; si hay más de una, se pasa a los lados sin cerrarlo. Commit `4e59eef`.
+
 ### 28 nov 2026 · Empleados y Documentos de la A a la Z
 Las tablas ordenan por el nombre que se ve (nombres y apellidos), no por el apellido. El listado de puestos no cambia. Commit `ef663d5`.
 
