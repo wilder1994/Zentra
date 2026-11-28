@@ -93,6 +93,9 @@ final class EmployeeController extends Controller
             $eps = '';
         }
 
+        $fragment = $request->boolean('fragment');
+        $request->query->remove('fragment');
+
         $employees = $this->employeeRepository->paginateForCompany(
             $companyId,
             $perPage,
@@ -105,6 +108,10 @@ final class EmployeeController extends Controller
                 'eps' => $eps,
             ],
         );
+
+        if ($fragment) {
+            return view('modules.company.employees.partials.results', compact('employees'));
+        }
 
         return view('modules.company.employees.index', compact(
             'employees',

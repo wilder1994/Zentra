@@ -12,41 +12,59 @@
         <x-ui.button :href="route('company.employees.create')" size="sm">Nuevo empleado</x-ui.button>
     </x-slot:actions>
 
-    <div class="space-y-4">
-        @php
-            $filterCount = ($status !== 'active' ? 1 : 0)
-                + ($jobTitleId > 0 ? 1 : 0)
-                + (($hiredFrom || $hiredTo) ? 1 : 0)
-                + ($eps !== '' ? 1 : 0);
-        @endphp
-        <div
-            class="flex flex-wrap items-center gap-2"
-            x-data="{
-                open: false,
-                q: @js($search),
-                status: @js($status),
-                jobTitleId: @js((string) $jobTitleId),
-                hiredFrom: @js($hiredFrom ?? ''),
-                hiredTo: @js($hiredTo ?? ''),
-                eps: @js($eps),
-                perPage: @js((string) $perPage),
-                timer: null,
-                go() {
-                    const params = new URLSearchParams();
-                    if (this.q.trim() !== '') params.set('q', this.q.trim());
-                    if (this.status !== 'active') params.set('status', this.status);
-                    if (this.jobTitleId !== '' && this.jobTitleId !== '0') params.set('job_title_id', this.jobTitleId);
-                    if (this.hiredFrom !== '') params.set('hired_from', this.hiredFrom);
-                    if (this.hiredTo !== '') params.set('hired_to', this.hiredTo);
-                    if (this.eps !== '') params.set('eps', this.eps);
-                    if (this.perPage !== '25') params.set('per_page', this.perPage);
-                    const query = params.toString();
-                    window.location = @js(route('company.employees.index')) + (query ? '?' + query : '');
-                },
-                queue() {
-                    clearTimeout(this.timer);
-                    this.timer = setTimeout(() => this.go(), 280);
-                },
+    <div
+        class="space-y-4"
+        x-data="{
+            open: false,
+            q: @js($search),
+            status: @js($status),
+            jobTitleId: @js((string) $jobTitleId),
+            hiredFrom: @js($hiredFrom ?? ''),
+            hiredTo: @js($hiredTo ?? ''),
+            eps: @js($eps),
+            perPage: @js((string) $perPage),
+            timer: null,
+            inflight: null,
+            listUrl: @js(route('company.employees.index')),
+            params() {
+                const params = new URLSearchParams();
+                if (this.q.trim() !== '') params.set('q', this.q.trim());
+                if (this.status !== 'active') params.set('status', this.status);
+                if (this.jobTitleId !== '' && this.jobTitleId !== '0') params.set('job_title_id', this.jobTitleId);
+                if (this.hiredFrom !== '') params.set('hired_from', this.hiredFrom);
+                if (this.hiredTo !== '') params.set('hired_to', this.hiredTo);
+                if (this.eps !== '') params.set('eps', this.eps);
+                if (this.perPage !== '25') params.set('per_page', this.perPage);
+                return params;
+            },
+            go() {
+                const query = this.params().toString();
+                window.location = this.listUrl + (query ? '?' + query : '');
+            },
+            queue() {
+                clearTimeout(this.timer);
+                this.timer = setTimeout(() => this.search(), 180);
+            },
+            async search() {
+                const shown = this.params();
+                const fetchParams = new URLSearchParams(shown);
+                fetchParams.set('fragment', '1');
+                if (this.inflight) this.inflight.abort();
+                this.inflight = new AbortController();
+                try {
+                    const response = await fetch(this.listUrl + '?' + fetchParams.toString(), {
+                        signal: this.inflight.signal,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                    });
+                    if (!response.ok) return;
+                    this.$refs.results.innerHTML = await response.text();
+                    const query = shown.toString();
+                    history.replaceState(null, '', this.listUrl + (query ? '?' + query : ''));
+                } catch (error) {
+                    if (error.name !== 'AbortError') return;
+                }
+            },
                 clearFilters() {
                     this.status = 'active';
                     this.jobTitleId = '0';
@@ -55,8 +73,15 @@
                     this.eps = '';
                 },
             }"
-            x-on:keydown.escape.window="open = false"
-        >
+        x-on:keydown.escape.window="open = false"
+    >
+        @php
+            $filterCount = ($status !== 'active' ? 1 : 0)
+                + ($jobTitleId > 0 ? 1 : 0)
+                + (($hiredFrom || $hiredTo) ? 1 : 0)
+                + ($eps !== '' ? 1 : 0);
+        @endphp
+        <div class="flex flex-wrap items-center gap-2">
             <div class="min-w-[16rem] flex-1">
                 <x-ui.input
                     name="q"
@@ -135,59 +160,8 @@
             </div>
         </div>
 
-        <div class="rounded-lg border border-slate-800 overflow-hidden">
-            <table class="min-w-full text-sm">
-                <thead class="bg-slate-900/80 text-slate-400 text-xs uppercase">
-                    <tr>
-                        <th class="px-4 py-3 text-left">Identificación</th>
-                        <th class="px-4 py-3 text-left">Nombre</th>
-                        <th class="px-4 py-3 text-left">Estado</th>
-                        <th class="px-4 py-3 text-left">Cargo</th>
-                        <th class="px-4 py-3 text-left">Ingreso</th>
-                        <th class="px-4 py-3 text-left">Teléfono</th>
-                        <th class="px-4 py-3 text-left">EPS</th>
-                        <th class="px-4 py-3 text-right"></th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                    @forelse ($employees as $employee)
-                        <tr class="hover:bg-slate-900/40">
-                            <td class="px-4 py-3 text-slate-300">{{ $employee->document_type }} {{ $employee->document_number }}</td>
-                            <td class="px-4 py-3 text-white">{{ $employee->fullName() }}</td>
-                            <td class="px-4 py-3">
-                                @if ($employee->is_active)
-                                    <span class="text-xs text-emerald-300">Activo</span>
-                                @else
-                                    <span class="text-xs text-slate-500">Retiro</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3 text-slate-400">{{ $employee->jobTitle?->name ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-400">{{ $employee->hired_on?->format('d/m/Y') ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-400">{{ $employee->phone ?: '—' }}</td>
-                            <td class="px-4 py-3 text-slate-400">{{ $employee->eps_name ?: '—' }}</td>
-                            <td class="px-4 py-3 text-right">
-                                <a href="{{ route('company.employees.show', $employee) }}" class="text-indigo-400 hover:text-indigo-300">Ficha</a>
-                                @if ($employee->is_active)
-                                    <a href="{{ route('company.employees.edit', $employee) }}" class="ml-3 text-indigo-400 hover:text-indigo-300">Editar</a>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">Sin empleados en este filtro.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <p>
-                @if ($employees->total() === 0)
-                    0 personas
-                @else
-                    Mostrando {{ $employees->firstItem() }}–{{ $employees->lastItem() }} de {{ $employees->total() }}
-                @endif
-            </p>
-            <div>{{ $employees->links() }}</div>
+        <div class="space-y-4" x-ref="results">
+            @include('modules.company.employees.partials.results')
         </div>
     </div>
 </x-company-layout>

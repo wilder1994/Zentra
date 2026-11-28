@@ -411,6 +411,14 @@ final class CompanyEmployeeTest extends TestCase
             ->assertSee('Buscar por cualquier dato de la fila');
 
         $this->actingAs($admin)
+            ->get(route('company.employees.index', ['q' => '311000', 'status' => 'all', 'fragment' => 1]))
+            ->assertOk()
+            ->assertSee('Luis')
+            ->assertDontSee('Marta')
+            ->assertDontSee('Nuevo empleado')
+            ->assertDontSee('fragment=');
+
+        $this->actingAs($admin)
             ->get(route('company.employees.index', ['q' => 'Escolta de filtro', 'status' => 'all']))
             ->assertOk()
             ->assertSee('Marta')
