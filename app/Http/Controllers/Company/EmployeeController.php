@@ -66,14 +66,67 @@ final class EmployeeController extends Controller
             $perPage = 25;
         }
 
+        $jobTitleId = (int) $request->integer('job_title_id');
+        $jobTitles = CompanyJobTitle::query()
+            ->where('security_company_id', $companyId)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        if ($jobTitleId > 0 && ! $jobTitles->contains('id', $jobTitleId)) {
+            $jobTitleId = 0;
+        }
+
+        $hiredFrom = $this->optionalDateQuery($request->string('hired_from')->toString());
+        $hiredTo = $this->optionalDateQuery($request->string('hired_to')->toString());
+        if ($hiredFrom !== null && $hiredTo !== null && $hiredFrom > $hiredTo) {
+            [$hiredFrom, $hiredTo] = [$hiredTo, $hiredFrom];
+        }
+
+        $epsOptions = Employee::query()
+            ->where('security_company_id', $companyId)
+            ->whereNotNull('eps_name')
+            ->where('eps_name', '!=', '')
+            ->distinct()
+            ->orderBy('eps_name')
+            ->pluck('eps_name');
+        $eps = $request->string('eps')->trim()->toString();
+        if ($eps !== '' && ! $epsOptions->contains($eps)) {
+            $eps = '';
+        }
+
         $employees = $this->employeeRepository->paginateForCompany(
             $companyId,
             $perPage,
             $search !== '' ? $search : null,
             $status,
+            [
+                'job_title_id' => $jobTitleId,
+                'hired_from' => $hiredFrom,
+                'hired_to' => $hiredTo,
+                'eps' => $eps,
+            ],
         );
 
-        return view('modules.company.employees.index', compact('employees', 'search', 'status', 'perPage'));
+        return view('modules.company.employees.index', compact(
+            'employees',
+            'search',
+            'status',
+            'perPage',
+            'jobTitles',
+            'jobTitleId',
+            'hiredFrom',
+            'hiredTo',
+            'epsOptions',
+            'eps',
+        ));
+    }
+
+    private function optionalDateQuery(string $value): ?string
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        return $value;
     }
 
     public function downloadTemplate(Request $request): BinaryFileResponse

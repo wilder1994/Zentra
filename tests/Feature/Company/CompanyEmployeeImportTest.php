@@ -218,9 +218,10 @@ final class CompanyEmployeeImportTest extends TestCase
         $this->actingAs($admin)
             ->get(route('company.employees.import.preview'))
             ->assertOk()
-            ->assertSee('Se actualizará el cargo')
+            ->assertSee('Se actualizará:')
+            ->assertSee('GUARDA DE SEGURIDAD')
             ->assertSee('Aceptar y cargar')
-            ->assertDontSee('Ya existe un empleado con este documento.');
+            ->assertDontSee('Ya existe un empleado con este documento. Se actualizará la ficha.');
 
         $this->actingAs($admin)
             ->post(route('company.employees.import.commit'))
@@ -229,6 +230,76 @@ final class CompanyEmployeeImportTest extends TestCase
         $employee = Employee::query()->where('document_number', '1098000111')->firstOrFail();
         $this->assertSame('GUARDA DE SEGURIDAD', $employee->jobTitle?->name);
         $this->assertSame(1, Employee::query()->where('document_number', '1098000111')->count());
+    }
+
+    public function test_import_merge_keeps_ficha_when_excel_cell_empty(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow([
+                'phone' => '3001112233',
+                'eps_name' => 'Sura',
+            ]),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->post(route('company.employees.import.commit'))
+            ->assertRedirect(route('company.employees.index'));
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow([
+                'phone' => '',
+                'eps_name' => '',
+                'first_names' => 'Ana María',
+            ]),
+        ])->assertRedirect(route('company.employees.import.preview'));
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.import.preview'))
+            ->assertOk()
+            ->assertSee('Se actualizará: nombres')
+            ->assertSee('Aceptar y cargar');
+
+        $this->actingAs($admin)
+            ->post(route('company.employees.import.commit'))
+            ->assertRedirect(route('company.employees.index'));
+
+        $this->assertDatabaseHas('employees', [
+            'document_number' => '1098000111',
+            'first_names' => 'Ana María',
+            'phone' => '3001112233',
+            'eps_name' => 'Sura',
+        ]);
+        $this->assertSame(1, Employee::query()->where('document_number', '1098000111')->count());
+    }
+
+    public function test_import_merge_skips_when_values_match(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['phone' => '3004445566']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->post(route('company.employees.import.commit'));
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['phone' => '3004445566']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.import.preview'))
+            ->assertOk()
+            ->assertSee('Sin cambios en la ficha');
+
+        $this->actingAs($admin)->post(route('company.employees.import.commit'))
+            ->assertRedirect(route('company.employees.index'));
+
+        $this->assertDatabaseHas('employees', [
+            'document_number' => '1098000111',
+            'phone' => '3004445566',
+            'first_names' => 'Ana',
+        ]);
     }
 
     public function test_import_accepts_pending_blood_group(): void

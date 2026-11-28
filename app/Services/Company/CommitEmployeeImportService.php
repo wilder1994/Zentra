@@ -18,6 +18,7 @@ final class CommitEmployeeImportService
         private readonly ManageCompanyJobTitleService $manageCompanyJobTitleService,
         private readonly ManageCompanyCollaboratorTypeService $manageCompanyCollaboratorTypeService,
         private readonly ManageEmployeeService $manageEmployeeService,
+        private readonly MergeEmployeeImportPayload $mergeEmployeeImportPayload,
     ) {}
 
     public function execute(int $companyId, int $userId): int
@@ -56,6 +57,20 @@ final class CommitEmployeeImportService
                 $payload = $row['payload'] ?? null;
                 if (! is_array($payload)) {
                     continue;
+                }
+
+                $employeeId = isset($payload['employee_id']) ? (int) $payload['employee_id'] : 0;
+                $employee = null;
+                if ($employeeId > 0) {
+                    $employee = Employee::query()
+                        ->where('security_company_id', $companyId)
+                        ->whereKey($employeeId)
+                        ->with(['jobTitle:id,name', 'collaboratorType:id,name'])
+                        ->first();
+                    if ($employee === null) {
+                        continue;
+                    }
+                    $payload = $this->mergeEmployeeImportPayload->merge($payload, $employee);
                 }
 
                 $titleName = (string) $payload['job_title_name'];
@@ -120,15 +135,7 @@ final class CommitEmployeeImportService
                     arlRiskLevel: $payload['arl_risk_level'] ?? null,
                 );
 
-                $employeeId = isset($payload['employee_id']) ? (int) $payload['employee_id'] : 0;
-                if ($employeeId > 0) {
-                    $employee = Employee::query()
-                        ->where('security_company_id', $companyId)
-                        ->whereKey($employeeId)
-                        ->first();
-                    if ($employee === null) {
-                        continue;
-                    }
+                if ($employee !== null) {
                     $this->manageEmployeeService->update($employee, $data);
                 } else {
                     $this->manageEmployeeService->create($data);

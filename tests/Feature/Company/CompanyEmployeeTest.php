@@ -374,6 +374,61 @@ final class CompanyEmployeeTest extends TestCase
             ->assertSee('Pérez');
     }
 
+    public function test_index_filters_by_typed_value_and_modal_fields(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->companyAdmin();
+        $guarda = $this->createJobTitle('Guarda de filtro');
+        $escolta = $this->createJobTitle('Escolta de filtro');
+
+        $this->createEmployee($guarda, [
+            'document_number' => '1010101010',
+            'first_names' => 'Luis',
+            'last_name_paternal' => 'Rojas',
+            'last_name_maternal' => 'Diaz',
+            'email' => 'luis.rojas@sj-seguridad.test',
+            'phone' => '3110001111',
+            'eps_name' => 'Nueva EPS',
+            'hired_on' => '2024-03-01',
+        ]);
+        $this->createEmployee($escolta, [
+            'document_number' => '2020202020',
+            'first_names' => 'Marta',
+            'last_name_paternal' => 'Vega',
+            'last_name_maternal' => 'Sol',
+            'email' => 'marta.vega@sj-seguridad.test',
+            'phone' => '3220002222',
+            'eps_name' => 'Sura',
+            'hired_on' => '2023-01-10',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.index', ['q' => '311000', 'status' => 'all']))
+            ->assertOk()
+            ->assertSee('Luis')
+            ->assertDontSee('Marta')
+            ->assertSee('Filtros')
+            ->assertSee('Buscar por cualquier dato de la fila');
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.index', ['q' => 'Escolta de filtro', 'status' => 'all']))
+            ->assertOk()
+            ->assertSee('Marta')
+            ->assertDontSee('Luis');
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.index', [
+                'status' => 'all',
+                'job_title_id' => $guarda->id,
+                'eps' => 'Nueva EPS',
+                'hired_from' => '2024-01-01',
+                'hired_to' => '2024-12-31',
+            ]))
+            ->assertOk()
+            ->assertSee('Luis')
+            ->assertDontSee('Marta');
+    }
+
     private function companyAdmin(): User
     {
         return User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();

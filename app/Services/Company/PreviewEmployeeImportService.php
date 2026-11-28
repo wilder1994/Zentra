@@ -160,42 +160,59 @@ final class PreviewEmployeeImportService
 
     /**
      * @param  array<string, string>  $values
-     * @param  array{titles: array<string, true>, types: array<string, true>, documents: array<string, array{id: int, email: string, job_title: string}>, emails: array<string, array{id: int}>, document_types: array<string, string>}  $lookup
+     * @param  array{titles: array<string, true>, types: array<string, true>, documents: array<string, array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string}>, emails: array<string, array{id: int}>, document_types: array<string, string>}  $lookup
      * @return array<string, mixed>
      */
     private function validateRow(array $values, int $line, array $lookup): array
     {
         $errors = [];
         $warnings = [];
-
-        $documentTypeKey = mb_strtolower(trim($values['document_type']));
-        $documentType = $lookup['document_types'][$documentTypeKey] ?? null;
-        if ($documentType === null) {
-            $errors[] = 'Tipo de documento no válido.';
-        }
+        $provided = $this->providedKeys($values);
 
         $documentNumber = trim($values['document_number']);
         if ($documentNumber === '') {
             $errors[] = 'Falta el número de documento.';
         }
 
+        $existingByDocument = ($documentNumber !== '' && isset($lookup['documents'][$documentNumber]))
+            ? $lookup['documents'][$documentNumber]
+            : null;
+        $isUpdate = $existingByDocument !== null;
+
+        $documentTypeKey = mb_strtolower(trim($values['document_type']));
+        $documentType = $documentTypeKey === ''
+            ? null
+            : ($lookup['document_types'][$documentTypeKey] ?? null);
+        if (isset($provided['document_type']) && $documentType === null) {
+            $errors[] = 'Tipo de documento no válido.';
+        }
+        if (! $isUpdate && $documentType === null) {
+            $errors[] = 'Tipo de documento no válido.';
+        }
+
         $lastNamePaternal = trim($values['last_name_paternal']);
         $lastNameMaternal = trim($values['last_name_maternal']);
         $firstNames = trim($values['first_names']);
-        if ($firstNames === '') {
-            $errors[] = 'Faltan los nombres.';
-        }
-        if ($lastNamePaternal === '' && $lastNameMaternal === '') {
-            $errors[] = 'Indica al menos un apellido (paterno o materno).';
+        if (! $isUpdate) {
+            if ($firstNames === '') {
+                $errors[] = 'Faltan los nombres.';
+            }
+            if ($lastNamePaternal === '' && $lastNameMaternal === '') {
+                $errors[] = 'Indica al menos un apellido (paterno o materno).';
+            }
         }
 
-        $sex = Sex::tryParse($values['sex']);
-        if ($sex === null) {
+        $sexRaw = trim($values['sex']);
+        $sex = $sexRaw === '' ? null : Sex::tryParse($values['sex']);
+        if (isset($provided['sex']) && $sex === null) {
+            $errors[] = 'Sexo debe ser Hombre o Mujer.';
+        }
+        if (! $isUpdate && $sex === null) {
             $errors[] = 'Sexo debe ser Hombre o Mujer.';
         }
 
         $collaboratorType = trim($values['collaborator_type']);
-        if ($collaboratorType === '') {
+        if (! $isUpdate && $collaboratorType === '') {
             $errors[] = 'Falta el tipo de colaborador.';
         }
 
@@ -208,7 +225,7 @@ final class PreviewEmployeeImportService
         }
 
         $jobTitle = trim($values['job_title']);
-        if ($jobTitle === '') {
+        if (! $isUpdate && $jobTitle === '') {
             $errors[] = 'Falta el cargo.';
         }
 
@@ -230,25 +247,38 @@ final class PreviewEmployeeImportService
             $warnings[] = 'Razón social, instalaciones, sector y puesto se ignoran: en Zentra el puesto se asigna en la ficha del cliente.';
         }
 
-        $birthDate = $this->parseDateString($values['birth_date']);
-        if ($birthDate === null) {
+        $birthRaw = trim($values['birth_date']);
+        $birthDate = $birthRaw === '' ? null : $this->parseDateString($values['birth_date']);
+        if (isset($provided['birth_date'])) {
+            if ($birthDate === null) {
+                $errors[] = 'Fecha de nacimiento inválida.';
+            } elseif ($birthDate >= now()->toDateString()) {
+                $errors[] = 'La fecha de nacimiento debe ser anterior a hoy.';
+            }
+        } elseif (! $isUpdate) {
             $errors[] = 'Fecha de nacimiento inválida.';
-        } elseif ($birthDate >= now()->toDateString()) {
-            $errors[] = 'La fecha de nacimiento debe ser anterior a hoy.';
         }
 
         $email = mb_strtolower(trim($values['email']));
-        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (isset($provided['email'])) {
+            if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $errors[] = 'El correo (Email Ficha) es obligatorio y debe ser válido.';
+            }
+        } elseif (! $isUpdate) {
             $errors[] = 'El correo (Email Ficha) es obligatorio y debe ser válido.';
         }
 
         $nationality = trim($values['nationality']);
-        if ($nationality === '') {
+        if (! $isUpdate && $nationality === '') {
             $errors[] = 'Falta la nacionalidad.';
         }
 
-        $bloodGroup = BloodGroup::tryParse($values['blood_group']);
-        if ($bloodGroup === null) {
+        $bloodRaw = trim($values['blood_group']);
+        $bloodGroup = $bloodRaw === '' ? null : BloodGroup::tryParse($values['blood_group']);
+        if (isset($provided['blood_group']) && $bloodGroup === null) {
+            $errors[] = 'Grupo sanguíneo no válido.';
+        }
+        if (! $isUpdate && $bloodGroup === null) {
             $errors[] = 'Grupo sanguíneo no válido.';
         }
 
@@ -259,23 +289,21 @@ final class PreviewEmployeeImportService
             $errors[] = 'Fecha de expedición inválida.';
         }
 
-        $existingByDocument = ($documentNumber !== '' && isset($lookup['documents'][$documentNumber]))
-            ? $lookup['documents'][$documentNumber]
-            : null;
-        $existingByEmail = ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && isset($lookup['emails'][$email]))
-            ? $lookup['emails'][$email]
+        $emailForChecks = $email !== '' ? $email : mb_strtolower((string) ($existingByDocument['email'] ?? ''));
+        $existingByEmail = ($emailForChecks !== '' && filter_var($emailForChecks, FILTER_VALIDATE_EMAIL) && isset($lookup['emails'][$emailForChecks]))
+            ? $lookup['emails'][$emailForChecks]
             : null;
 
-        if ($existingByDocument !== null) {
-            $previousTitle = (string) ($existingByDocument['job_title'] ?? '');
-            if ($jobTitle !== '' && mb_strtolower($previousTitle) !== mb_strtolower($jobTitle)) {
-                $warnings[] = 'Ya existe. Se actualizará el cargo de «'.$previousTitle.'» a «'.$jobTitle.'».';
+        if ($isUpdate) {
+            $changeLabels = $this->updateChangeLabels($values, $provided, $existingByDocument, $jobTitle);
+            if ($changeLabels !== []) {
+                $warnings[] = 'Ya existe. Se actualizará: '.implode(', ', $changeLabels).'.';
             } else {
-                $warnings[] = 'Ya existe un empleado con este documento. Se actualizará la ficha.';
+                $warnings[] = 'Ya existe. Sin cambios en la ficha (celdas vacías o iguales).';
             }
         }
 
-        if ($existingByEmail !== null) {
+        if ($existingByEmail !== null && isset($provided['email'])) {
             $emailOwnerId = (int) $existingByEmail['id'];
             $documentOwnerId = $existingByDocument !== null ? (int) $existingByDocument['id'] : null;
             if ($documentOwnerId === null) {
@@ -283,21 +311,33 @@ final class PreviewEmployeeImportService
             } elseif ($emailOwnerId !== $documentOwnerId) {
                 $errors[] = 'Este correo ya pertenece a otro empleado.';
             }
+        } elseif ($existingByEmail !== null && ! $isUpdate) {
+            $errors[] = 'Ya existe un empleado con este correo.';
         }
 
         $status = $errors !== [] ? 'error' : ($warnings !== [] ? 'warning' : 'ok');
+
+        $displayName = $isUpdate && $firstNames === '' && $lastNamePaternal === '' && $lastNameMaternal === ''
+            ? trim(($existingByDocument['first_names'] ?? '').' '.($existingByDocument['last_name_paternal'] ?? '').' '.($existingByDocument['last_name_maternal'] ?? ''))
+            : trim($firstNames.' '.$lastNamePaternal.' '.$lastNameMaternal);
+        $displayEmail = $email !== '' ? $email : (string) ($existingByDocument['email'] ?? '');
+        $displayTitle = $jobTitle !== '' ? $jobTitle : (string) ($existingByDocument['job_title'] ?? '');
+
+        $hasDisabilityProvided = isset($provided['has_disability']);
+        $hasDisability = $this->parseBoolean($values['has_disability']);
 
         return [
             'line' => $line,
             'status' => $status,
             'errors' => $errors,
             'warnings' => $warnings,
-            'name' => trim($firstNames.' '.$lastNamePaternal.' '.$lastNameMaternal),
+            'name' => $displayName,
             'document' => trim(($documentType ?? $values['document_type']).' '.$documentNumber),
-            'email' => $email,
-            'job_title' => $jobTitle,
+            'email' => $displayEmail,
+            'job_title' => $displayTitle,
             'payload' => $status === 'error' ? null : [
                 'employee_id' => $existingByDocument !== null ? $existingByDocument['id'] : null,
+                'provided' => array_keys($provided),
                 'document_type' => $documentType,
                 'document_number' => $documentNumber,
                 'last_name_paternal' => $lastNamePaternal,
@@ -305,18 +345,18 @@ final class PreviewEmployeeImportService
                 'first_names' => $firstNames,
                 'sex' => $sex?->value,
                 'birth_date' => $birthDate,
-                'collaborator_type_name' => $collaboratorType,
+                'collaborator_type_name' => $collaboratorType !== '' ? $collaboratorType : null,
                 'create_collaborator_type' => $createsCollaboratorType,
-                'job_title_name' => $jobTitle,
+                'job_title_name' => $jobTitle !== '' ? $jobTitle : null,
                 'create_job_title' => $createsJobTitle,
-                'email' => $email,
-                'nationality' => $nationality,
+                'email' => $email !== '' ? $email : $displayEmail,
+                'nationality' => $nationality !== '' ? $nationality : null,
                 'blood_group' => $bloodGroup?->value,
                 'birth_department' => $this->nullable($values['birth_department']),
                 'birth_city' => $this->nullable($values['birth_city']),
                 'emergency_phone' => $this->nullable($values['emergency_phone']),
                 'emergency_contact' => $this->nullable($values['emergency_contact']),
-                'has_disability' => $this->parseBoolean($values['has_disability']) ?? false,
+                'has_disability' => $hasDisabilityProvided ? ($hasDisability ?? false) : ($isUpdate ? null : false),
                 'document_issue_department' => $this->nullable($values['document_issue_department']),
                 'document_issue_city' => $this->nullable($values['document_issue_city']),
                 'document_issued_at' => $issuedAt,
@@ -342,6 +382,71 @@ final class PreviewEmployeeImportService
                 'arl_risk_level' => $this->nullable($values['arl_risk_level'] ?? ''),
             ],
         ];
+    }
+
+    /**
+     * @param  array<string, string>  $values
+     * @return array<string, true>
+     */
+    private function providedKeys(array $values): array
+    {
+        $provided = [];
+        foreach ($values as $key => $value) {
+            if (in_array($key, EmployeeExcelSchema::assignmentKeys(), true) || $key === 'age') {
+                continue;
+            }
+            if (trim((string) $value) !== '') {
+                $provided[$key] = true;
+            }
+        }
+
+        return $provided;
+    }
+
+    /**
+     * @param  array<string, string>  $values
+     * @param  array<string, true>  $provided
+     * @param  array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string}  $existing
+     * @return list<string>
+     */
+    private function updateChangeLabels(array $values, array $provided, array $existing, string $jobTitle): array
+    {
+        $labels = [];
+        $map = [
+            'first_names' => 'nombres',
+            'last_name_paternal' => 'apellido paterno',
+            'last_name_maternal' => 'apellido materno',
+            'email' => 'correo',
+            'phone' => 'teléfono',
+            'nationality' => 'nacionalidad',
+            'eps_name' => 'EPS',
+            'afp_name' => 'AFP',
+            'address' => 'dirección',
+        ];
+
+        foreach ($map as $key => $label) {
+            if (! isset($provided[$key]) || ! array_key_exists($key, $existing)) {
+                continue;
+            }
+            $incoming = $key === 'email'
+                ? mb_strtolower(trim($values[$key]))
+                : trim($values[$key]);
+            $current = $key === 'email'
+                ? mb_strtolower(trim((string) ($existing[$key] ?? '')))
+                : trim((string) ($existing[$key] ?? ''));
+            if ($incoming !== $current) {
+                $labels[] = $label;
+            }
+        }
+
+        if (isset($provided['job_title'])) {
+            $previousTitle = (string) ($existing['job_title'] ?? '');
+            if (mb_strtolower($jobTitle) !== mb_strtolower($previousTitle)) {
+                $labels[] = 'cargo («'.$previousTitle.'» → «'.$jobTitle.'»)';
+            }
+        }
+
+        return $labels;
     }
 
     /** @param list<array<string, mixed>> $rows */
@@ -378,7 +483,7 @@ final class PreviewEmployeeImportService
     }
 
     /**
-     * @return array{titles: array<string, true>, types: array<string, true>, documents: array<string, array{id: int, email: string, job_title: string}>, emails: array<string, array{id: int}>, document_types: array<string, string>}
+     * @return array{titles: array<string, true>, types: array<string, true>, documents: array<string, array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string}>, emails: array<string, array{id: int}>, document_types: array<string, string>}
      */
     private function companyLookup(int $companyId): array
     {
@@ -391,7 +496,20 @@ final class PreviewEmployeeImportService
         $employees = Employee::query()
             ->where('security_company_id', $companyId)
             ->with('jobTitle:id,name')
-            ->get(['id', 'document_number', 'email', 'job_title_id']);
+            ->get([
+                'id',
+                'document_number',
+                'email',
+                'job_title_id',
+                'phone',
+                'first_names',
+                'last_name_paternal',
+                'last_name_maternal',
+                'nationality',
+                'eps_name',
+                'afp_name',
+                'address',
+            ]);
 
         $documents = [];
         $emails = [];
@@ -400,6 +518,14 @@ final class PreviewEmployeeImportService
                 'id' => $employee->id,
                 'email' => mb_strtolower((string) $employee->email),
                 'job_title' => (string) ($employee->jobTitle?->name ?? ''),
+                'phone' => $employee->phone !== null ? (string) $employee->phone : null,
+                'first_names' => (string) $employee->first_names,
+                'last_name_paternal' => (string) $employee->last_name_paternal,
+                'last_name_maternal' => (string) $employee->last_name_maternal,
+                'nationality' => (string) ($employee->nationality ?? ''),
+                'eps_name' => $employee->eps_name !== null ? (string) $employee->eps_name : null,
+                'afp_name' => $employee->afp_name !== null ? (string) $employee->afp_name : null,
+                'address' => $employee->address !== null ? (string) $employee->address : null,
             ];
             $emails[mb_strtolower((string) $employee->email)] = [
                 'id' => $employee->id,

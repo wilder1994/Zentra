@@ -14,11 +14,15 @@ use Illuminate\Support\Facades\Auth;
 
 final class EmployeeRepository
 {
+    /**
+     * @param  array{job_title_id?: int, hired_from?: string, hired_to?: string, eps?: string}  $filters
+     */
     public function paginateForCompany(
         int $companyId,
         int $perPage = 15,
         ?string $search = null,
         string $status = 'active',
+        array $filters = [],
     ): LengthAwarePaginator {
         $query = Employee::query()
             ->with(['jobTitle', 'collaboratorType', 'user'])
@@ -31,15 +35,46 @@ final class EmployeeRepository
             $query->where('is_active', true);
         }
 
+        $jobTitleId = (int) ($filters['job_title_id'] ?? 0);
+        if ($jobTitleId > 0) {
+            $query->where('job_title_id', $jobTitleId);
+        }
+
+        if (is_string($filters['hired_from'] ?? null) && $filters['hired_from'] !== '') {
+            $query->whereDate('hired_on', '>=', $filters['hired_from']);
+        }
+        if (is_string($filters['hired_to'] ?? null) && $filters['hired_to'] !== '') {
+            $query->whereDate('hired_on', '<=', $filters['hired_to']);
+        }
+
+        $eps = trim((string) ($filters['eps'] ?? ''));
+        if ($eps !== '') {
+            $query->where('eps_name', $eps);
+        }
+
         if ($search !== null && $search !== '') {
-            $term = '%'.$search.'%';
-            $query->where(function ($q) use ($term): void {
-                $q->where('first_names', 'like', $term)
-                    ->orWhere('last_name_paternal', 'like', $term)
-                    ->orWhere('last_name_maternal', 'like', $term)
-                    ->orWhere('document_number', 'like', $term)
-                    ->orWhere('email', 'like', $term)
-                    ->orWhere('phone', 'like', $term);
+            $like = '%'.addcslashes($search, '%_\\').'%';
+            $needle = mb_strtolower($search);
+            $query->where(function ($q) use ($like, $needle): void {
+                $q->where('first_names', 'like', $like)
+                    ->orWhere('last_name_paternal', 'like', $like)
+                    ->orWhere('last_name_maternal', 'like', $like)
+                    ->orWhere('document_number', 'like', $like)
+                    ->orWhere('document_type', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('phone', 'like', $like)
+                    ->orWhere('eps_name', 'like', $like)
+                    ->orWhereRaw("CONCAT_WS(' ', document_type, document_number) LIKE ?", [$like])
+                    ->orWhereRaw("CONCAT_WS(' ', first_names, last_name_paternal, last_name_maternal) LIKE ?", [$like])
+                    ->orWhereRaw("DATE_FORMAT(hired_on, '%d/%m/%Y') LIKE ?", [$like])
+                    ->orWhereHas('jobTitle', fn ($title) => $title->where('name', 'like', $like));
+
+                if (in_array($needle, ['activo', 'activos'], true)) {
+                    $q->orWhere('is_active', true);
+                }
+                if (in_array($needle, ['retiro', 'retiros', 'archivado', 'archivados'], true)) {
+                    $q->orWhere('is_active', false);
+                }
             });
         }
 
