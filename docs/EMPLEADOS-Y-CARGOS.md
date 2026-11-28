@@ -36,7 +36,7 @@ El primer administrador de una empresa nueva usa **la misma ficha** (`admin.comp
 
 ## Listado
 
-Tabla: identificación, nombre, estado (Activo / Retiro), cargo, ingreso, teléfono, EPS, enlace **Ficha**. En la misma fila: buscador que filtra al escribir (identificación, nombre, estado, cargo, ingreso, teléfono, EPS o correo) y **Filtros** (modal: estado, cargo, ingreso desde/hasta, EPS). Tamaño de página en el texto **Resultado: 25** (10 / 25 / 50 / 100). Acciones: **Formato**, **Carga masiva**, **Nuevo empleado**.
+Tabla: identificación, nombre, estado (Activo / Retiro), cargo, ingreso, teléfono, EPS, enlace **Ficha**. En la misma fila: buscador que filtra al escribir sin recargar la página (identificación, nombre, estado, cargo, ingreso, teléfono, EPS o correo) y **Filtros** (modal: estado, cargo, ingreso desde/hasta, EPS). Tamaño de página en el texto **Resultado: 25** (10 / 25 / 50 / 100). Acciones: **Formato**, **Carga masiva**, **Nuevo empleado**.
 
 Filtro por cliente: pendiente. Un puesto admite varios empleados; un empleado = un puesto. El alta en el sitio solo toma gente libre; **Reasignar** está en la ficha.
 

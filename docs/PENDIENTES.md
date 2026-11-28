@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 28 nov 2026 · Buscador de empleados sin recargar
+Al escribir o borrar, la tabla se pide en segundo plano (`fragment=1`) y el cursor se queda en el campo. Filtros y **Resultado: N** siguen recargando al aplicar. Commit `e376ca4`.
+
 ### 28 nov 2026 · Tamaño de página «Resultado: 25»
 El selector de empleados muestra **Resultado: 10 / 25 / 50 / 100**, con espacio a la derecha para que la flecha no pise el número. Commit `2bbf433`.
 
