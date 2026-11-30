@@ -183,6 +183,27 @@ final class EmployeeController extends Controller
                 ->with('error', 'No hay una revisión vigente. Vuelve a cargar el archivo.');
         }
 
+        $listed = [];
+        $warningsShown = 0;
+        $errorsShown = 0;
+        foreach ($preview['rows'] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $status = (string) ($row['status'] ?? '');
+            if ($status === 'error' && $errorsShown < 200) {
+                $listed[] = $row;
+                $errorsShown++;
+                continue;
+            }
+            if ($status === 'warning' && $warningsShown < 40) {
+                $listed[] = $row;
+                $warningsShown++;
+            }
+        }
+        $preview['listed'] = $listed;
+        $preview['listed_omitted'] = max(0, count($preview['rows']) - count($listed));
+
         return view('modules.company.employees.import-preview', compact('preview'));
     }
 

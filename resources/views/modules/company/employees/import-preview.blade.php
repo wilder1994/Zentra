@@ -16,7 +16,7 @@
         class="space-y-4"
         x-data="{ filter: 'all' }"
     >
-        <p class="text-sm text-slate-400">Revisión temporal. No se ha guardado nada. Corrige el Excel y vuelve a cargar si hay errores.</p>
+        <p class="text-sm text-slate-400">Revisión temporal. No se ha guardado nada. Corrige el Excel y vuelve a cargar si hay errores. La tabla muestra los errores y los primeros avisos; las demás filas válidas se aplican al aceptar.</p>
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-3">
@@ -61,7 +61,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800">
-                    @foreach ($preview['rows'] as $row)
+                    @foreach ($preview['listed'] as $row)
                         <tr
                             class="hover:bg-slate-900/40"
                             x-show="filter === 'all' || (filter === 'ok' && '{{ $row['status'] }}' !== 'error') || (filter === 'error' && '{{ $row['status'] }}' === 'error')"
@@ -92,6 +92,9 @@
                     @endforeach
                 </tbody>
             </table>
+            @if (($preview['listed_omitted'] ?? 0) > 0)
+                <p class="px-3 py-2 text-xs text-slate-500">{{ $preview['listed_omitted'] }} filas más no se listan aquí. Entran al aceptar si no hay errores.</p>
+            @endif
         </div>
     </div>
 </x-company-layout>

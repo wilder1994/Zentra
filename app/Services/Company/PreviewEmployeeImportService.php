@@ -14,7 +14,7 @@ use App\Support\Employee\EmployeeExcelSchema;
 use App\Support\Employee\LoadEmployeeImportSheet;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -24,16 +24,18 @@ final class PreviewEmployeeImportService
 {
     public const CACHE_TTL_SECONDS = 1800;
 
-    public const MAX_ROWS = 2000;
+    public const MAX_ROWS = 10000;
 
     public function cacheKey(int $companyId, int $userId): string
     {
-        return "employee-import.{$companyId}.{$userId}";
+        return "employee-imports/{$companyId}-{$userId}.json";
     }
 
     /** @return array<string, mixed> */
     public function previewFile(UploadedFile $file, int $companyId): array
     {
+        set_time_limit(180);
+
         $path = $file->getRealPath();
         if ($path === false || ! is_file($path)) {
             throw new InvalidArgumentException('No se pudo leer el Excel.');
@@ -113,20 +115,41 @@ final class PreviewEmployeeImportService
     /** @param array<string, mixed> $preview */
     public function put(int $companyId, int $userId, array $preview): void
     {
-        Cache::put($this->cacheKey($companyId, $userId), $preview, self::CACHE_TTL_SECONDS);
+        Storage::disk('local')->put(
+            $this->cacheKey($companyId, $userId),
+            json_encode($preview, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+        );
     }
 
     /** @return array<string, mixed>|null */
     public function get(int $companyId, int $userId): ?array
     {
-        $preview = Cache::get($this->cacheKey($companyId, $userId));
+        $path = $this->cacheKey($companyId, $userId);
+        $disk = Storage::disk('local');
+        if (! $disk->exists($path)) {
+            return null;
+        }
+
+        if ($disk->lastModified($path) < now()->subSeconds(self::CACHE_TTL_SECONDS)->getTimestamp()) {
+            $disk->delete($path);
+
+            return null;
+        }
+
+        try {
+            $preview = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            $disk->delete($path);
+
+            return null;
+        }
 
         return is_array($preview) ? $preview : null;
     }
 
     public function forget(int $companyId, int $userId): void
     {
-        Cache::forget($this->cacheKey($companyId, $userId));
+        Storage::disk('local')->delete($this->cacheKey($companyId, $userId));
     }
 
     /**

@@ -23,6 +23,8 @@ final class CommitEmployeeImportService
 
     public function execute(int $companyId, int $userId): int
     {
+        set_time_limit(180);
+
         $preview = $this->previewEmployeeImportService->get($companyId, $userId);
         if ($preview === null) {
             throw ValidationException::withMessages([
@@ -49,11 +51,12 @@ final class CommitEmployeeImportService
 
         $created = 0;
 
-        DB::transaction(function () use ($rows, $companyId, &$created): void {
-            $titleIds = [];
-            $typeIds = [];
+        $titleIds = [];
+        $typeIds = [];
 
-            foreach ($rows as $row) {
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::transaction(function () use ($chunk, $companyId, &$created, &$titleIds, &$typeIds): void {
+            foreach ($chunk as $row) {
                 $payload = $row['payload'] ?? null;
                 if (! is_array($payload)) {
                     continue;
@@ -156,7 +159,8 @@ final class CommitEmployeeImportService
                 }
                 $created++;
             }
-        });
+            });
+        }
 
         $this->previewEmployeeImportService->forget($companyId, $userId);
 

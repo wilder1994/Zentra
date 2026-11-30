@@ -18,7 +18,7 @@ use XMLReader;
 use ZipArchive;
 
 /**
- * Abre solo la hoja de empleados, hasta la última fila con datos y como máximo 2000 filas.
+ * Abre solo la hoja de empleados, hasta la última fila con datos y como máximo 10000 filas.
  */
 final class LoadEmployeeImportSheet
 {

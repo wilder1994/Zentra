@@ -464,18 +464,18 @@ final class CompanyEmployeeImportTest extends TestCase
             ->assertDontSee('Aceptar y cargar');
     }
 
-    public function test_import_rejects_more_than_2000_data_rows_without_saving(): void
+    public function test_import_rejects_more_than_10000_data_rows_without_saving(): void
     {
         $this->seedWithPilot();
         $admin = $this->admin();
         $before = Employee::query()->count();
-        $path = $this->xlsxWithRows(2001);
+        $path = $this->xlsxWithRows(10001);
 
         try {
             $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
                 'file' => new UploadedFile($path, 'empleados.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
             ])->assertRedirect(route('company.employees.index'))
-                ->assertSessionHas('error', 'Máximo 2000 filas por carga.');
+                ->assertSessionHas('error', 'Máximo 10000 filas por carga.');
         } finally {
             @unlink($path);
         }
