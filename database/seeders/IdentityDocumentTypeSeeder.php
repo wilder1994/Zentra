@@ -16,6 +16,7 @@ final class IdentityDocumentTypeSeeder extends Seeder
             ['code' => 'TI', 'name' => 'Tarjeta de identidad', 'sort_order' => 8],
             ['code' => 'CC', 'name' => 'Cédula de ciudadanía', 'sort_order' => 10],
             ['code' => 'CE', 'name' => 'Cédula de extranjería', 'sort_order' => 20],
+            ['code' => 'PPT', 'name' => 'Permiso por Protección Temporal', 'sort_order' => 25],
             ['code' => 'NIT', 'name' => 'NIT', 'sort_order' => 30],
             ['code' => 'PA', 'name' => 'Pasaporte', 'sort_order' => 40],
         ];
