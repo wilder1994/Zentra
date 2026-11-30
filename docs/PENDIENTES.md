@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 30 nov 2026 · Carga masiva: hasta 10000 filas
+El tope de 2000 filas cortaba el maestro. Ahora acepta hasta 10000 filas con datos, en bloques de 500 al guardar. La revisión lista los errores y los primeros avisos; el resto se aplica al aceptar. La revisión queda en disco, no en la caché de 16 MB. Commit `f2685c1`.
+
 ### 30 nov 2026 · Carga masiva: Excel de hasta 20 MB
 La carga de empleados acepta un Excel de hasta 20 MB. Solo abre la hoja de empleados, hasta la última fila con datos y como máximo 2000 filas. Si hay más de 2000 filas con datos, no guarda nada. Un archivo que no se puede leer avisa y no tumba la página. Commit `845121e`.
 
