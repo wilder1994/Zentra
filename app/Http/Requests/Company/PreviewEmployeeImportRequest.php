@@ -18,8 +18,17 @@ final class PreviewEmployeeImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['nullable', 'file', 'mimes:xlsx,xls', 'max:5120'],
+            'file' => ['nullable', 'file', 'mimes:xlsx,xls', 'max:20480'],
             'paste' => ['nullable', 'string', 'max:2000000'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'file.max' => 'El Excel no puede superar 20 MB.',
+            'file.mimes' => 'El archivo debe ser Excel (.xlsx o .xls).',
         ];
     }
 

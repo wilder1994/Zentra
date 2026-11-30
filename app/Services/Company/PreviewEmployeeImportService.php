@@ -11,13 +11,13 @@ use App\Models\CompanyJobTitle;
 use App\Models\Employee;
 use App\Models\IdentityDocumentType;
 use App\Support\Employee\EmployeeExcelSchema;
+use App\Support\Employee\LoadEmployeeImportSheet;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 final class PreviewEmployeeImportService
@@ -34,20 +34,26 @@ final class PreviewEmployeeImportService
     /** @return array<string, mixed> */
     public function previewFile(UploadedFile $file, int $companyId): array
     {
-        $spreadsheet = IOFactory::load($file->getRealPath());
-        $sheet = $spreadsheet->getSheetByName(EmployeeExcelSchema::DATA_SHEET)
-            ?? $spreadsheet->getSheetByName('WM')
-            ?? $spreadsheet->getSheet(0);
+        $path = $file->getRealPath();
+        if ($path === false || ! is_file($path)) {
+            throw new InvalidArgumentException('No se pudo leer el Excel.');
+        }
+
+        $loader = new LoadEmployeeImportSheet();
+        $sheet = $loader->load($path);
 
         $headers = [];
-        $highestColumnIndex = Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $highestColumnIndex = min(
+            LoadEmployeeImportSheet::MAX_COLUMNS,
+            Coordinate::columnIndexFromString($sheet->getHighestColumn()),
+        );
         $headerCount = max($highestColumnIndex, count(EmployeeExcelSchema::headers()));
         for ($column = 1; $column <= $headerCount; $column++) {
             $headers[] = trim((string) $sheet->getCell(EmployeeExcelSchema::cellAddress($column, 1))->getFormattedValue());
         }
 
         $map = EmployeeExcelSchema::mapHeaderIndexes($headers);
-        $highestRow = (int) $sheet->getHighestDataRow();
+        $highestRow = min($loader->lastDataRow(), max(1, (int) $sheet->getHighestDataRow()));
         $lookup = $this->companyLookup($companyId);
         $rows = [];
 
@@ -65,7 +71,11 @@ final class PreviewEmployeeImportService
             $rows[] = $this->validateRow($values, $line, $lookup);
         }
 
-        return $this->finalize($rows, $companyId);
+        try {
+            return $this->finalize($rows, $companyId);
+        } finally {
+            $loader->release($sheet);
+        }
     }
 
     /** @return array<string, mixed> */

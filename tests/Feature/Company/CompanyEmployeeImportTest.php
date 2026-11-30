@@ -464,6 +464,44 @@ final class CompanyEmployeeImportTest extends TestCase
             ->assertDontSee('Aceptar y cargar');
     }
 
+    public function test_import_rejects_more_than_2000_data_rows_without_saving(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+        $before = Employee::query()->count();
+        $path = $this->xlsxWithRows(2001);
+
+        try {
+            $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+                'file' => new UploadedFile($path, 'empleados.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
+            ])->assertRedirect(route('company.employees.index'))
+                ->assertSessionHas('error', 'Máximo 2000 filas por carga.');
+        } finally {
+            @unlink($path);
+        }
+
+        $this->assertSame($before, Employee::query()->count());
+    }
+
+    public function test_import_accepts_an_excel_over_5_mb_and_rejects_over_20_mb(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'file' => UploadedFile::fake()->create('empleados.xlsx', 6000),
+        ])->assertRedirect(route('company.employees.index'))
+            ->assertSessionHas('error');
+
+        $this->assertStringNotContainsString('5120', (string) session('error'));
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'file' => UploadedFile::fake()->create('empleados.xlsx', 20481),
+        ])->assertSessionHasErrors('file');
+
+        $this->assertStringContainsString('20 MB', implode(' ', session('errors')->get('file')));
+    }
+
     public function test_guard_cannot_download_template(): void
     {
         $this->seedWithPilot();
@@ -538,6 +576,24 @@ final class CompanyEmployeeImportTest extends TestCase
 
         $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'empleados-import-'.uniqid().'.xlsx';
         IOFactory::createWriter($spreadsheet, 'Xlsx')->save($path);
+
+        return $path;
+    }
+
+    private function xlsxWithRows(int $dataRows): string
+    {
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(EmployeeExcelSchema::DATA_SHEET);
+        $sheet->setCellValue('A1', 'Nro. Documento de Identidad');
+
+        for ($row = 2; $row <= $dataRows + 1; $row++) {
+            $sheet->setCellValue('A'.$row, (string) $row);
+        }
+
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'empleados-import-'.uniqid().'.xlsx';
+        IOFactory::createWriter($spreadsheet, 'Xlsx')->save($path);
+        $spreadsheet->disconnectWorksheets();
 
         return $path;
     }
