@@ -289,13 +289,19 @@ final class PreviewEmployeeImportService
             $errors[] = 'Fecha de expedición inválida.';
         }
 
+        $employmentRaw = trim((string) ($values['employment_status'] ?? ''));
+        $employmentActive = $this->parseEmploymentStatus($employmentRaw);
+        if ($employmentRaw !== '' && $employmentActive === null) {
+            $errors[] = 'Estado debe ser Activo o Inactivo.';
+        }
+
         $emailForChecks = $email !== '' ? $email : mb_strtolower((string) ($existingByDocument['email'] ?? ''));
         $existingByEmail = ($emailForChecks !== '' && filter_var($emailForChecks, FILTER_VALIDATE_EMAIL) && isset($lookup['emails'][$emailForChecks]))
             ? $lookup['emails'][$emailForChecks]
             : null;
 
         if ($isUpdate) {
-            $changeLabels = $this->updateChangeLabels($values, $provided, $existingByDocument, $jobTitle);
+            $changeLabels = $this->updateChangeLabels($values, $provided, $existingByDocument, $jobTitle, $employmentActive);
             if ($changeLabels !== []) {
                 $warnings[] = 'Ya existe. Se actualizará: '.implode(', ', $changeLabels).'.';
             } else {
@@ -373,6 +379,7 @@ final class PreviewEmployeeImportService
                 'hired_on' => $this->optionalDate($values['hired_on'] ?? ''),
                 'labor_contract_ends_on' => $this->optionalDate($values['labor_contract_ends_on'] ?? ''),
                 'left_on' => $this->optionalDate($values['left_on'] ?? ''),
+                'is_active' => $employmentActive,
                 'eps_code' => $this->nullable($values['eps_code'] ?? ''),
                 'eps_name' => $this->nullable($values['eps_name'] ?? ''),
                 'afp_code' => $this->nullable($values['afp_code'] ?? ''),
@@ -406,10 +413,10 @@ final class PreviewEmployeeImportService
     /**
      * @param  array<string, string>  $values
      * @param  array<string, true>  $provided
-     * @param  array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string}  $existing
+     * @param  array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string, is_active?: bool}  $existing
      * @return list<string>
      */
-    private function updateChangeLabels(array $values, array $provided, array $existing, string $jobTitle): array
+    private function updateChangeLabels(array $values, array $provided, array $existing, string $jobTitle, ?bool $employmentActive): array
     {
         $labels = [];
         $map = [
@@ -443,6 +450,13 @@ final class PreviewEmployeeImportService
             $previousTitle = (string) ($existing['job_title'] ?? '');
             if (mb_strtolower($jobTitle) !== mb_strtolower($previousTitle)) {
                 $labels[] = 'cargo («'.$previousTitle.'» → «'.$jobTitle.'»)';
+            }
+        }
+
+        if ($employmentActive !== null && array_key_exists('is_active', $existing)) {
+            $current = (bool) $existing['is_active'];
+            if ($employmentActive !== $current) {
+                $labels[] = $employmentActive ? 'estado (retiro → activo)' : 'estado (activo → retiro)';
             }
         }
 
@@ -483,7 +497,7 @@ final class PreviewEmployeeImportService
     }
 
     /**
-     * @return array{titles: array<string, true>, types: array<string, true>, documents: array<string, array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string}>, emails: array<string, array{id: int}>, document_types: array<string, string>}
+     * @return array{titles: array<string, true>, types: array<string, true>, documents: array<string, array{id: int, email: string, job_title: string, phone: ?string, first_names: string, last_name_paternal: string, last_name_maternal: string, is_active: bool}>, emails: array<string, array{id: int}>, document_types: array<string, string>}
      */
     private function companyLookup(int $companyId): array
     {
@@ -509,6 +523,7 @@ final class PreviewEmployeeImportService
                 'eps_name',
                 'afp_name',
                 'address',
+                'is_active',
             ]);
 
         $documents = [];
@@ -526,6 +541,7 @@ final class PreviewEmployeeImportService
                 'eps_name' => $employee->eps_name !== null ? (string) $employee->eps_name : null,
                 'afp_name' => $employee->afp_name !== null ? (string) $employee->afp_name : null,
                 'address' => $employee->address !== null ? (string) $employee->address : null,
+                'is_active' => (bool) $employee->is_active,
             ];
             $emails[mb_strtolower((string) $employee->email)] = [
                 'id' => $employee->id,
@@ -606,6 +622,20 @@ final class PreviewEmployeeImportService
         return match ($value) {
             'si', 'sí', 'yes', '1', 'true' => true,
             'no', '0', 'false' => false,
+            default => null,
+        };
+    }
+
+    private function parseEmploymentStatus(string $raw): ?bool
+    {
+        $value = mb_strtolower(trim($raw));
+        if ($value === '') {
+            return null;
+        }
+
+        return match ($value) {
+            'activo', 'activa' => true,
+            'inactivo', 'inactiva', 'retiro', 'retirado', 'retirada' => false,
             default => null,
         };
     }

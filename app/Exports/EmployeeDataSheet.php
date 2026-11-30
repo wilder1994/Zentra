@@ -97,6 +97,7 @@ final class EmployeeDataSheet implements FromArray, ShouldAutoSize, WithHeadings
             'hired_on' => $this->date($employee->hired_on),
             'labor_contract_ends_on' => $this->date($employee->labor_contract_ends_on),
             'left_on' => $this->date($employee->left_on),
+            'employment_status' => $employee->is_active ? 'Activo' : 'Inactivo',
             'eps_code' => $employee->eps_code,
             'eps_name' => $employee->eps_name,
             'afp_code' => $employee->afp_code,

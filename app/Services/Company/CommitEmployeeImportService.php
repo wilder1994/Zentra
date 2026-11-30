@@ -59,6 +59,15 @@ final class CommitEmployeeImportService
                     continue;
                 }
 
+                $provided = is_array($payload['provided'] ?? null) ? $payload['provided'] : [];
+                $statusProvided = in_array('employment_status', $provided, true);
+                $importActive = $statusProvided && is_bool($payload['is_active'] ?? null)
+                    ? $payload['is_active']
+                    : null;
+                $excelLeftOn = in_array('left_on', $provided, true) && is_string($payload['left_on'] ?? null)
+                    ? $payload['left_on']
+                    : null;
+
                 $employeeId = isset($payload['employee_id']) ? (int) $payload['employee_id'] : 0;
                 $employee = null;
                 if ($employeeId > 0) {
@@ -137,6 +146,11 @@ final class CommitEmployeeImportService
 
                 if ($employee !== null) {
                     $this->manageEmployeeService->update($employee, $data);
+                    if ($importActive !== null) {
+                        $this->manageEmployeeService->applyImportedStatus($employee->refresh(), $importActive, $excelLeftOn);
+                    }
+                } elseif ($importActive === false) {
+                    $this->manageEmployeeService->create($data, false);
                 } else {
                     $this->manageEmployeeService->create($data);
                 }

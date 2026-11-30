@@ -19,18 +19,24 @@ final class ManageEmployeeService
         private readonly EmployeeIndexingQuota $indexingQuota,
     ) {}
 
-    public function create(SaveEmployeeData $data): Employee
+    public function create(SaveEmployeeData $data, bool $active = true): Employee
     {
         $this->assertJobTitle($data);
         $this->assertCollaboratorType($data);
-        $this->assertEmployeeCap($data->securityCompanyId);
+        if ($active) {
+            $this->assertEmployeeCap($data->securityCompanyId);
+        }
         $this->assertUniqueDocument($data);
         $this->assertUniqueEmail($data);
 
+        $ceasedOn = $data->leftOn !== null && $data->leftOn !== ''
+            ? substr($data->leftOn, 0, 10)
+            : now()->toDateString();
+
         return Employee::query()->create($this->attributes($data) + [
-            'is_active' => true,
-            'indexing_enabled' => $this->indexingQuota->canEnable($data->securityCompanyId),
-            'ceased_at' => null,
+            'is_active' => $active,
+            'indexing_enabled' => $active && $this->indexingQuota->canEnable($data->securityCompanyId),
+            'ceased_at' => $active ? null : $ceasedOn,
         ]);
     }
 
@@ -80,6 +86,34 @@ final class ManageEmployeeService
             'indexing_enabled' => $indexing,
             'ceased_at' => null,
         ]);
+
+        return $employee->refresh();
+    }
+
+    /**
+     * Estado venido del Excel. Activo restaura la ficha y deja el acceso apagado.
+     * Inactivo archiva; el cese es la fecha de retiro de esa fila o, si no viene, hoy.
+     */
+    public function applyImportedStatus(Employee $employee, bool $active, ?string $ceasedOn): Employee
+    {
+        if ($active) {
+            return $this->restore($employee);
+        }
+
+        if (! $employee->is_active) {
+            return $employee;
+        }
+
+        $date = is_string($ceasedOn) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $ceasedOn) === 1
+            ? $ceasedOn
+            : now()->toDateString();
+
+        $employee->update([
+            'is_active' => false,
+            'ceased_at' => $date,
+        ]);
+
+        $employee->user?->update(['is_active' => false]);
 
         return $employee->refresh();
     }

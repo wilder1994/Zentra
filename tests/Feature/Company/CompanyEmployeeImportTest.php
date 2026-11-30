@@ -370,6 +370,100 @@ final class CompanyEmployeeImportTest extends TestCase
         ]);
     }
 
+    public function test_import_estado_archives_and_restores_without_turning_access_on(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow([
+                'employment_status' => 'Inactivo',
+                'left_on' => '01-03-2024',
+            ]),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->post(route('company.employees.import.commit'))
+            ->assertRedirect(route('company.employees.index'));
+
+        $employee = Employee::query()->where('document_number', '1098000111')->firstOrFail();
+        $this->assertFalse($employee->is_active);
+        $this->assertSame('2024-03-01', $employee->ceased_at?->toDateString());
+        $this->assertSame('2024-03-01', $employee->left_on?->toDateString());
+
+        $user = User::factory()->create([
+            'employee_id' => $employee->id,
+            'security_company_id' => $employee->security_company_id,
+            'is_active' => true,
+        ]);
+        $employee->update(['is_active' => true, 'ceased_at' => null]);
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['employment_status' => 'Inactivo']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->get(route('company.employees.import.preview'))
+            ->assertOk()
+            ->assertSee('estado (activo → retiro)');
+        $this->actingAs($admin)->post(route('company.employees.import.commit'));
+
+        $employee->refresh();
+        $user->refresh();
+        $this->assertFalse($employee->is_active);
+        $this->assertSame(now()->toDateString(), $employee->ceased_at?->toDateString());
+        $this->assertSame('2024-03-01', $employee->left_on?->toDateString());
+        $this->assertFalse($user->is_active);
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['employment_status' => '']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->post(route('company.employees.import.commit'));
+
+        $employee->refresh();
+        $this->assertFalse($employee->is_active);
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['employment_status' => 'Activo']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->post(route('company.employees.import.commit'));
+
+        $employee->refresh();
+        $user->refresh();
+        $this->assertTrue($employee->is_active);
+        $this->assertNull($employee->ceased_at);
+        $this->assertFalse($user->is_active);
+    }
+
+    public function test_import_retirement_date_alone_does_not_archive(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['left_on' => '20-02-2024']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+        $this->actingAs($admin)->post(route('company.employees.import.commit'))
+            ->assertRedirect(route('company.employees.index'));
+
+        $employee = Employee::query()->where('document_number', '1098000111')->firstOrFail();
+        $this->assertTrue($employee->is_active);
+        $this->assertNull($employee->ceased_at);
+        $this->assertSame('2024-02-20', $employee->left_on?->toDateString());
+    }
+
+    public function test_import_rejects_unknown_employment_status(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+            'paste' => $this->pasteRow(['employment_status' => 'suspendido']),
+        ])->assertRedirect(route('company.employees.import.preview'));
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.import.preview'))
+            ->assertOk()
+            ->assertSee('Estado debe ser Activo o Inactivo')
+            ->assertDontSee('Aceptar y cargar');
+    }
+
     public function test_guard_cannot_download_template(): void
     {
         $this->seedWithPilot();
