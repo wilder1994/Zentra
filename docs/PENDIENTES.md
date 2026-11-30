@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 30 nov 2026 · Carga masiva: solo filas con documento
+Una columna rellena hasta el final de la hoja (Discapacidad = NO) ya no cuenta como empleado. Solo entra la fila que trae número de documento. El maestro de 1.187 personas deja de cortarse en el millón de filas vacías. Commit `6d9cd01`.
+
 ### 30 nov 2026 · Carga masiva: hasta 10000 filas
 El tope de 2000 filas cortaba el maestro. Ahora acepta hasta 10000 filas con datos, en bloques de 500 al guardar. La revisión lista los errores y los primeros avisos; el resto se aplica al aceptar. La revisión queda en disco, no en la caché de 16 MB. Commit `f2685c1`.
 
