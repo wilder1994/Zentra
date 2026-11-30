@@ -87,11 +87,11 @@ Rojo = obligatorio en el archivo. Gris = opcional en el archivo.
 | S–U | Expedición documento | Opcional |
 | V | G.Sanguíneo | O+, O-, A+, A-, B+, B-, AB+, AB- o **Pendiente** (si no se conoce). |
 
-Tras V (gris, opcionales): teléfono, residencia, dirección, escolaridad, estado civil, hijos, vinculación, cotizante, tipo de contrato, ingreso, vencimiento, retiro, EPS/AFP (código y nombre), caja, ARL y nivel de riesgo. Un archivo WM solo A–Z sigue valiendo.
+Tras V (gris, opcionales): teléfono, residencia, dirección, escolaridad, estado civil, hijos, vinculación, cotizante, tipo de contrato, ingreso, vencimiento, retiro, **Estado** (`Activo` / `Inactivo`), EPS/AFP (código y nombre), caja, ARL y nivel de riesgo. Un archivo WM solo A–Z sigue valiendo.
 
 **No van en este Excel:** razón social, instalaciones, sector, puesto. Eso es del **cliente** y se arma en la ficha (pestaña Instalaciones / tarjeta unificada). «Sector» era ciudad; la ciudad del cliente está en el Excel de clientes. Ver [`CLIENTES-Y-ESTRUCTURA.md`](CLIENTES-Y-ESTRUCTURA.md).
 
-No se archiva desde el Excel. Documento que ya existe: **aviso** (se actualiza la ficha, incluido el cargo). Correo de **otro** empleado: error. No se crea usuario desde el Excel. La foto no viaja en el Excel.
+**Estado** (opcional): `Activo` o `Inactivo`. Vacío deja el estado como está; un alta sin estado queda activa. `Inactivo` archiva (`is_active = false`). La fecha de cese es **Fecha de retiro** si esa celda viene llena; si no, la fecha de la carga. Si tenía usuario, se apaga el acceso. `Activo` quita el cese y no enciende el acceso. **Fecha de retiro** sola no archiva. Documento que ya existe: **aviso** (se actualiza la ficha, incluido el cargo y el estado). Correo de **otro** empleado: error. No se crea usuario desde el Excel. La foto no viaja en el Excel.
 
 ---
 
@@ -116,7 +116,9 @@ El import lee la hoja `Empleados`, o `WM`, o la primera hoja.
 
 ## Archivar
 
-No está en el Excel. En la ficha: `is_active = false` + `ceased_at`. Si tenía usuario, se desactiva el acceso. El listado muestra **Retiro**. `left_on` es dato de vinculación; no sustituye archivar.
+En la ficha, a mano: `is_active = false` + `ceased_at` (hoy). Si tenía usuario, se desactiva el acceso. Restaurar deja el acceso apagado. El listado muestra **Retiro**.
+
+En el Excel, la columna **Estado** hace lo mismo (`Inactivo` / `Activo`). `left_on` (**Fecha de retiro**) es la fecha de vinculación y, solo cuando Estado es `Inactivo` y esa celda viene llena, también la fecha de cese. Un inactivo no gasta cupo de empleados activos.
 
 ---
 

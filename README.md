@@ -191,7 +191,7 @@ Orden en `DatabaseSeeder`:
 
 1. `RoleAndPermissionSeeder`
 2. `PlatformDocumentsSeeder`
-3. `IdentityDocumentTypeSeeder` — CC, CE, NIT, Pasaporte
+3. `IdentityDocumentTypeSeeder` — CC, CE, PPT, NIT, Pasaporte
 4. `DemoUsersSeeder` (solo súper admin)
 
 ### Datos piloto opcionales (tests / demos)
@@ -418,7 +418,7 @@ Sidebar: **Mi empresa** · Facturación · Clientes · **Instalaciones** · **Ob
 | `GET/PUT /company/users/{id}/edit` | Crear/editar usuario scoped (foto `avatar`, cliente + instalaciones) |
 | `GET /company/settings` | **Mis datos**: perfil, ubicación, logo y encabezado de fichas (sin pestañas) |
 | `PUT /company/settings` | Guardar perfil, logo y texto de encabezado |
-| `GET /company/employees` | **Empleados**: listado (Ficha). Busca al escribir sin recargar la tabla; **Filtros** (estado, cargo, ingreso, EPS); tamaño **Resultado: 25**. Formato Excel y carga masiva (preview → alta, o fusión por campo si el documento ya existe) |
+| `GET /company/employees` | **Empleados**: listado (Ficha). Busca al escribir sin recargar la tabla; **Filtros** (estado, cargo, ingreso, EPS); tamaño **Resultado: 25**. Formato Excel y carga masiva (preview → alta, o fusión por campo si el documento ya existe; columna **Estado** = Activo / Inactivo) |
 | `GET /company/documents` | **Documentos** de personal: carpetas + indexador PDF. Preview con Ver; Descargar con Gestionar |
 | `GET /client/documents` | Carpetas del personal asignado (Accesos + `show_personnel_folders`). Ver = preview; Gestionar = descargar |
 | `GET /company/employees/template` | Descarga plantilla (hojas Empleados + Instrucciones; A–Z WM + extras SJ-SIG) |

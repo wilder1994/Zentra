@@ -62,6 +62,12 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 30 nov 2026 · Carga masiva: columna Estado
+El formato gana la columna **Estado** (`Activo` / `Inactivo`). Vacía no cambia el estado; un alta sin estado queda activa. `Inactivo` archiva: el cese es **Fecha de retiro** si viene y, si no, la fecha de la carga; apaga el acceso. `Activo` quita el cese y no enciende el acceso. **Fecha de retiro** sola no archiva. Archivar y restaurar en la ficha se mantienen. Commit `89a290e`.
+
+### 30 nov 2026 · Permiso por Protección Temporal
+El catálogo de identidad incluye `PPT` (Permiso por Protección Temporal), entre cédula de extranjería y NIT. Commit `cd66570`.
+
 ### 28 nov 2026 · Visor de evidencia del folio
 En el folio, fotos y video salen en miniaturas del mismo tamaño. El clic abre un modal al centro; si hay más de una, se pasa a los lados sin cerrarlo. Commit `4e59eef`.
 

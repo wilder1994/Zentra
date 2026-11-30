@@ -200,7 +200,7 @@ El panel `/client/installations` es el directorio de instalaciones (tabla + fich
 
 ## Personas del censo (menores)
 
-`structure_members` pide **tipo de documento** (`identity_document_types`: RC, TI, CC, CE, NIT, PA) y **fecha de nacimiento**. Edad &lt; 18 = menor (Ley 1098 art. 3).
+`structure_members` pide **tipo de documento** (`identity_document_types`: RC, TI, CC, CE, PPT, NIT, PA) y **fecha de nacimiento**. Edad &lt; 18 = menor (Ley 1098 art. 3).
 
 - Texto vigente: Normoteca (`minors_data_policy`). El súper admin lo versiona. Sale en el clickwrap de contratar, como aviso al crear cliente o admin cliente/instalaciones, y en Personas si el registro es menor. Hay que marcar autorización del representante (`minor_treatment_accepted_at`).
 - Ficha completa: súper admin, admin empresa, admin cliente, admin instalaciones.
