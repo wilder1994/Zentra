@@ -66,7 +66,7 @@ final class PreviewEmployeeImportService
                 $values[$key] = $this->cellString($cell, $key);
             }
 
-            if ($this->isEmptyRow($values)) {
+            if ($this->isEmptyRow($values) || trim((string) ($values['document_number'] ?? '')) === '') {
                 continue;
             }
 

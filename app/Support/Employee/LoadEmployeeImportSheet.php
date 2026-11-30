@@ -26,6 +26,8 @@ final class LoadEmployeeImportSheet
 
     private int $lastDataRow = 1;
 
+    private bool $limitedToDocumentRows = false;
+
     public function lastDataRow(): int
     {
         return $this->lastDataRow;
@@ -33,10 +35,21 @@ final class LoadEmployeeImportSheet
 
     public function load(string $path): Worksheet
     {
+        $cleanup = [];
         try {
             $reader = IOFactory::createReaderForFile($path);
             $names = $reader->listWorksheetNames($path);
             $sheetName = $this->sheetName($names);
+            if ($reader instanceof Xlsx) {
+                $limited = $this->limitToDocumentRows($path, $sheetName);
+                if ($limited !== null) {
+                    $cleanup = $limited['cleanup'];
+                    $path = $limited['path'];
+                    $this->lastDataRow = $limited['lastRow'];
+                    $this->limitedToDocumentRows = true;
+                    $reader = IOFactory::createReaderForFile($path);
+                }
+            }
             $columns = $this->columnCount($reader, $path, $sheetName);
             $lastRow = $this->lastRow($reader, $path, $sheetName, $columns);
             $this->lastDataRow = $lastRow;
@@ -49,6 +62,12 @@ final class LoadEmployeeImportSheet
             throw $exception;
         } catch (SpreadsheetReaderException) {
             throw new InvalidArgumentException('No se pudo leer el Excel.');
+        } finally {
+            foreach ($cleanup as $file) {
+                if (is_string($file) && is_file($file)) {
+                    unlink($file);
+                }
+            }
         }
 
         return $spreadsheet->getSheetByName($sheetName) ?? $spreadsheet->getSheet(0);
@@ -97,6 +116,10 @@ final class LoadEmployeeImportSheet
 
     private function lastRow(\PhpOffice\PhpSpreadsheet\Reader\IReader $reader, string $path, string $sheetName, int $columns): int
     {
+        if ($this->limitedToDocumentRows) {
+            return $this->lastDataRow;
+        }
+
         if ($reader instanceof Xlsx) {
             $span = $this->xlsxSpan($path, $sheetName, $columns);
             if ($span !== null) {
@@ -117,6 +140,275 @@ final class LoadEmployeeImportSheet
         }
 
         return $totalRows;
+    }
+
+    /**
+     * Copia el xlsx dejando solo la fila de títulos y las filas con número de documento.
+     * Así una columna rellena hasta el final (por ejemplo Discapacidad = NO) no cuenta ni se abre.
+     *
+     * @return array{path: string, lastRow: int, cleanup: list<string>}|null
+     */
+    private function limitToDocumentRows(string $path, string $sheetName): ?array
+    {
+        if (! class_exists(ZipArchive::class)) {
+            return null;
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            return null;
+        }
+
+        $sheetPath = $this->worksheetPath($zip, $sheetName);
+        if ($sheetPath === null) {
+            $zip->close();
+
+            return null;
+        }
+
+        $sheetTemp = tempnam(sys_get_temp_dir(), 'zentra-sheet');
+        if ($sheetTemp === false) {
+            $zip->close();
+
+            return null;
+        }
+
+        $strings = $this->sharedStrings($zip);
+        $sheetXml = $zip->getFromName($sheetPath);
+        $zip->close();
+        if (! is_string($sheetXml) || $sheetXml === '') {
+            @unlink($sheetTemp);
+
+            return null;
+        }
+        file_put_contents($sheetTemp, $sheetXml);
+        unset($sheetXml);
+
+        $trimmedSheet = tempnam(sys_get_temp_dir(), 'zentra-trim');
+        if ($trimmedSheet === false) {
+            @unlink($sheetTemp);
+
+            return null;
+        }
+
+        $reader = XMLReader::open($sheetTemp);
+        $writer = fopen($trimmedSheet, 'wb');
+        if ($reader === false || $writer === false) {
+            if ($reader instanceof XMLReader) {
+                $reader->close();
+            }
+            if (is_resource($writer)) {
+                fclose($writer);
+            }
+            @unlink($sheetTemp);
+            @unlink($trimmedSheet);
+
+            return null;
+        }
+
+        fwrite($writer, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
+        fwrite($writer, '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>');
+
+        $documentHeader = $this->documentHeader();
+        $documentColumn = null;
+        $count = 0;
+        $lastRow = 1;
+
+        while ($reader->read()) {
+            if ($reader->nodeType !== XMLReader::ELEMENT || $reader->localName !== 'row') {
+                continue;
+            }
+
+            $rowNumber = (int) $reader->getAttribute('r');
+            $rowXml = $reader->readOuterXml();
+            if ($rowNumber <= 1) {
+                $documentColumn = $this->columnForHeader($rowXml, $documentHeader, $strings);
+                fwrite($writer, $rowXml);
+                continue;
+            }
+
+            if ($documentColumn === null || ! $this->cellHasValue($rowXml, $documentColumn, $strings)) {
+                continue;
+            }
+
+            $count++;
+            $lastRow = max($lastRow, $rowNumber);
+            if ($count > PreviewEmployeeImportService::MAX_ROWS) {
+                $reader->close();
+                fclose($writer);
+                @unlink($sheetTemp);
+                @unlink($trimmedSheet);
+                throw new InvalidArgumentException('Máximo '.PreviewEmployeeImportService::MAX_ROWS.' filas por carga.');
+            }
+
+            fwrite($writer, $rowXml);
+        }
+
+        $reader->close();
+        fwrite($writer, '</sheetData></worksheet>');
+        fclose($writer);
+        @unlink($sheetTemp);
+
+        if ($documentColumn === null) {
+            @unlink($trimmedSheet);
+
+            return null;
+        }
+
+        $copy = tempnam(sys_get_temp_dir(), 'zentra-book');
+        if ($copy === false) {
+            @unlink($trimmedSheet);
+
+            return null;
+        }
+        $xlsx = $copy.'.xlsx';
+        if (! copy($path, $xlsx)) {
+            @unlink($copy);
+            @unlink($trimmedSheet);
+
+            return null;
+        }
+        @unlink($copy);
+
+        $edited = new ZipArchive();
+        if ($edited->open($xlsx) !== true) {
+            @unlink($xlsx);
+            @unlink($trimmedSheet);
+
+            return null;
+        }
+        $edited->deleteName($sheetPath);
+        $edited->addFile($trimmedSheet, $sheetPath);
+        $edited->close();
+        @unlink($trimmedSheet);
+
+        return [
+            'path' => $xlsx,
+            'lastRow' => $lastRow,
+            'cleanup' => [$xlsx],
+        ];
+    }
+
+    /** @return list<string> */
+    private function sharedStrings(ZipArchive $zip): array
+    {
+        $xml = $zip->getFromName('xl/sharedStrings.xml');
+        if (! is_string($xml) || $xml === '') {
+            return [];
+        }
+
+        $reader = XMLReader::XML($xml);
+        unset($xml);
+        if ($reader === false) {
+            return [];
+        }
+
+        $strings = [];
+        while ($reader->read()) {
+            if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'si') {
+                $strings[] = trim(html_entity_decode(strip_tags($reader->readOuterXml()), ENT_QUOTES | ENT_XML1));
+            }
+        }
+        $reader->close();
+
+        return $strings;
+    }
+
+    private function documentHeader(): string
+    {
+        $index = array_search('document_number', EmployeeExcelSchema::requiredKeys(), true);
+        if (! is_int($index)) {
+            return '';
+        }
+
+        return EmployeeExcelSchema::normalize(EmployeeExcelSchema::requiredHeaders()[$index]);
+    }
+
+    /** @param list<string> $strings */
+    private function columnForHeader(string $rowXml, string $header, array $strings): ?string
+    {
+        foreach ($this->cells($rowXml) as $cell) {
+            if (EmployeeExcelSchema::normalize($this->cellText($cell, $strings)) === $header) {
+                return $cell['column'];
+            }
+        }
+
+        return null;
+    }
+
+    /** @param list<string> $strings */
+    private function cellHasValue(string $rowXml, string $column, array $strings): bool
+    {
+        foreach ($this->cells($rowXml) as $cell) {
+            if ($cell['column'] !== $column) {
+                continue;
+            }
+
+            return trim($this->cellText($cell, $strings)) !== '';
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<array{column: string, type: string, value: string, inline: string}>
+     */
+    private function cells(string $rowXml): array
+    {
+        $matched = preg_match_all(
+            '/<(?:[\w]+:)?c\b([^>]*?)(?:\/>|>(.*?)<\/(?:[\w]+:)?c>)/su',
+            $rowXml,
+            $found,
+            PREG_SET_ORDER,
+        );
+        if ($matched === false || $matched === 0) {
+            return [];
+        }
+
+        $cells = [];
+        foreach ($found as $cell) {
+            $attrs = $cell[1];
+            if (preg_match('/\br="([A-Z]+)\d+"/', $attrs, $ref) !== 1) {
+                continue;
+            }
+            $type = '';
+            if (preg_match('/\bt="([^"]+)"/', $attrs, $typeMatch) === 1) {
+                $type = $typeMatch[1];
+            }
+            $inner = $cell[2] ?? '';
+            $value = '';
+            if (preg_match('/<(?:[\w]+:)?v\b[^>]*>(.*?)<\/(?:[\w]+:)?v>/su', $inner, $valueMatch) === 1) {
+                $value = trim(html_entity_decode($valueMatch[1], ENT_QUOTES | ENT_XML1));
+            }
+            $inline = '';
+            if (preg_match('/<(?:[\w]+:)?t\b[^>]*>(.*?)<\/(?:[\w]+:)?t>/su', $inner, $inlineMatch) === 1) {
+                $inline = trim(html_entity_decode($inlineMatch[1], ENT_QUOTES | ENT_XML1));
+            }
+            $cells[] = [
+                'column' => $ref[1],
+                'type' => $type,
+                'value' => $value,
+                'inline' => $inline,
+            ];
+        }
+
+        return $cells;
+    }
+
+    /** @param array{column: string, type: string, value: string, inline: string} $cell
+     * @param list<string> $strings
+     */
+    private function cellText(array $cell, array $strings): string
+    {
+        if ($cell['type'] === 's' && $cell['value'] !== '' && ctype_digit($cell['value'])) {
+            return $strings[(int) $cell['value']] ?? '';
+        }
+
+        if ($cell['inline'] !== '') {
+            return $cell['inline'];
+        }
+
+        return $cell['value'];
     }
 
     /**

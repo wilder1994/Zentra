@@ -483,6 +483,34 @@ final class CompanyEmployeeImportTest extends TestCase
         $this->assertSame($before, Employee::query()->count());
     }
 
+    public function test_import_ignores_rows_that_only_repeat_discapacidad(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->admin();
+        $path = $this->xlsxWithRow();
+        $spreadsheet = IOFactory::load($path);
+        $sheet = $spreadsheet->getActiveSheet();
+        for ($row = 3; $row <= 10050; $row++) {
+            $sheet->setCellValue('U'.$row, 'NO');
+        }
+        IOFactory::createWriter($spreadsheet, 'Xlsx')->save($path);
+        $spreadsheet->disconnectWorksheets();
+
+        try {
+            $this->actingAs($admin)->post(route('company.employees.import.preview.store'), [
+                'file' => new UploadedFile($path, 'empleados.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true),
+            ])->assertRedirect(route('company.employees.import.preview'));
+
+            $this->actingAs($admin)
+                ->get(route('company.employees.import.preview'))
+                ->assertOk()
+                ->assertSee('Aceptar y cargar')
+                ->assertDontSee('Máximo 10000 filas');
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function test_import_accepts_an_excel_over_5_mb_and_rejects_over_20_mb(): void
     {
         $this->seedWithPilot();
