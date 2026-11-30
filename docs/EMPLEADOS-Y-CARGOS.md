@@ -102,7 +102,7 @@ Tras V (gris, opcionales): teléfono, residencia, dirección, escolaridad, estad
 3. **Revisar datos:** KPIs válidas / avisos / errores. Nada se guarda.
 4. **Aceptar** solo si hay 0 errores. Aviso no bloquea. Luego vuelve al listado. Mensaje: *N fichas aplicadas* (altas y actualizaciones).
 
-El import lee la hoja `Empleados`, o `WM`, o la primera hoja.
+El import lee la hoja `Empleados`, o `WM`, o la primera hoja. El Excel puede pesar hasta 20 MB. Solo se abre esa hoja, hasta la última fila con datos y como máximo 2000 filas. Si hay más de 2000 filas con datos, no se guarda nada.
 
 | Preview | Al aceptar |
 |---------|------------|

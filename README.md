@@ -418,7 +418,7 @@ Sidebar: **Mi empresa** · Facturación · Clientes · **Instalaciones** · **Ob
 | `GET/PUT /company/users/{id}/edit` | Crear/editar usuario scoped (foto `avatar`, cliente + instalaciones) |
 | `GET /company/settings` | **Mis datos**: perfil, ubicación, logo y encabezado de fichas (sin pestañas) |
 | `PUT /company/settings` | Guardar perfil, logo y texto de encabezado |
-| `GET /company/employees` | **Empleados**: listado (Ficha). Busca al escribir sin recargar la tabla; **Filtros** (estado, cargo, ingreso, EPS); tamaño **Resultado: 25**. Formato Excel y carga masiva (preview → alta, o fusión por campo si el documento ya existe; columna **Estado** = Activo / Inactivo) |
+| `GET /company/employees` | **Empleados**: listado (Ficha). Busca al escribir sin recargar la tabla; **Filtros** (estado, cargo, ingreso, EPS); tamaño **Resultado: 25**. Formato Excel y carga masiva hasta 20 MB (preview → alta, o fusión por campo si el documento ya existe; columna **Estado** = Activo / Inactivo; máximo 2000 filas) |
 | `GET /company/documents` | **Documentos** de personal: carpetas + indexador PDF. Preview con Ver; Descargar con Gestionar |
 | `GET /client/documents` | Carpetas del personal asignado (Accesos + `show_personnel_folders`). Ver = preview; Gestionar = descargar |
 | `GET /company/employees/template` | Descarga plantilla (hojas Empleados + Instrucciones; A–Z WM + extras SJ-SIG) |

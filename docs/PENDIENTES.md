@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 30 nov 2026 · Carga masiva: Excel de hasta 20 MB
+La carga de empleados acepta un Excel de hasta 20 MB. Solo abre la hoja de empleados, hasta la última fila con datos y como máximo 2000 filas. Si hay más de 2000 filas con datos, no guarda nada. Un archivo que no se puede leer avisa y no tumba la página. Commit `845121e`.
+
 ### 30 nov 2026 · Carga masiva: columna Estado
 El formato gana la columna **Estado** (`Activo` / `Inactivo`). Vacía no cambia el estado; un alta sin estado queda activa. `Inactivo` archiva: el cese es **Fecha de retiro** si viene y, si no, la fecha de la carga; apaga el acceso. `Activo` quita el cese y no enciende el acceso. **Fecha de retiro** sola no archiva. Archivar y restaurar en la ficha se mantienen. Commit `89a290e`.
 
