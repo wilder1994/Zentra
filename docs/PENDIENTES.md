@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Nombre de la comuna en el mapa
+Cada polígono del Observatorio muestra su nombre. El clic sigue filtrando la comuna. En Exógeno el nombre queda debajo de la dona o del círculo. Commit `c190918`.
+
 ### 2 dic 2026 · Empleados: archivar, KPIs e historial
 El listado muestra KPIs y la columna Asignación. Acciones abre ficha, editar, historial y archivar o desarchivar, también en la ficha. Archivar y desarchivar piden observación y quedan en el historial; si hay puesto, se quitan las asignaciones. Commit `e5e1f43`.
 
