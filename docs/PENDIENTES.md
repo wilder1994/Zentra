@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Buscador del log al escribir
+El log de Riesgos filtra al escribir, con la misma pausa que Empleados, y cambia solo la tabla. Commit `deab677`.
+
 ### 2 dic 2026 · Historial del motor en un modal
 Volver y Ayuda quedan en texto. Historial abre todos los cambios del motor, los catálogos y las cifras, en frases. Commit `2cda0fc`.
 
