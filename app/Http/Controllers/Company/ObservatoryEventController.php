@@ -197,6 +197,15 @@ final class ObservatoryEventController extends Controller
         }
         $axis = $request->query('eje') === 'endogeno' ? 'endogeno' : 'exogeno';
 
+        if ($request->boolean('fragment') && $section === 'log') {
+            $request->query->remove('fragment');
+
+            return view('modules.observatory.partials.risk-report-log-results', [
+                'reportLog' => app(BuildInstallationRiskService::class)->reportLog($companyId, $this->logFilters($request)),
+                'parameters' => RiskModelParameter::forCompany($companyId),
+            ]);
+        }
+
         return view('modules.observatory.company.types', [
             'section' => $section,
             'axis' => $axis,
@@ -225,15 +234,7 @@ final class ObservatoryEventController extends Controller
             'crimeComunas' => app(CaliComunaLayer::class)->catalog(),
             'crimeVeredas' => CaliVeredaCatalog::all(),
             'reportLog' => $section === 'log'
-                ? app(BuildInstallationRiskService::class)->reportLog($companyId, [
-                    'q' => trim((string) $request->query('q', '')),
-                    'installation_id' => $request->integer('installation_id'),
-                    'observatory_report_type_id' => $request->integer('observatory_report_type_id'),
-                    'cell_band' => (string) $request->query('cell_band', ''),
-                    'folio' => (string) $request->query('folio', ''),
-                    'from' => (string) $request->query('from', ''),
-                    'to' => (string) $request->query('to', ''),
-                ])
+                ? app(BuildInstallationRiskService::class)->reportLog($companyId, $this->logFilters($request))
                 : null,
             'logSites' => $section === 'log'
                 ? Installation::query()
@@ -421,6 +422,20 @@ final class ObservatoryEventController extends Controller
             'types' => collect(ObservatoryReportType::catalogForScope($companyId, $filters->clientId))
                 ->map(fn (array $type): array => ['value' => $type['slug'], 'label' => $type['name']])->values()->all(),
             'comunas' => app(CaliComunaLayer::class)->catalog(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function logFilters(Request $request): array
+    {
+        return [
+            'q' => trim((string) $request->query('q', '')),
+            'installation_id' => $request->integer('installation_id'),
+            'observatory_report_type_id' => $request->integer('observatory_report_type_id'),
+            'cell_band' => (string) $request->query('cell_band', ''),
+            'folio' => (string) $request->query('folio', ''),
+            'from' => (string) $request->query('from', ''),
+            'to' => (string) $request->query('to', ''),
         ];
     }
 

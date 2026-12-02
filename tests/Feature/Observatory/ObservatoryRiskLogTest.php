@@ -49,7 +49,16 @@ final class ObservatoryRiskLogTest extends TestCase
             ->assertSee('Log de reportes', false)
             ->assertDontSee('Catálogo de delitos', false)
             ->assertSee('href="'.$clear.'"', false)
+            ->assertSee('@input="queue()"', false)
             ->assertViewHas('reportLog', fn ($log): bool => $log->perPage() === 20 && $log->first()['site'] === 'IE Log Otro');
+
+        $this->actingAs($company)
+            ->get(route('company.observatory.types.index', ['seccion' => 'log', 'q' => 'Log Hurto', 'fragment' => 1]))
+            ->assertOk()
+            ->assertSee('<td class="pad">IE Log Hurto</td>', false)
+            ->assertDontSee('<td class="pad">IE Log Otro</td>', false)
+            ->assertDontSee('fragment=', false)
+            ->assertDontSee('Riesgos del Observatorio', false);
 
         $this->actingAs($company)
             ->get(route('company.observatory.types.index', ['seccion' => 'log', 'q' => 'Log Hurto']))
