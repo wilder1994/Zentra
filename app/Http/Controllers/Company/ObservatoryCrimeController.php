@@ -26,8 +26,8 @@ final class ObservatoryCrimeController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'impacto' => ['sometimes', 'integer', 'between:1,10'],
-            'probabilidad' => ['sometimes', 'integer', 'between:1,10'],
+            'impacto' => ['sometimes', 'integer', 'between:1,5'],
+            'probabilidad' => ['sometimes', 'integer', 'between:1,5'],
         ]);
 
         try {
@@ -53,8 +53,8 @@ final class ObservatoryCrimeController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'impacto' => ['sometimes', 'integer', 'between:1,10'],
-            'probabilidad' => ['sometimes', 'integer', 'between:1,10'],
+            'impacto' => ['sometimes', 'integer', 'between:1,5'],
+            'probabilidad' => ['sometimes', 'integer', 'between:1,5'],
         ]);
 
         try {

@@ -11,6 +11,7 @@ use App\Models\Installation;
 use App\Models\ObservatoryEvent;
 use App\Models\ObservatoryReport;
 use App\Models\ObservatoryReportType;
+use App\Models\RiskModelAuditLog;
 use App\Models\RiskModelParameter;
 use App\Models\SecurityCompany;
 use App\Services\Observatory\BuildObservatoryBoardService;
@@ -209,6 +210,14 @@ final class ObservatoryEventController extends Controller
             'storeClient' => $anchor,
             'canEdit' => $request->user()?->can('observatory.events.update') ?? false,
             'parameters' => RiskModelParameter::forCompany($companyId),
+            'riskAudits' => $section === 'motor'
+                ? RiskModelAuditLog::query()
+                    ->where('security_company_id', $companyId)
+                    ->with('user:id,name')
+                    ->latest('id')
+                    ->limit(15)
+                    ->get()
+                : collect(),
             'crimeTypes' => $crimes->types($companyId),
             'crimeLockedIds' => $crimes->typeIdsWithFigures($companyId),
             'crimeYear' => $year,

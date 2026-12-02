@@ -41,6 +41,9 @@ final class Installation extends Model
         'department',
         'latitude',
         'longitude',
+        'critical_schedule',
+        'risk_context_notes',
+        'last_risk_band',
     ];
 
     protected function casts(): array
@@ -106,6 +109,16 @@ final class Installation extends Model
     public function profile(): BelongsTo
     {
         return $this->belongsTo(InstallationProfile::class, 'installation_profile_id');
+    }
+
+    public function scheduleLabel(): string
+    {
+        return match ((string) $this->critical_schedule) {
+            'diurno' => 'Diurno',
+            'nocturno' => 'Nocturno',
+            '24_7' => '24/7',
+            default => '',
+        };
     }
 
     public function profileLabel(): string

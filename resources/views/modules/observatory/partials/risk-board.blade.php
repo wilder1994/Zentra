@@ -7,18 +7,53 @@
         (int) ($parameters->threshold_high ?? 60),
         (int) ($parameters->threshold_critical ?? 80),
     ];
-    $stations = [
-        ['label' => 'Bajo', 'from' => $cuts[0], 'to' => $cuts[1]],
-        ['label' => 'Medio', 'from' => $cuts[1], 'to' => $cuts[2]],
-        ['label' => 'Alto', 'from' => $cuts[2], 'to' => $cuts[3]],
-        ['label' => 'Crítico', 'from' => $cuts[3], 'to' => 100],
-    ];
+    $stations = [];
+    if ($cuts[0] > 0) {
+        $stations[] = ['label' => 'Inferior', 'from' => 0, 'to' => $cuts[0]];
+    }
+    $stations[] = ['label' => 'Bajo', 'from' => $cuts[0], 'to' => $cuts[1]];
+    $stations[] = ['label' => 'Medio', 'from' => $cuts[1], 'to' => $cuts[2]];
+    $stations[] = ['label' => 'Alto', 'from' => $cuts[2], 'to' => $cuts[3]];
+    $stations[] = ['label' => 'Crítico', 'from' => $cuts[3], 'to' => 100];
 @endphp
 <section class="obs-card p-3 space-y-2">
     <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold text-white">Riesgo por instalación</h3>
+        <div>
+            <h3 class="text-sm font-semibold text-white">Riesgo por instalación</h3>
+            <p class="text-[11px] text-slate-500">R comuna es el año {{ (int) ($risk['year'] ?? now()->year) }}, no el periodo del tablero. R sede acumula los reportes históricos con decaimiento.</p>
+        </div>
         <input type="search" class="obs-site-search" placeholder="Buscar instalación" autocomplete="off"
                x-model="riskQuery" @input="filterRisk()" @keydown.enter.prevent>
+    </div>
+    @if ($parameters)
+        <ul class="grid gap-1 text-[11px] text-slate-300 sm:grid-cols-2">
+            @if ($cuts[0] > 0)
+                <li class="rounded-md border border-slate-800 px-2 py-1"><span class="font-semibold text-slate-100">Inferior</span> (0–{{ $cuts[0] }}): {{ $parameters->treatment_inferior }}</li>
+            @else
+                <li class="rounded-md border border-dashed border-slate-700 px-2 py-1 text-slate-400"><span class="font-semibold text-slate-300">Banda inferior opcional</span> (UMBRAL_BAJO = 0, sin estación en el semáforo): {{ $parameters->treatment_inferior }}</li>
+            @endif
+            <li class="rounded-md border border-slate-800 px-2 py-1"><span class="font-semibold" style="color: {{ $parameters->colorFor('BAJO') }}">Bajo</span>: {{ $parameters->treatment_low }}</li>
+            <li class="rounded-md border border-slate-800 px-2 py-1"><span class="font-semibold" style="color: {{ $parameters->colorFor('MEDIO') }}">Medio</span>: {{ $parameters->treatment_medium }}</li>
+            <li class="rounded-md border border-slate-800 px-2 py-1"><span class="font-semibold" style="color: {{ $parameters->colorFor('ALTO') }}">Alto</span>: {{ $parameters->treatment_high }}</li>
+            <li class="rounded-md border border-slate-800 px-2 py-1"><span class="font-semibold" style="color: {{ $parameters->colorFor('CRITICO') }}">Crítico</span>: {{ $parameters->treatment_critical }}</li>
+        </ul>
+    @endif
+    @php
+        $alerts = $risk['alerts'] ?? collect();
+        $canAcknowledge = auth()->user()?->can('observatory.events.update') ?? false;
+    @endphp
+    <div data-obs-risk-alerts data-can-ack="{{ $canAcknowledge ? '1' : '0' }}" @class(['space-y-1', 'hidden' => $alerts->isEmpty()])>
+        @foreach ($alerts as $alert)
+            <div class="flex items-center justify-between gap-2 rounded-md border border-rose-900/50 bg-rose-950/30 px-2 py-1 text-[11px] text-rose-100">
+                <span>{{ $alert->installation?->name ?? 'Sede' }} pasó a {{ $alert->new_band === 'CRITICO' ? 'CRÍTICO' : $alert->new_band }} ({{ number_format((float) $alert->r_final, 1) }} · {{ $alert->sourceLabel() }})</span>
+                @if ($canAcknowledge)
+                    <form method="POST" action="{{ route('company.observatory.risk-alerts.acknowledge', $alert) }}">
+                        @csrf
+                        <button type="submit" class="text-[11px] font-semibold text-white underline">Marcar revisada</button>
+                    </form>
+                @endif
+            </div>
+        @endforeach
     </div>
     <div class="obs-risk-rank sidebar-scroll">
         <table class="min-w-full text-xs">
@@ -43,6 +78,12 @@
                             @if (! empty($showClientColumn) && ($row['client'] ?? '') !== '')
                                 <span class="block text-[10px] text-slate-500">{{ $row['client'] }}</span>
                             @endif
+                            @php
+                                $contextLine = collect([$row['profile'] ?? '', $row['schedule'] ?? '', $row['context'] ?? ''])->filter(fn ($part) => $part !== '')->implode(' · ');
+                            @endphp
+                            @if ($contextLine !== '')
+                                <span class="block text-[10px] text-slate-500">{{ $contextLine }}</span>
+                            @endif
                         </td>
                         <td class="px-2 py-1.5 text-slate-400">{{ $row['comuna'] }}</td>
                         <td class="px-2 py-1.5 text-right tabular-nums text-slate-300">{{ $row['reports'] }}</td>
@@ -62,7 +103,7 @@
                                 data-fill="{{ $fill }}"
                                 data-ink="{{ $ink }}"
                                 data-cap="{{ $cap }}"
-                                title="{{ number_format($fill, 1) }} · {{ $row['band'] === 'CRITICO' ? 'CRÍTICO' : $row['band'] }}"
+                                title="{{ number_format($fill, 1) }} · {{ $row['band'] === 'CRITICO' ? 'CRÍTICO' : ($row['band'] === 'INFERIOR' ? 'INFERIOR' : $row['band']) }}"
                             ></div>
                         </td>
                     </tr>

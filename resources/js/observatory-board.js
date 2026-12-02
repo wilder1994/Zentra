@@ -882,6 +882,13 @@ export function observatoryBoard(payload) {
                     sub.textContent = row.client;
                     name.append(sub);
                 }
+                const contextLine = [row.profile, row.schedule, row.context].filter(Boolean).join(' · ');
+                if (contextLine) {
+                    const context = document.createElement('span');
+                    context.className = 'block text-[10px] text-slate-500';
+                    context.textContent = contextLine;
+                    name.append(context);
+                }
                 tr.append(name);
                 const text = [
                     [row.comuna || '', 'px-2 py-1.5 text-slate-400'],
@@ -905,14 +912,48 @@ export function observatoryBoard(payload) {
                 cyl.dataset.fill = String(row.fill ?? 0);
                 cyl.dataset.ink = row.ink || '#14532d';
                 cyl.dataset.cap = row.cap || '#9f1239';
-                const band = row.band === 'CRITICO' ? 'CRÍTICO' : (row.band || '');
+                const band = row.band === 'CRITICO' ? 'CRÍTICO' : (row.band === 'INFERIOR' ? 'INFERIOR' : (row.band || ''));
                 cyl.title = `${num(row.fill, 1)} · ${band}`;
                 cylCell.append(cyl);
                 tr.append(cylCell);
                 body.append(tr);
             });
             window.obsPaintRiskCylinders?.();
+            this.paintRiskAlerts(risk.alerts || []);
             this.filterRisk();
+        },
+        paintRiskAlerts(alerts) {
+            const box = document.querySelector('[data-obs-risk-alerts]');
+            if (!box) {
+                return;
+            }
+            box.replaceChildren();
+            box.classList.toggle('hidden', alerts.length === 0);
+            const canAck = box.dataset.canAck === '1';
+            const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            alerts.forEach((alert) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 rounded-md border border-rose-900/50 bg-rose-950/30 px-2 py-1 text-[11px] text-rose-100';
+                const label = document.createElement('span');
+                label.textContent = `${alert.name || 'Sede'} pasó a ${alert.band || ''} (${Number(alert.score || 0).toFixed(1)} · ${alert.source || ''})`;
+                row.append(label);
+                if (canAck && alert.url) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = alert.url;
+                    const csrf = document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = '_token';
+                    csrf.value = token;
+                    const button = document.createElement('button');
+                    button.type = 'submit';
+                    button.className = 'text-[11px] font-semibold text-white underline';
+                    button.textContent = 'Marcar revisada';
+                    form.append(csrf, button);
+                    row.append(form);
+                }
+                box.append(row);
+            });
         },
     };
 }

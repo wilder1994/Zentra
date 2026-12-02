@@ -24,8 +24,8 @@ final class ObservatoryCatalogTest extends TestCase
         $this->actingAs($admin)->withSession($session)
             ->post(route('client.observatory.types.store'), [
                 'name' => 'Porte de arma',
-                'impacto' => 8,
-                'urgencia' => 8,
+                'impacto' => 4,
+                'urgencia' => 4,
                 'color' => '#22c55e',
                 'is_active' => '1',
             ])
@@ -34,8 +34,8 @@ final class ObservatoryCatalogTest extends TestCase
         $this->assertDatabaseHas('observatory_report_types', [
             'security_company_id' => $client->security_company_id,
             'name' => 'Porte de arma',
-            'impacto' => 8,
-            'urgencia' => 8,
+            'impacto' => 4,
+            'urgencia' => 4,
             'color' => '#22c55e',
         ]);
 
@@ -53,8 +53,8 @@ final class ObservatoryCatalogTest extends TestCase
         $this->actingAs($company)->withSession($session)
             ->post(route('client.observatory.types.store'), [
                 'name' => 'Hack',
-                'impacto' => 8,
-                'urgencia' => 8,
+                'impacto' => 4,
+                'urgencia' => 4,
                 'color' => '#111111',
             ])
             ->assertForbidden();
@@ -73,8 +73,8 @@ final class ObservatoryCatalogTest extends TestCase
         $this->actingAs($rector)->withSession($session)
             ->post(route('client.observatory.types.store'), [
                 'name' => 'Hack rector',
-                'impacto' => 6,
-                'urgencia' => 6,
+                'impacto' => 3,
+                'urgencia' => 3,
                 'color' => '#222222',
             ])
             ->assertForbidden();

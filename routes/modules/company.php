@@ -102,6 +102,8 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
                 ->name('observatory.types.store');
             Route::put('/observatory/risk', [ObservatoryRiskController::class, 'update'])
                 ->name('observatory.risk.update');
+            Route::post('/observatory/risk-alerts/{alert}/acknowledge', [ObservatoryRiskController::class, 'acknowledge'])
+                ->name('observatory.risk-alerts.acknowledge');
             Route::put('/observatory/charts/colors', [ObservatoryEventController::class, 'paint'])
                 ->name('observatory.charts.paint');
             Route::put('/observatory/types/{type}', [ObservatoryReportTypeController::class, 'update'])

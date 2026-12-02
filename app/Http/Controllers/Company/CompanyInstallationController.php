@@ -174,6 +174,8 @@ final class CompanyInstallationController extends Controller
             'installation_profile_id' => $request->validated('installation_profile_id'),
             'dane_code' => $request->validated('dane_code'),
             'commune' => $request->validated('commune'),
+            'critical_schedule' => $request->validated('critical_schedule'),
+            'risk_context_notes' => $request->validated('risk_context_notes'),
             'rector_user_id' => $request->validated('rector_user_id'),
             'is_client_site' => $request->boolean('is_client_site'),
             'is_active' => $request->boolean('is_active', true),

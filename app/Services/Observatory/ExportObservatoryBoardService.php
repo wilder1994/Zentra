@@ -738,6 +738,7 @@ final class ExportObservatoryBoardService
             'CRITICO' => 'Crítico',
             'ALTO' => 'Alto',
             'MEDIO' => 'Medio',
+            'INFERIOR' => 'Inferior',
             default => 'Bajo',
         };
     }

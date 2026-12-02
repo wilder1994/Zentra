@@ -18,8 +18,8 @@ final class StoreObservatoryReportTypeRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:80'],
-            'impacto' => ['required', 'integer', 'between:1,10'],
-            'urgencia' => ['required', 'integer', 'between:1,10'],
+            'impacto' => ['required', 'integer', 'between:1,5'],
+            'urgencia' => ['required', 'integer', 'between:1,5'],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'is_active' => ['sometimes', 'boolean'],
         ];

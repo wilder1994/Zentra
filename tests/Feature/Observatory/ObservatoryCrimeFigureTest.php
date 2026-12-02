@@ -88,8 +88,8 @@ final class ObservatoryCrimeFigureTest extends TestCase
             ->post(route('company.observatory.crimes.store'), [
                 'name' => 'Extorsión',
                 'color' => '#f59e0b',
-                'impacto' => 7,
-                'probabilidad' => 4,
+                'impacto' => 4,
+                'probabilidad' => 2,
                 'return' => 'comunas',
             ])
             ->assertRedirect(route('company.observatory.types.index', ['seccion' => 'comunas']));
@@ -100,8 +100,8 @@ final class ObservatoryCrimeFigureTest extends TestCase
             ->first();
 
         $this->assertNotNull($type);
-        $this->assertSame(7, (int) $type->impacto);
-        $this->assertSame(4, (int) $type->probabilidad);
+        $this->assertSame(4, (int) $type->impacto);
+        $this->assertSame(2, (int) $type->probabilidad);
 
         $this->actingAs($admin)
             ->get(route('company.observatory.types.index', ['seccion' => 'comunas']))
@@ -132,8 +132,8 @@ final class ObservatoryCrimeFigureTest extends TestCase
             ->put(route('company.observatory.crimes.update', $type), [
                 'name' => 'Hurtos graves',
                 'color' => $type->color,
-                'impacto' => 8,
-                'probabilidad' => 6,
+                'impacto' => 4,
+                'probabilidad' => 3,
                 'is_active' => 1,
                 'return' => 'comunas',
             ])

@@ -7,6 +7,7 @@ namespace App\Services\Observatory;
 use App\Models\ObservatoryCrimeFigure;
 use App\Models\ObservatoryCrimeType;
 use App\Support\Geo\CaliComunaLayer;
+use App\Support\Observatory\RiskCache;
 use App\Support\Geo\CaliVeredaCatalog;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,10 @@ final class ManageObservatoryCrimeFiguresService
         ['name' => 'Secuestro', 'color' => '#64748b'],
     ];
 
-    public function __construct(private readonly CaliComunaLayer $comunas) {}
+    public function __construct(
+        private readonly CaliComunaLayer $comunas,
+        private readonly RecordRiskModelAudit $audit,
+    ) {}
 
     /** @return Collection<int, ObservatoryCrimeType> */
     public function types(int $companyId): Collection
@@ -48,16 +52,20 @@ final class ManageObservatoryCrimeFiguresService
             throw ValidationException::withMessages(['name' => 'Ese delito ya existe.']);
         }
 
-        return ObservatoryCrimeType::query()->create([
+        $type = ObservatoryCrimeType::query()->create([
             'security_company_id' => $companyId,
             'name' => trim($name),
             'slug' => $slug,
             'color' => $color,
-            'impacto' => max(1, min(10, $impacto)),
-            'probabilidad' => max(1, min(10, $probabilidad)),
+            'impacto' => max(1, min(5, $impacto)),
+            'probabilidad' => max(1, min(5, $probabilidad)),
             'is_active' => true,
             'sort_order' => (int) ObservatoryCrimeType::query()->where('security_company_id', $companyId)->max('sort_order') + 1,
         ]);
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'crime_catalog', 'crime_type:'.$type->id, [], $this->crimeState($type));
+
+        return $type;
     }
 
     public function update(ObservatoryCrimeType $type, string $name, string $color, bool $active, int $impacto = 5, int $probabilidad = 5): void
@@ -72,14 +80,18 @@ final class ManageObservatoryCrimeFiguresService
             throw ValidationException::withMessages(['name' => 'Ese delito ya existe.']);
         }
 
+        $before = $this->crimeState($type);
         $type->update([
             'name' => trim($name),
             'slug' => $slug,
             'color' => $color,
             'is_active' => $active,
-            'impacto' => max(1, min(10, $impacto)),
-            'probabilidad' => max(1, min(10, $probabilidad)),
+            'impacto' => max(1, min(5, $impacto)),
+            'probabilidad' => max(1, min(5, $probabilidad)),
         ]);
+        $companyId = (int) $type->security_company_id;
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'crime_catalog', 'crime_type:'.$type->id, $before, $this->crimeState($type));
     }
 
     public function delete(ObservatoryCrimeType $type): void
@@ -92,12 +104,20 @@ final class ManageObservatoryCrimeFiguresService
             throw ValidationException::withMessages(['name' => 'Tiene cifras guardadas. Solo se puede archivar.']);
         }
 
+        $companyId = (int) $type->security_company_id;
+        $before = $this->crimeState($type);
         $type->delete();
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'crime_catalog', 'crime_type:'.$type->id, $before, []);
     }
 
     public function archive(ObservatoryCrimeType $type): void
     {
+        $before = $this->crimeState($type);
         $type->update(['is_active' => false]);
+        $companyId = (int) $type->security_company_id;
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'crime_catalog', 'crime_type:'.$type->id, $before, $this->crimeState($type));
     }
 
     public function hasStoredFigures(ObservatoryCrimeType $type): bool
@@ -130,10 +150,26 @@ final class ManageObservatoryCrimeFiguresService
             ->keyBy(fn (ObservatoryCrimeType $type): int => (int) $type->id);
         $codes = array_values(array_unique(array_merge($this->comunas->codes(), CaliVeredaCatalog::codes())));
 
-        DB::transaction(function () use ($companyId, $year, $cells, $types, $codes): void {
+        $existing = ObservatoryCrimeFigure::query()
+            ->where('security_company_id', $companyId)
+            ->where('year', $year)
+            ->get()
+            ->mapWithKeys(fn (ObservatoryCrimeFigure $figure): array => [
+                $figure->comuna_code.':'.$figure->observatory_crime_type_id => (int) $figure->total,
+            ]);
+        $before = [];
+        $after = [];
+
+        DB::transaction(function () use ($companyId, $year, $cells, $types, $codes, $existing, &$before, &$after): void {
             foreach ($codes as $code) {
                 foreach ($types as $typeId => $type) {
                     $total = max(0, (int) ($cells[$code][$typeId] ?? $cells[$code][(string) $typeId] ?? 0));
+                    $key = $code.':'.$type->id;
+                    $current = (int) ($existing[$key] ?? 0);
+                    if ($current !== $total) {
+                        $before[$key] = $current;
+                        $after[$key] = $total;
+                    }
                     ObservatoryCrimeFigure::query()->updateOrCreate(
                         [
                             'observatory_crime_type_id' => $type->id,
@@ -148,6 +184,8 @@ final class ManageObservatoryCrimeFiguresService
                 }
             }
         });
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'crime_figures', 'figures:'.$year, $before, $after);
     }
 
     /**
@@ -260,6 +298,21 @@ final class ManageObservatoryCrimeFiguresService
                 'sort_order' => $index + 1,
             ]);
         }
+    }
+
+    /**
+     * @return array{name: string, slug: string, color: string, impacto: int, probabilidad: int, is_active: bool}
+     */
+    private function crimeState(ObservatoryCrimeType $type): array
+    {
+        return [
+            'name' => (string) $type->name,
+            'slug' => (string) $type->slug,
+            'color' => (string) $type->color,
+            'impacto' => (int) $type->impacto,
+            'probabilidad' => (int) $type->probabilidad,
+            'is_active' => (bool) $type->is_active,
+        ];
     }
 
     private function slug(string $name): string

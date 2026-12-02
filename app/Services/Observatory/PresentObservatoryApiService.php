@@ -7,7 +7,7 @@ namespace App\Services\Observatory;
 use App\Models\Installation;
 use App\Models\ObservatoryEvent;
 use App\Models\ObservatoryReport;
-use App\Models\RiskModelParameter;
+use App\Support\Observatory\RiskMath;
 
 final class PresentObservatoryApiService
 {
@@ -49,9 +49,7 @@ final class PresentObservatoryApiService
     {
         $companyId = (int) ($report->client?->security_company_id ?? 0);
 
-        return $companyId > 0
-            ? RiskModelParameter::forCompany($companyId)->bandOf($report->typeScore())
-            : 'BAJO';
+        return RiskMath::cellBand((int) $report->typeScore());
     }
 
     public function report(ObservatoryReport $report): array

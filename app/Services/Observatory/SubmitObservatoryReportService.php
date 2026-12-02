@@ -14,6 +14,7 @@ use App\Models\ObservatoryReport;
 use App\Models\ObservatoryReportType;
 use App\Models\User;
 use App\Services\Ops\RecordOperationalAlertService;
+use App\Support\Observatory\RiskCache;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -110,6 +111,13 @@ final class SubmitObservatoryReportService
         $report->setRelation('client', $client);
         $report->setRelation('installation', $installation);
         app(RecordOperationalAlertService::class)->observatory($report);
+        RiskCache::bump((int) $client->security_company_id);
+        app(BuildInstallationRiskService::class)->execute(
+            (int) $client->security_company_id,
+            (int) $client->id,
+            [(int) $installation->id],
+            'reporte',
+        );
 
         return $report;
     }

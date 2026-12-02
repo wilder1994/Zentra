@@ -69,6 +69,8 @@ final class ManageClientInstallationService
             'is_client_site' => $isClientSite,
             'is_active' => (bool) ($data['is_active'] ?? true),
             'archived_at' => (bool) ($data['is_active'] ?? true) ? null : now(),
+            'critical_schedule' => is_string($data['critical_schedule'] ?? null) && $data['critical_schedule'] !== '' ? $data['critical_schedule'] : null,
+            'risk_context_notes' => trim((string) ($data['risk_context_notes'] ?? '')) ?: null,
         ], $geo, $area));
 
         $this->syncRector($installation, isset($data['rector_user_id']) ? (int) $data['rector_user_id'] ?: null : null);
@@ -140,6 +142,15 @@ final class ManageClientInstallationService
                 $installation->latitude,
                 $installation->longitude,
             ));
+        }
+
+        if (array_key_exists('critical_schedule', $data)) {
+            $schedule = $data['critical_schedule'];
+            $installation->critical_schedule = is_string($schedule) && $schedule !== '' ? $schedule : null;
+        }
+        if (array_key_exists('risk_context_notes', $data)) {
+            $notes = trim((string) ($data['risk_context_notes'] ?? ''));
+            $installation->risk_context_notes = $notes !== '' ? $notes : null;
         }
 
         $installation->save();

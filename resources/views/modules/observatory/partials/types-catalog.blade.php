@@ -6,7 +6,7 @@
     <div class="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-800">
             <h3 class="text-sm font-semibold text-white">Catálogo de riesgo endógeno</h3>
-            <p class="text-xs text-slate-500 mt-1">Un catálogo para todos los clientes con Observatorio. Impacto y urgencia van de 1 a 10. El puntaje es impacto × urgencia.</p>
+            <p class="text-xs text-slate-500 mt-1">Un catálogo para todos los clientes con Observatorio. Impacto y urgencia van de 1 a 5. El cruce es impacto × urgencia, de 1 a 25.</p>
         </div>
         <div class="divide-y divide-slate-800">
             @forelse ($types as $type)
@@ -17,7 +17,7 @@
                             <span class="text-white font-medium">{{ $type->name }}</span>
                             @php
                                 $score = (int) $type->impacto * (int) $type->urgencia;
-                                $band = isset($parameters) ? $parameters->bandOf((float) $score) : '';
+                                $band = \App\Support\Observatory\RiskMath::cellBand($score);
                             @endphp
                             <span class="text-xs text-slate-400">{{ $type->impacto }}×{{ $type->urgencia }} = {{ number_format($score, 1) }} · {{ $band === 'CRITICO' ? 'CRÍTICO' : $band }}</span>
                             <span class="text-xs px-2 py-0.5 rounded-full {{ $type->is_active ? 'bg-emerald-900/40 text-emerald-300' : 'bg-rose-900/40 text-rose-300' }}">
@@ -40,8 +40,8 @@
                             @csrf
                             @method('PUT')
                             <input type="text" name="name" value="{{ old('name', $type->name) }}" required class="h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
-                            <input type="number" name="impacto" min="1" max="10" value="{{ old('impacto', $type->impacto) }}" required class="h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white" title="Impacto">
-                            <input type="number" name="urgencia" min="1" max="10" value="{{ old('urgencia', $type->urgencia) }}" required class="h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white" title="Urgencia">
+                            <input type="number" name="impacto" min="1" max="5" value="{{ old('impacto', $type->impacto) }}" required class="h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white" title="Impacto">
+                            <input type="number" name="urgencia" min="1" max="5" value="{{ old('urgencia', $type->urgencia) }}" required class="h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white" title="Urgencia">
                             <input type="color" name="color" value="{{ old('color', $type->color) }}" class="h-9 w-full rounded-lg bg-slate-950 border border-slate-700">
                             <label class="inline-flex items-center gap-2 text-xs text-slate-300">
                                 <input type="hidden" name="is_active" value="0">
@@ -69,10 +69,10 @@
                 <x-ui.field-error :messages="$errors->get('name')" />
                 <div class="grid grid-cols-2 gap-2">
                     <label class="text-xs text-slate-400">Impacto 1–10
-                        <input type="number" name="impacto" min="1" max="10" value="{{ old('impacto', 6) }}" required class="mt-1 w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white">
+                        <input type="number" name="impacto" min="1" max="5" value="{{ old('impacto', 3) }}" required class="mt-1 w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white">
                     </label>
                     <label class="text-xs text-slate-400">Urgencia 1–10
-                        <input type="number" name="urgencia" min="1" max="10" value="{{ old('urgencia', 6) }}" required class="mt-1 w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white">
+                        <input type="number" name="urgencia" min="1" max="5" value="{{ old('urgencia', 3) }}" required class="mt-1 w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-2 text-sm text-white">
                     </label>
                 </div>
                 <label class="block text-xs text-slate-400">

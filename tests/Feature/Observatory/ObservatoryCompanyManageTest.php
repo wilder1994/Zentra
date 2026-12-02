@@ -135,8 +135,8 @@ final class ObservatoryCompanyManageTest extends TestCase
         $this->actingAs($company)
             ->post(route('company.observatory.types.store', $client), [
                 'name' => 'Porte de arma',
-                'impacto' => 8,
-                'urgencia' => 8,
+                'impacto' => 4,
+                'urgencia' => 4,
                 'color' => '#22c55e',
                 'is_active' => '1',
             ])
@@ -146,8 +146,8 @@ final class ObservatoryCompanyManageTest extends TestCase
         $this->actingAs($company)
             ->put(route('company.observatory.types.update', $type), [
                 'name' => 'Porte de armas',
-                'impacto' => 6,
-                'urgencia' => 6,
+                'impacto' => 3,
+                'urgencia' => 3,
                 'color' => '#22c55e',
                 'is_active' => '1',
             ])

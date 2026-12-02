@@ -67,7 +67,7 @@ final class BuildObservatoryExportDataService
                 $byType[$slug] = [
                     'name' => $latest?->kindLabel() ?? 'Otro',
                     'color' => $latest?->typeColor() ?? '#94a3b8',
-                    'band' => $parameters && $latest ? $parameters->bandOf($latest->typeScore()) : 'BAJO',
+                    'band' => $latest ? \App\Support\Observatory\RiskMath::cellBand((int) $latest->typeScore()) : 'BAJO',
                     'events' => 0,
                     'reports' => 0,
                     'status' => ['nuevo' => 0, 'en_atencion' => 0, 'cerrado' => 0],

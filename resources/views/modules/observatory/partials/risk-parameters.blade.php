@@ -89,6 +89,65 @@
                             <td class="pad text-slate-400">{{ $help }}</td>
                         </tr>
                     @endforeach
+                    <tr>
+                        <td class="pad font-mono text-[11px]">ALERTAS</td>
+                        <td class="pad">Avisar cuando una sede sube a alto o crítico</td>
+                        <td class="pad">
+                            <input type="hidden" name="alerts_enabled" value="0" @disabled(! $canEdit)>
+                            <input type="checkbox" name="alerts_enabled" value="1" @checked($parameters->alertsEnabled()) @disabled(! $canEdit) class="rounded border-slate-600 text-indigo-500">
+                        </td>
+                        <td class="pad">Interruptor</td>
+                        <td class="pad num">{{ $parameters->alertsEnabled() ? '1' : '0' }}</td>
+                        <td class="pad text-slate-400">Apagado no borra alertas. Al encender de nuevo no avisa cambios que ocurrieron mientras estaba pausado.</td>
+                    </tr>
+                    <tr class="tone-rose">
+                        <td class="pad font-mono text-[11px]">FACTOR_CIERRE</td>
+                        <td class="pad">Peso que conserva un reporte cuando su folio ya está cerrado</td>
+                        <td><input type="number" name="closed_report_percent" min="0" max="100" value="{{ (int) round($parameters->closedReportFactor() * 100) }}" @disabled(! $canEdit) class="cell-input num"></td>
+                        <td class="pad">% del aporte</td>
+                        <td class="pad num">{{ number_format($parameters->closedReportFactor(), 2) }}</td>
+                        <td class="pad text-slate-400">100% no cambia el cálculo. Un valor menor atenúa el aporte ya decaído, sin borrar el historial.</td>
+                    </tr>
+                    <tr>
+                        <td class="pad font-mono text-[11px]">REVISION</td>
+                        <td class="pad">Última revisión del modelo</td>
+                        <td><input type="date" name="last_reviewed_on" value="{{ $parameters->last_reviewed_on?->toDateString() }}" @disabled(! $canEdit) class="cell-input"></td>
+                        <td class="pad">Fecha</td>
+                        <td class="pad num">{{ $parameters->last_reviewed_on?->format('d/m/Y') ?? '—' }}</td>
+                        <td class="pad text-slate-400">Cuándo se revisó por última vez este modelo de riesgos.</td>
+                    </tr>
+                    <tr>
+                        <td class="pad font-mono text-[11px]">PROXIMA</td>
+                        <td class="pad">Próxima revisión del modelo</td>
+                        <td><input type="date" name="next_review_on" value="{{ $parameters->next_review_on?->toDateString() }}" @disabled(! $canEdit) class="cell-input"></td>
+                        <td class="pad">Fecha</td>
+                        <td class="pad num">{{ $parameters->next_review_on?->format('d/m/Y') ?? '—' }}</td>
+                        <td class="pad text-slate-400">Fecha prevista para volver a revisar parámetros, matriz y cifras.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-3 overflow-x-auto rounded-xl border border-indigo-900/60">
+            <table class="risk-sheet min-w-[64rem]">
+                <thead>
+                    <tr>
+                        <th>Banda</th>
+                        <th>Protocolo operativo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ([
+                        ['treatment_inferior', 'INFERIOR', 'Banda inferior opcional'],
+                        ['treatment_low', 'BAJO', 'Bajo'],
+                        ['treatment_medium', 'MEDIO', 'Medio'],
+                        ['treatment_high', 'ALTO', 'Alto'],
+                        ['treatment_critical', 'CRITICO', 'Crítico'],
+                    ] as [$name, $band, $label])
+                        <tr>
+                            <td class="pad" style="{{ $parameters->bandStyle($band) }}">{{ $label }}</td>
+                            <td><textarea name="{{ $name }}" maxlength="500" rows="2" @disabled(! $canEdit) class="cell-input">{{ $parameters->{$name} }}</textarea></td>
+                        </tr>
+                    @endforeach
                 </tbody>
             </table>
         </div>
@@ -98,4 +157,26 @@
             </div>
         @endif
     </form>
+    @php $audits = $riskAudits ?? collect(); @endphp
+    <section class="mt-4 rounded-xl border border-slate-800 p-3">
+        <h3 class="text-sm font-semibold text-white">Historial de cambios</h3>
+        <p class="mt-1 text-[11px] text-slate-500">Parámetros, catálogos 5×5 y cifras delictivas de esta empresa.</p>
+        @if ($audits->isEmpty())
+            <p class="mt-2 text-xs text-slate-500">Todavía no hay cambios registrados.</p>
+        @else
+            <ul class="mt-2 space-y-2 text-xs text-slate-300">
+                @foreach ($audits as $audit)
+                    <li>
+                        <span class="text-slate-500">{{ $audit->created_at?->format('d/m/Y H:i') }}</span>
+                        · {{ $audit->user->name ?? 'Sistema' }}
+                        · {{ $audit->scopeLabel() }}
+                        <span class="font-mono text-[11px] text-slate-500">{{ $audit->target_key }}</span>
+                        @foreach (array_slice($audit->changes(), 0, 6, true) as $key => $change)
+                            <span class="mt-0.5 block text-[11px] text-slate-400">{{ $key }}: {{ is_scalar($change[0]) || $change[0] === null ? ($change[0] === null || $change[0] === '' ? '—' : $change[0]) : '…' }} → {{ is_scalar($change[1]) || $change[1] === null ? ($change[1] === null || $change[1] === '' ? '—' : $change[1]) : '…' }}</span>
+                        @endforeach
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 @endif

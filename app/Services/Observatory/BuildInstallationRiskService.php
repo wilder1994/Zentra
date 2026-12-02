@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Observatory;
 
+use App\Enums\ObservatoryEventStatus;
 use App\Models\Installation;
 use App\Models\ObservatoryCrimeFigure;
 use App\Models\ObservatoryCrimeType;
@@ -12,6 +13,7 @@ use App\Models\ObservatoryReportType;
 use App\Models\RiskModelParameter;
 use App\Support\Geo\CaliComunaLayer;
 use App\Support\Geo\CaliVeredaCatalog;
+use App\Support\Observatory\RiskCache;
 use App\Support\Observatory\RiskMath;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -32,11 +34,11 @@ final class BuildInstallationRiskService
      *     report_types: \Illuminate\Support\Collection<int, ObservatoryReportType>
      * }
      */
-    public function execute(int $companyId, ?int $clientId, ?array $siteIds): array
+    public function execute(int $companyId, ?int $clientId, ?array $siteIds, string $trigger = 'recalculo'): array
     {
-        $key = 'obs-risk:'.md5((string) json_encode([$companyId, $clientId, $siteIds]));
+        $key = 'obs-risk:'.RiskCache::version($companyId).':'.md5((string) json_encode([$companyId, $clientId, $siteIds]));
 
-        return Cache::remember($key, 20, function () use ($companyId, $clientId, $siteIds): array {
+        $board = Cache::remember($key, 20, function () use ($companyId, $clientId, $siteIds): array {
         $parameters = RiskModelParameter::forCompany($companyId);
         $year = (int) now()->year;
         $commune = $this->communeScores($companyId, $year);
@@ -51,15 +53,15 @@ final class BuildInstallationRiskService
                 }
             })
             ->when($siteIds !== null, fn ($query) => $query->whereIn('id', $siteIds === [] ? [0] : $siteIds))
-            ->with('client:id,name')
+            ->with(['client:id,name', 'profile:id,name'])
             ->orderBy('name')
             ->get();
 
         $reports = ObservatoryReport::query()
             ->whereIn('installation_id', $sites->pluck('id'))
             ->whereNotNull('observatory_report_type_id')
-            ->with('reportType:id,impacto,urgencia')
-            ->get(['id', 'installation_id', 'observatory_report_type_id', 'created_at']);
+            ->with(['reportType:id,impacto,urgencia', 'event:id,status'])
+            ->get(['id', 'installation_id', 'observatory_report_type_id', 'event_id', 'created_at']);
 
         $bySite = $reports->groupBy(fn (ObservatoryReport $report): int => (int) $report->installation_id);
         $lambda = $parameters->lambda();
@@ -77,6 +79,9 @@ final class BuildInstallationRiskService
                 $code = $vereda['code'] ?? '';
             }
             $rCommune = $code !== '' ? (float) ($commune[$code] ?? 0) : 0.0;
+            $comuna = $code !== ''
+                ? (string) ($hit['name'] ?? ($vereda['label'] ?? 'Sin comuna / sin geolocalización'))
+                : 'Sin comuna / sin geolocalización';
             $bucket = $bySite->get((int) $site->id, collect());
             $sum = 0.0;
             $max = 0.0;
@@ -87,7 +92,7 @@ final class BuildInstallationRiskService
                 }
                 $weight = RiskMath::weight((int) $type->impacto, (int) $type->urgencia);
                 $days = $this->elapsedDays($report->created_at);
-                $sum += round($weight * RiskMath::decay($lambda, $days), 2);
+                $sum += RiskMath::aporte($weight, RiskMath::decay($lambda, $days), $parameters->closedReportFactor(), $this->folioClosed($report));
                 $max = max($max, $weight);
             }
             $rSite = RiskMath::installationScore($sum, $parameters->report_points_for_full);
@@ -96,7 +101,7 @@ final class BuildInstallationRiskService
                 'id' => (int) $site->id,
                 'name' => $site->name,
                 'client' => $site->client?->name ?? '',
-                'comuna' => $hit['name'] ?? ($vereda['label'] ?? 'Sin comuna Cali'),
+                'comuna' => $comuna,
                 'reports' => $bucket->count(),
                 'max_severity' => round($max, 1),
                 'weighted_sum' => round($sum, 2),
@@ -104,6 +109,9 @@ final class BuildInstallationRiskService
                 'r_installation' => $rSite,
                 'r_final' => $final,
                 'band' => $parameters->bandOf($final),
+                'profile' => $site->profile?->name ?? '',
+                'schedule' => $site->scheduleLabel(),
+                'context' => (string) ($site->risk_context_notes ?? ''),
             ];
         }
 
@@ -125,6 +133,17 @@ final class BuildInstallationRiskService
                 ->get(),
         ];
         });
+
+        $sync = app(SyncInstallationRiskAlerts::class);
+        $sync->sync($companyId, $board['rows'], $trigger);
+
+        return [
+            ...$board,
+            'alerts' => $sync->pending(
+                $companyId,
+                array_map(static fn (array $row): int => (int) $row['id'], $board['rows']),
+            ),
+        ];
     }
 
     /**
@@ -136,7 +155,7 @@ final class BuildInstallationRiskService
         $lambda = $parameters->lambda();
         $reports = ObservatoryReport::query()
             ->whereHas('client', fn ($query) => $query->where('security_company_id', $companyId))
-            ->with(['reportType:id,name,slug,impacto,urgencia', 'installation:id,name'])
+            ->with(['reportType:id,name,slug,impacto,urgencia', 'installation:id,name', 'event:id,status'])
             ->latest('id')
             ->limit(300)
             ->get();
@@ -146,21 +165,27 @@ final class BuildInstallationRiskService
             $type = $report->reportType;
             $impacto = $type instanceof ObservatoryReportType ? (int) $type->impacto : 0;
             $urgencia = $type instanceof ObservatoryReportType ? (int) $type->urgencia : 0;
-            $score = $impacto > 0 && $urgencia > 0 ? RiskMath::score($impacto, $urgencia) : 0.0;
+            $score = $impacto > 0 && $urgencia > 0 ? (int) RiskMath::score($impacto, $urgencia) : 0;
             $weight = $impacto > 0 && $urgencia > 0 ? RiskMath::weight($impacto, $urgencia) : 0.0;
             $days = $this->elapsedDays($report->created_at);
-            $factor = round(RiskMath::decay($lambda, $days), 3);
+            $decay = RiskMath::decay($lambda, $days);
+            $closed = $this->folioClosed($report);
+            $closedFactor = $parameters->closedReportFactor();
+            $aporte = RiskMath::aporte($weight, $decay, $closedFactor, $closed);
             $rows[] = [
                 'id' => (int) $report->id,
                 'site' => $report->installation?->name ?? '—',
                 'type' => $type instanceof ObservatoryReportType ? $type->name : $report->kindLabel(),
                 'cruce' => $impacto > 0 ? $impacto.'×'.$urgencia : '—',
                 'score' => $score,
-                'band' => $parameters->bandOf($score),
+                'cell_band' => $score > 0 ? RiskMath::cellBand($score) : 'BAJO',
                 'days' => $days,
                 'severity' => $weight,
-                'decay' => $factor,
-                'aporte' => round($weight * $factor, 2),
+                'decay' => round($decay, 3),
+                'aporte' => $aporte,
+                'aporte_band' => RiskMath::contributionBand($aporte),
+                'folio_closed' => $closed,
+                'closed_factor' => $closed ? $closedFactor : 1.0,
             ];
         }
 
@@ -249,6 +274,11 @@ final class BuildInstallationRiskService
         }
 
         return $total;
+    }
+
+    private function folioClosed(ObservatoryReport $report): bool
+    {
+        return $report->event?->status === ObservatoryEventStatus::Cerrado;
     }
 
     private function elapsedDays(?Carbon $at): int

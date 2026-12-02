@@ -6,6 +6,7 @@ namespace App\Services\Observatory;
 
 use App\Models\Client;
 use App\Models\ObservatoryReportType;
+use App\Support\Observatory\RiskCache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,7 @@ final class ManageObservatoryReportTypesService
 {
     public function __construct(
         private readonly EnsureObservatoryReportTypesService $ensure,
+        private readonly RecordRiskModelAudit $audit,
     ) {}
 
     /** @param  array{name: string, color: string, impacto: int|string, urgencia: int|string}  $data */
@@ -25,7 +27,7 @@ final class ManageObservatoryReportTypesService
             throw ValidationException::withMessages(['name' => 'Ya existe un registro con ese nombre.']);
         }
 
-        return ObservatoryReportType::query()->create([
+        $type = ObservatoryReportType::query()->create([
             'security_company_id' => $client->security_company_id,
             'name' => $name,
             'slug' => $this->ensure->uniqueSlug($client, $name),
@@ -35,6 +37,11 @@ final class ManageObservatoryReportTypesService
             'is_active' => $active,
             'sort_order' => (int) $client->observatoryReportTypes()->max('sort_order') + 1,
         ]);
+        $companyId = (int) $client->security_company_id;
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'report_catalog', 'report_type:'.$type->id, [], $this->reportState($type));
+
+        return $type;
     }
 
     /** @param  array{name: string, color: string, impacto: int|string, urgencia: int|string}  $data */
@@ -49,6 +56,7 @@ final class ManageObservatoryReportTypesService
             throw ValidationException::withMessages(['name' => 'Ya existe un registro con ese nombre.']);
         }
 
+        $before = $this->reportState($type);
         $type->update([
             'name' => $name,
             'impacto' => (int) $data['impacto'],
@@ -56,6 +64,9 @@ final class ManageObservatoryReportTypesService
             'color' => strtolower($data['color']),
             'is_active' => $active,
         ]);
+        $companyId = (int) $type->security_company_id;
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'report_catalog', 'report_type:'.$type->id, $before, $this->reportState($type));
     }
 
     public function delete(ObservatoryReportType $type): void
@@ -67,7 +78,25 @@ final class ManageObservatoryReportTypesService
             throw ValidationException::withMessages(['type' => 'Deja al menos un registro activo.']);
         }
 
+        $companyId = (int) $type->security_company_id;
+        $before = $this->reportState($type);
         $type->delete();
+        RiskCache::bump($companyId);
+        $this->audit->write($companyId, 'report_catalog', 'report_type:'.$type->id, $before, []);
+    }
+
+    /**
+     * @return array{name: string, impacto: int, urgencia: int, color: string, is_active: bool}
+     */
+    private function reportState(ObservatoryReportType $type): array
+    {
+        return [
+            'name' => (string) $type->name,
+            'impacto' => (int) $type->impacto,
+            'urgencia' => (int) $type->urgencia,
+            'color' => (string) $type->color,
+            'is_active' => (bool) $type->is_active,
+        ];
     }
 
     private function othersActive(ObservatoryReportType $type): int

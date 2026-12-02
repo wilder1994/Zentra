@@ -32,7 +32,7 @@ final class ObservatoryRiskBoardTest extends TestCase
             ->where('security_company_id', $client->security_company_id)
             ->where('slug', 'hurto')
             ->firstOrFail();
-        $type->update(['impacto' => 10, 'urgencia' => 10]);
+        $type->update(['impacto' => 5, 'urgencia' => 5]);
 
         $site = Installation::query()->create([
             'client_id' => $client->id,
@@ -78,7 +78,7 @@ final class ObservatoryRiskBoardTest extends TestCase
             ->get(route('company.observatory.types.index', ['seccion' => 'catalogo']))
             ->assertOk()
             ->assertSee('Riesgo exógeno (Comuna)', false)
-            ->assertSee('Matriz 10×10 de delitos', false)
-            ->assertSee('100.0', false);
+            ->assertSee('Matriz 5×5 de delitos', false)
+            ->assertSee('Catastrófico', false);
     }
 }

@@ -63,6 +63,8 @@ final class StoreCompanyInstallationRequest extends FormRequest
                 Rule::unique('installations', 'dane_code')->ignore($this->route('installation') instanceof Installation ? $this->route('installation')->id : null),
             ],
             'commune' => ['nullable', 'string', 'max:80'],
+            'critical_schedule' => ['nullable', 'in:diurno,nocturno,24_7'],
+            'risk_context_notes' => ['nullable', 'string', 'max:500'],
             'rector_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'is_client_site' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],

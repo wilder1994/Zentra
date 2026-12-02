@@ -24,6 +24,15 @@ final class RiskModelParameter extends Model
         'color_medium',
         'color_high',
         'color_critical',
+        'closed_report_factor',
+        'last_reviewed_on',
+        'next_review_on',
+        'treatment_inferior',
+        'treatment_low',
+        'treatment_medium',
+        'treatment_high',
+        'treatment_critical',
+        'alerts_enabled',
     ];
 
     protected function casts(): array
@@ -37,6 +46,10 @@ final class RiskModelParameter extends Model
             'threshold_medium' => 'integer',
             'threshold_high' => 'integer',
             'threshold_critical' => 'integer',
+            'closed_report_factor' => 'float',
+            'last_reviewed_on' => 'date',
+            'next_review_on' => 'date',
+            'alerts_enabled' => 'boolean',
         ];
     }
 
@@ -47,7 +60,7 @@ final class RiskModelParameter extends Model
 
     public static function forCompany(int $companyId): self
     {
-        return static::query()->firstOrCreate(
+        $parameters = static::query()->firstOrCreate(
             ['security_company_id' => $companyId],
             [
                 'alpha_percent' => 55,
@@ -64,6 +77,11 @@ final class RiskModelParameter extends Model
                 'color_critical' => '#9f1239',
             ],
         );
+        if ($parameters->wasRecentlyCreated) {
+            $parameters->refresh();
+        }
+
+        return $parameters;
     }
 
     public function colorFor(string $band): string
@@ -72,6 +90,7 @@ final class RiskModelParameter extends Model
             'CRITICO' => $this->color_critical,
             'ALTO' => $this->color_high,
             'MEDIO' => $this->color_medium,
+            'INFERIOR' => '#475569',
             default => $this->color_low,
         };
 
@@ -126,6 +145,57 @@ final class RiskModelParameter extends Model
     public function lambda(): float
     {
         return RiskMath::lambda($this->half_life_days);
+    }
+
+    public function alertsEnabled(): bool
+    {
+        return $this->alerts_enabled !== false;
+    }
+
+    public function closedReportFactor(): float
+    {
+        return max(0.0, min(1.0, (float) ($this->closed_report_factor ?? 1)));
+    }
+
+    public function treatmentFor(string $band): string
+    {
+        return match ($band) {
+            'INFERIOR' => (string) ($this->treatment_inferior ?? ''),
+            'MEDIO' => (string) ($this->treatment_medium ?? ''),
+            'ALTO' => (string) ($this->treatment_high ?? ''),
+            'CRITICO' => (string) ($this->treatment_critical ?? ''),
+            default => (string) ($this->treatment_low ?? ''),
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function auditState(): array
+    {
+        return [
+            'alpha_percent' => (int) $this->alpha_percent,
+            'gamma_percent' => (int) $this->gamma_percent,
+            'half_life_days' => (int) $this->half_life_days,
+            'report_points_for_full' => (int) $this->report_points_for_full,
+            'threshold_low' => (int) $this->threshold_low,
+            'threshold_medium' => (int) $this->threshold_medium,
+            'threshold_high' => (int) $this->threshold_high,
+            'threshold_critical' => (int) $this->threshold_critical,
+            'color_low' => (string) $this->color_low,
+            'color_medium' => (string) $this->color_medium,
+            'color_high' => (string) $this->color_high,
+            'color_critical' => (string) $this->color_critical,
+            'closed_report_factor' => number_format($this->closedReportFactor(), 2, '.', ''),
+            'last_reviewed_on' => $this->last_reviewed_on?->toDateString(),
+            'next_review_on' => $this->next_review_on?->toDateString(),
+            'treatment_inferior' => (string) ($this->treatment_inferior ?? ''),
+            'treatment_low' => (string) ($this->treatment_low ?? ''),
+            'treatment_medium' => (string) ($this->treatment_medium ?? ''),
+            'treatment_high' => (string) ($this->treatment_high ?? ''),
+            'treatment_critical' => (string) ($this->treatment_critical ?? ''),
+            'alerts_enabled' => $this->alertsEnabled(),
+        ];
     }
 
     public function bandOf(float $score): string

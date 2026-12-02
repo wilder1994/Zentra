@@ -96,15 +96,34 @@ final class PresentObservatoryLiveService
                 'r_installation' => (float) ($row['r_installation'] ?? 0),
                 'r_final' => $final,
                 'band' => $band,
+                'profile' => (string) ($row['profile'] ?? ''),
+                'schedule' => (string) ($row['schedule'] ?? ''),
+                'context' => (string) ($row['context'] ?? ''),
                 'fill' => max(0, min(100, $final)),
                 'ink' => $ink($band),
                 'cap' => $cap,
             ];
         }
 
+        $alerts = [];
+        foreach ($risk['alerts'] ?? [] as $alert) {
+            if (! $alert instanceof \App\Models\InstallationRiskAlert) {
+                continue;
+            }
+            $alerts[] = [
+                'id' => (int) $alert->id,
+                'name' => $alert->installation?->name ?? 'Sede',
+                'band' => $alert->new_band === 'CRITICO' ? 'CRÍTICO' : (string) $alert->new_band,
+                'score' => round((float) $alert->r_final, 1),
+                'source' => $alert->sourceLabel(),
+                'url' => route('company.observatory.risk-alerts.acknowledge', $alert),
+            ];
+        }
+
         return [
             'year' => (int) ($risk['year'] ?? now()->year),
             'rows' => $rows,
+            'alerts' => $alerts,
         ];
     }
 }

@@ -65,4 +65,21 @@
             <x-ui.field-error :messages="$errors->get('dane_code')" />
         </div>
     </div>
+    <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+            <x-ui.label for="critical_schedule">Horario crítico</x-ui.label>
+            <select id="critical_schedule" name="critical_schedule" class="w-full h-9 px-3 text-sm rounded-lg border border-slate-700 bg-slate-950 text-white">
+                <option value="">Sin definir</option>
+                @foreach (['diurno' => 'Diurno', 'nocturno' => 'Nocturno', '24_7' => '24/7'] as $value => $label)
+                    <option value="{{ $value }}" @selected(old('critical_schedule', $installation?->critical_schedule) === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <x-ui.field-error :messages="$errors->get('critical_schedule')" />
+        </div>
+        <div>
+            <x-ui.label for="risk_context_notes">Contexto de la sede</x-ui.label>
+            <textarea id="risk_context_notes" name="risk_context_notes" maxlength="500" rows="2" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-700 bg-slate-950 text-white">{{ old('risk_context_notes', $installation?->risk_context_notes) }}</textarea>
+            <x-ui.field-error :messages="$errors->get('risk_context_notes')" />
+        </div>
+    </div>
 </div>

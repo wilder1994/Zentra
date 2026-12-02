@@ -114,7 +114,7 @@ final class ObservatoryReportType extends Model
             'impacto' => (int) $type->impacto,
             'urgencia' => (int) $type->urgencia,
             'score' => $score,
-            'band' => $parameters?->bandOf($score) ?? 'BAJO',
+            'band' => RiskMath::cellBand((int) $score),
             'color' => $type->color,
         ];
     }
