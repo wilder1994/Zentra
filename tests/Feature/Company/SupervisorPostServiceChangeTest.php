@@ -168,6 +168,15 @@ final class SupervisorPostServiceChangeTest extends TestCase
         $this->assertFalse($post->fresh()->is_active);
         $this->assertNotNull($post->fresh()->archived_at);
 
+        $archiveBody = OperationalAlert::query()
+            ->where('supervisor_post_id', $post->id)
+            ->where('installation_id', $installation->id)
+            ->latest('id')
+            ->value('body');
+        $this->assertIsString($archiveBody);
+        $this->assertStringContainsString('Archivo de puesto', $archiveBody);
+        $this->assertStringContainsString('Fin de contrato de apoyo.', $archiveBody);
+
         $this->actingAs($user)
             ->delete(route('company.clients.posts.destroy', [$client, $post]), [
                 'observations' => 'Fin de contrato de apoyo.',
@@ -175,5 +184,58 @@ final class SupervisorPostServiceChangeTest extends TestCase
             ->assertRedirect();
 
         $this->assertSoftDeleted($post);
+    }
+
+    public function test_restore_from_installation_card_is_logged_in_history(): void
+    {
+        $this->seedWithPilot();
+        $user = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+        $client = Client::query()->where('slug', 'palmas-del-ingenio')->firstOrFail();
+        $installation = $client->installations()->firstOrFail();
+
+        $this->actingAs($user)->post(route('company.clients.posts.store', $client), [
+            'installation_id' => $installation->id,
+            'name' => 'Reactivable',
+            'modality' => 8,
+            'vista' => 'sitio',
+        ])->assertRedirect();
+
+        $post = SupervisorPost::query()->where('name', 'Reactivable')->firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('company.clients.posts.archive', [$client, $post]), [
+                'observations' => 'Archivo de puesto desde la tarjeta de instalación.',
+                'return_to' => 'installation',
+                'installation_id' => $installation->id,
+            ])
+            ->assertRedirect(route('company.installations.show', $installation));
+
+        $this->actingAs($user)
+            ->get(route('company.installations.show', $installation))
+            ->assertOk()
+            ->assertSee('Restaurar')
+            ->assertSee(route('company.clients.posts.restore', [$client, $post]), false);
+
+        $this->actingAs($user)
+            ->post(route('company.clients.posts.restore', [$client, $post]), [
+                'observations' => 'Restauración de puesto desde la tarjeta de instalación.',
+                'return_to' => 'installation',
+                'installation_id' => $installation->id,
+            ])
+            ->assertRedirect(route('company.installations.show', $installation))
+            ->assertSessionHas('success');
+
+        $this->assertTrue($post->fresh()->is_active);
+        $this->assertNull($post->fresh()->archived_at);
+
+        $body = OperationalAlert::query()
+            ->where('type', OperationalAlertType::ServiceChange->value)
+            ->where('installation_id', $installation->id)
+            ->where('supervisor_post_id', $post->id)
+            ->latest('id')
+            ->value('body');
+        $this->assertIsString($body);
+        $this->assertStringContainsString('Restauración de puesto «Reactivable»', $body);
+        $this->assertStringContainsString('Restauración de puesto desde la tarjeta de instalación.', $body);
     }
 }

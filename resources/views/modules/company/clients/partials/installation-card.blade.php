@@ -243,19 +243,32 @@
                                                 @endunless
                                             </span>
                                         </div>
-                                        @if ($canPosts && $post->is_active)
+                                        @if ($canPosts)
                                             <div class="flex items-center gap-2">
-                                                <button type="button" @click="postEditId = postEditId === {{ $post->id }} ? null : {{ $post->id }}" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Editar</button>
-                                                <form method="POST" action="{{ route('company.clients.posts.archive', [$client, $post]) }}" class="inline">
-                                                    @csrf
-                                                    <input type="hidden" name="vista" value="sitio">
-                                                    @if (! empty($returnTo))
-                                                        <input type="hidden" name="return_to" value="{{ $returnTo }}">
-                                                        <input type="hidden" name="installation_id" value="{{ $installation->id }}">
-                                                    @endif
-                                                    <input type="hidden" name="observations" value="Archivo de puesto desde la tarjeta de instalación.">
-                                                    <button type="submit" class="text-xs text-rose-400 hover:text-rose-300">Archivar</button>
-                                                </form>
+                                                @if ($post->is_active)
+                                                    <button type="button" @click="postEditId = postEditId === {{ $post->id }} ? null : {{ $post->id }}" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Editar</button>
+                                                    <form method="POST" action="{{ route('company.clients.posts.archive', [$client, $post]) }}" class="inline">
+                                                        @csrf
+                                                        <input type="hidden" name="vista" value="sitio">
+                                                        @if (! empty($returnTo))
+                                                            <input type="hidden" name="return_to" value="{{ $returnTo }}">
+                                                            <input type="hidden" name="installation_id" value="{{ $installation->id }}">
+                                                        @endif
+                                                        <input type="hidden" name="observations" value="Archivo de puesto desde la tarjeta de instalación.">
+                                                        <button type="submit" class="text-xs text-rose-400 hover:text-rose-300">Archivar</button>
+                                                    </form>
+                                                @else
+                                                    <form method="POST" action="{{ route('company.clients.posts.restore', [$client, $post]) }}" class="inline">
+                                                        @csrf
+                                                        <input type="hidden" name="vista" value="sitio">
+                                                        @if (! empty($returnTo))
+                                                            <input type="hidden" name="return_to" value="{{ $returnTo }}">
+                                                            <input type="hidden" name="installation_id" value="{{ $installation->id }}">
+                                                        @endif
+                                                        <input type="hidden" name="observations" value="Restauración de puesto desde la tarjeta de instalación.">
+                                                        <button type="submit" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Restaurar</button>
+                                                    </form>
+                                                @endif
                                             </div>
                                         @endif
                                     </div>
