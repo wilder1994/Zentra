@@ -71,9 +71,18 @@ final class ReassignEmployeePostService
             'No puedes asignar a '.$employee->fullName().':',
         );
 
+        $previous = $employee->supervisorPosts()->with('installation')->first();
         DB::transaction(function () use ($employee, $post): void {
             $employee->supervisorPosts()->sync([$post->id]);
         });
+        $from = $previous instanceof SupervisorPost
+            ? '«'.$previous->name.'»'.($previous->installation?->name ? ' · '.$previous->installation->name : '')
+            : 'sin puesto';
+        app(RecordEmployeeChangeService::class)->record(
+            $employee,
+            'reassigned',
+            'Asignación '.$from.' → «'.$post->name.'» · '.($installation->name).'.',
+        );
 
         $post->load(['installation', 'client']);
         if ($post->client instanceof Client && $post->installation instanceof Installation) {

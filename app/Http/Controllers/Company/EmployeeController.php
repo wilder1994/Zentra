@@ -18,6 +18,7 @@ use App\Models\Client;
 use App\Models\CompanyCollaboratorType;
 use App\Models\CompanyJobTitle;
 use App\Models\Employee;
+use App\Models\EmployeeChange;
 use App\Models\IdentityDocumentType;
 use App\Repositories\EmployeeRepository;
 use App\Services\Company\CommitEmployeeImportService;
@@ -93,6 +94,12 @@ final class EmployeeController extends Controller
             $eps = '';
         }
 
+        $typeId = (int) $request->integer('type');
+        $assignment = $request->string('assignment')->toString();
+        if (! in_array($assignment, ['posted', 'unposted'], true)) {
+            $assignment = '';
+        }
+
         $fragment = $request->boolean('fragment');
         $request->query->remove('fragment');
 
@@ -106,12 +113,16 @@ final class EmployeeController extends Controller
                 'hired_from' => $hiredFrom,
                 'hired_to' => $hiredTo,
                 'eps' => $eps,
+                'type_id' => $typeId,
+                'assignment' => $assignment,
             ],
         );
 
         if ($fragment) {
             return view('modules.company.employees.partials.results', compact('employees'));
         }
+
+        $summary = $this->employeeRepository->summaryForCompany($companyId);
 
         return view('modules.company.employees.index', compact(
             'employees',
@@ -124,6 +135,9 @@ final class EmployeeController extends Controller
             'hiredTo',
             'epsOptions',
             'eps',
+            'summary',
+            'typeId',
+            'assignment',
         ));
     }
 
@@ -341,11 +355,36 @@ final class EmployeeController extends Controller
             ->with('success', 'Empleado actualizado.');
     }
 
+    public function history(Request $request, Employee $employee): View
+    {
+        $this->assertCompany($request, $employee);
+        $this->authorize('view', $employee);
+
+        $changes = EmployeeChange::query()
+            ->where('employee_id', $employee->id)
+            ->with('actor:id,name')
+            ->orderByDesc('id')
+            ->limit(80)
+            ->get();
+
+        return view('modules.company.employees.partials.history', [
+            'employee' => $employee,
+            'changes' => $changes,
+        ]);
+    }
+
     public function archive(Request $request, Employee $employee): RedirectResponse
     {
         $this->assertCompany($request, $employee);
         $this->authorize('archive', $employee);
-        $this->manageEmployeeService->archive($employee);
+        $note = trim($request->string('observations')->toString());
+        if ($note === '') {
+            return redirect()
+                ->route('company.employees.show', $employee)
+                ->with('error', 'Indica la observación de este cambio.');
+        }
+
+        $this->manageEmployeeService->archive($employee, $note);
 
         return redirect()
             ->route('company.employees.show', $employee)
@@ -356,9 +395,15 @@ final class EmployeeController extends Controller
     {
         $this->assertCompany($request, $employee);
         $this->authorize('restore', $employee);
+        $note = trim($request->string('observations')->toString());
+        if ($note === '') {
+            return redirect()
+                ->route('company.employees.show', $employee)
+                ->with('error', 'Indica la observación de este cambio.');
+        }
 
         try {
-            $this->manageEmployeeService->restore($employee);
+            $this->manageEmployeeService->restore($employee, $note);
         } catch (ValidationException $e) {
             return redirect()
                 ->route('company.employees.show', $employee)
@@ -367,7 +412,7 @@ final class EmployeeController extends Controller
 
         return redirect()
             ->route('company.employees.show', $employee)
-            ->with('success', 'Empleado restaurado.');
+            ->with('success', 'Empleado desarchivado.');
     }
 
     public function photo(Request $request, Employee $employee): BinaryFileResponse

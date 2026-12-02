@@ -114,11 +114,15 @@ El import lee la hoja `Empleados`, o `WM`, o la primera hoja. El Excel puede pes
 
 ---
 
+## Listado
+
+KPIs de toda la empresa (Trabajadores, Activos, Archivados, un tipo de colaborador por cada tipo existente, En puesto, Sin puesto). Al hacer clic filtran la tabla. La columna **Asignación** muestra la empresa o, si hay puesto, la instalación y el puesto en dos líneas. La EPS queda solo en la ficha. Filtros: Activo o Archivado, cargo, ingreso y EPS. **Acciones** abre Ficha, Editar, Historial y Archivar o Desarchivar.
+
 ## Archivar
 
-En la ficha, a mano: `is_active = false` + `ceased_at` (hoy). Si tenía usuario, se desactiva el acceso. Restaurar deja el acceso apagado. El listado muestra **Retiro**.
+Archivar y desarchivar piden una observación y quedan en el historial del empleado, con quién y cuándo. También entran la reasignación y los cambios de la ficha. Si el empleado tiene puesto, la confirmación avisa que quedará archivado y se le quitan las asignaciones. Se apaga el acceso. Desarchivar no lo enciende. La ficha y los documentos se conservan; no entra en la purga.
 
-En el Excel, la columna **Estado** hace lo mismo (`Inactivo` / `Activo`). `left_on` (**Fecha de retiro**) es la fecha de vinculación y, solo cuando Estado es `Inactivo` y esa celda viene llena, también la fecha de cese. Un inactivo no gasta cupo de empleados activos.
+En el Excel, la columna **Estado** sigue siendo `Activo` o `Inactivo`. `Inactivo` archiva (cese = Fecha de retiro si viene; si no, la fecha de la carga), quita las asignaciones y apaga el acceso. `Activo` quita el cese y no enciende el acceso. Un archivado no gasta cupo de empleados activos.
 
 ---
 

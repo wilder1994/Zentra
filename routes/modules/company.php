@@ -201,6 +201,7 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
             Route::get('/employees/lookup', [EmployeeController::class, 'lookup'])->name('employees.lookup');
             Route::get('/employees/import/preview', [EmployeeController::class, 'showImportPreview'])->name('employees.import.preview');
             Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->whereNumber('employee')->name('employees.show');
+            Route::get('/employees/{employee}/history', [EmployeeController::class, 'history'])->whereNumber('employee')->name('employees.history');
             Route::get('/employees/{employee}/photo', [EmployeeController::class, 'photo'])->whereNumber('employee')->name('employees.photo');
         });
 

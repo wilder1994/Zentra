@@ -17,6 +17,7 @@ final class ManageEmployeeService
 {
     public function __construct(
         private readonly EmployeeIndexingQuota $indexingQuota,
+        private readonly RecordEmployeeChangeService $changes,
     ) {}
 
     public function create(SaveEmployeeData $data, bool $active = true): Employee
@@ -33,11 +34,20 @@ final class ManageEmployeeService
             ? substr($data->leftOn, 0, 10)
             : now()->toDateString();
 
-        return Employee::query()->create($this->attributes($data) + [
+        $employee = Employee::query()->create($this->attributes($data) + [
             'is_active' => $active,
             'indexing_enabled' => $active && $this->indexingQuota->canEnable($data->securityCompanyId),
             'ceased_at' => $active ? null : $ceasedOn,
         ]);
+
+        $this->changes->record(
+            $employee,
+            'created',
+            $active ? 'Alta de ficha.' : 'Alta de ficha archivada.',
+            $active ? null : 'Carga masiva.',
+        );
+
+        return $employee;
     }
 
     public function update(Employee $employee, SaveEmployeeData $data): Employee
@@ -47,29 +57,38 @@ final class ManageEmployeeService
         $this->assertUniqueDocument($data, $employee->id);
         $this->assertUniqueEmail($data, $employee->id);
 
+        $before = $this->snapshot($employee);
         $employee->update($this->attributes($data));
+        $employee = $employee->refresh()->load(['jobTitle', 'collaboratorType']);
+        $this->recordFieldChanges($employee, $before);
 
-        return $employee->refresh();
+        return $employee;
     }
 
-    public function archive(Employee $employee): Employee
+    public function archive(Employee $employee, string $observations): Employee
     {
+        $note = $this->requiredNote($observations);
+
         if (! $employee->is_active) {
             return $employee;
         }
 
+        $employee->supervisorPosts()->detach();
         $employee->update([
             'is_active' => false,
             'ceased_at' => now()->toDateString(),
         ]);
-
         $employee->user?->update(['is_active' => false]);
+        $employee = $employee->refresh();
+        $this->changes->record($employee, 'archived', 'Archivado. Se quitaron las asignaciones y se apagó el acceso.', $note);
 
-        return $employee->refresh();
+        return $employee;
     }
 
-    public function restore(Employee $employee): Employee
+    public function restore(Employee $employee, string $observations): Employee
     {
+        $note = $this->requiredNote($observations);
+
         if ($employee->is_active) {
             return $employee;
         }
@@ -86,8 +105,10 @@ final class ManageEmployeeService
             'indexing_enabled' => $indexing,
             'ceased_at' => null,
         ]);
+        $employee = $employee->refresh();
+        $this->changes->record($employee, 'unarchived', 'Desarchivado. El acceso sigue apagado.', $note);
 
-        return $employee->refresh();
+        return $employee;
     }
 
     /**
@@ -97,7 +118,19 @@ final class ManageEmployeeService
     public function applyImportedStatus(Employee $employee, bool $active, ?string $ceasedOn): Employee
     {
         if ($active) {
-            return $this->restore($employee);
+            if ($employee->is_active) {
+                return $employee;
+            }
+
+            $this->assertEmployeeCap((int) $employee->security_company_id, 'No puedes restaurar este empleado:');
+            $employee->update([
+                'is_active' => true,
+                'ceased_at' => null,
+            ]);
+            $employee = $employee->refresh();
+            $this->changes->record($employee, 'unarchived', 'Desarchivado desde la carga masiva. El acceso sigue apagado.', 'Carga masiva.');
+
+            return $employee;
         }
 
         if (! $employee->is_active) {
@@ -108,14 +141,65 @@ final class ManageEmployeeService
             ? $ceasedOn
             : now()->toDateString();
 
+        $employee->supervisorPosts()->detach();
         $employee->update([
             'is_active' => false,
             'ceased_at' => $date,
         ]);
-
         $employee->user?->update(['is_active' => false]);
+        $employee = $employee->refresh();
+        $this->changes->record($employee, 'archived', 'Archivado desde la carga masiva. Se quitaron las asignaciones y se apagó el acceso.', 'Carga masiva.');
 
-        return $employee->refresh();
+        return $employee;
+    }
+
+    private function requiredNote(string $observations): string
+    {
+        $note = trim($observations);
+        if ($note === '') {
+            throw ValidationException::withMessages([
+                'observations' => 'Indica la observación de este cambio.',
+            ]);
+        }
+
+        return $note;
+    }
+
+    /** @return array<string, string> */
+    private function snapshot(Employee $employee): array
+    {
+        $employee->loadMissing(['jobTitle', 'collaboratorType']);
+
+        return [
+            'Nombre' => $employee->fullName(),
+            'Documento' => trim($employee->document_type.' '.$employee->document_number),
+            'Cargo' => (string) ($employee->jobTitle?->name ?? '—'),
+            'Tipo' => (string) ($employee->collaboratorType?->name ?? '—'),
+            'Teléfono' => (string) ($employee->phone ?: '—'),
+            'Correo' => (string) ($employee->email ?: '—'),
+            'Ingreso' => $employee->hired_on?->format('d/m/Y') ?? '—',
+            'Fecha de retiro' => $employee->left_on?->format('d/m/Y') ?? '—',
+            'EPS' => (string) ($employee->eps_name ?: '—'),
+        ];
+    }
+
+    /** @param array<string, string> $before */
+    private function recordFieldChanges(Employee $employee, array $before): void
+    {
+        $after = $this->snapshot($employee);
+        $parts = [];
+        foreach ($before as $label => $value) {
+            $next = $after[$label] ?? '—';
+            if ($next !== $value) {
+                $parts[] = $label.' «'.$value.'» → «'.$next.'»';
+            }
+        }
+
+        if ($parts === []) {
+            return;
+        }
+
+        $this->changes->record($employee, 'updated', 'Cambio de ficha: '.implode('; ', $parts).'.');
     }
 
     /** @return array<string, mixed> */
@@ -192,7 +276,7 @@ final class ManageEmployeeService
                 : "plan {$plan}";
 
             throw ValidationException::withMessages([
-                'document_number' => "{$action} tu cupo es de {$cap} empleados activos ({$detail}) y ya tienes {$used}. Archiva un empleado retirado o pide más cupo con «Solicitar ampliación».",
+                'document_number' => "{$action} tu cupo es de {$cap} empleados activos ({$detail}) y ya tienes {$used}. Archiva un empleado o pide más cupo con «Solicitar ampliación».",
             ]);
         }
     }

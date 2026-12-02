@@ -64,7 +64,10 @@ final class CompanyEmployeeTest extends TestCase
             ->assertSee('Nuevo empleado')
             ->assertSee('Ingreso')
             ->assertSee('Teléfono')
-            ->assertSee('EPS')
+            ->assertSee('Asignación')
+            ->assertSee('Acciones')
+            ->assertSee('Trabajadores')
+            ->assertDontSee('>Retiro<')
             ->assertDontSee('admin-header-tab');
     }
 
@@ -346,20 +349,54 @@ final class CompanyEmployeeTest extends TestCase
         $employee = $this->createEmployee($this->createJobTitle('Vigilante'));
 
         $this->actingAs($admin)
+            ->from(route('company.employees.show', $employee))
             ->post(route('company.employees.archive', $employee))
+            ->assertRedirect(route('company.employees.show', $employee))
+            ->assertSessionHas('error');
+
+        $this->actingAs($admin)
+            ->post(route('company.employees.archive', $employee), [
+                'observations' => 'Fin de contrato.',
+            ])
             ->assertRedirect(route('company.employees.show', $employee));
 
         $employee->refresh();
         $this->assertFalse($employee->is_active);
         $this->assertNotNull($employee->ceased_at);
+        $this->assertDatabaseHas('employee_changes', [
+            'employee_id' => $employee->id,
+            'action' => 'archived',
+            'observations' => 'Fin de contrato.',
+        ]);
 
         $this->actingAs($admin)
-            ->post(route('company.employees.restore', $employee))
+            ->post(route('company.employees.restore', $employee), [
+                'observations' => 'Vuelve a la operación.',
+            ])
             ->assertRedirect(route('company.employees.show', $employee));
 
         $employee->refresh();
         $this->assertTrue($employee->is_active);
         $this->assertNull($employee->ceased_at);
+        $this->assertDatabaseHas('employee_changes', [
+            'employee_id' => $employee->id,
+            'action' => 'unarchived',
+            'observations' => 'Vuelve a la operación.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.history', $employee))
+            ->assertOk()
+            ->assertSee('Fin de contrato.')
+            ->assertSee('Vuelve a la operación.');
+
+        $this->actingAs($admin)
+            ->get(route('company.employees.show', $employee))
+            ->assertOk()
+            ->assertSee('Archivar')
+            ->assertSee('Historial')
+            ->assertSee('Reasignar')
+            ->assertDontSee('Restaurar empleado');
     }
 
     public function test_employee_edit_form_renders(): void

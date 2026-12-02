@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Models\CompanyCollaboratorType;
 use App\Models\Employee;
 use BackedEnum;
 use App\Models\EmployeeDocument;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Auth;
 final class EmployeeRepository
 {
     /**
-     * @param  array{job_title_id?: int, hired_from?: string, hired_to?: string, eps?: string}  $filters
+     * @param  array{job_title_id?: int, hired_from?: string, hired_to?: string, eps?: string, type_id?: int, assignment?: string}  $filters
      */
     public function paginateForCompany(
         int $companyId,
@@ -25,7 +26,7 @@ final class EmployeeRepository
         array $filters = [],
     ): LengthAwarePaginator {
         $query = Employee::query()
-            ->with(['jobTitle', 'collaboratorType', 'user'])
+            ->with(['jobTitle', 'collaboratorType', 'user', 'securityCompany:id,legal_name,trade_name', 'supervisorPosts.installation:id,name'])
             ->where('security_company_id', $companyId);
         $this->constrainByGrants($query);
 
@@ -52,6 +53,18 @@ final class EmployeeRepository
             $query->where('eps_name', $eps);
         }
 
+        $typeId = (int) ($filters['type_id'] ?? 0);
+        if ($typeId > 0) {
+            $query->where('collaborator_type_id', $typeId);
+        }
+
+        $assignment = (string) ($filters['assignment'] ?? '');
+        if ($assignment === 'posted') {
+            $query->whereHas('supervisorPosts');
+        } elseif ($assignment === 'unposted') {
+            $query->whereDoesntHave('supervisorPosts');
+        }
+
         if ($search !== null && $search !== '') {
             $like = '%'.addcslashes($search, '%_\\').'%';
             $needle = mb_strtolower($search);
@@ -67,12 +80,19 @@ final class EmployeeRepository
                     ->orWhereRaw("CONCAT_WS(' ', document_type, document_number) LIKE ?", [$like])
                     ->orWhereRaw("CONCAT_WS(' ', first_names, last_name_paternal, last_name_maternal) LIKE ?", [$like])
                     ->orWhereRaw("DATE_FORMAT(hired_on, '%d/%m/%Y') LIKE ?", [$like])
-                    ->orWhereHas('jobTitle', fn ($title) => $title->where('name', 'like', $like));
+                    ->orWhereHas('jobTitle', fn ($title) => $title->where('name', 'like', $like))
+                    ->orWhereHas('securityCompany', fn ($company) => $company
+                        ->where('legal_name', 'like', $like)
+                        ->orWhere('trade_name', 'like', $like))
+                    ->orWhereHas('supervisorPosts', function ($post) use ($like): void {
+                        $post->where('name', 'like', $like)
+                            ->orWhereHas('installation', fn ($installation) => $installation->where('name', 'like', $like));
+                    });
 
                 if (in_array($needle, ['activo', 'activos'], true)) {
                     $q->orWhere('is_active', true);
                 }
-                if (in_array($needle, ['retiro', 'retiros', 'archivado', 'archivados'], true)) {
+                if (in_array($needle, ['archivado', 'archivados'], true)) {
                     $q->orWhere('is_active', false);
                 }
             });
@@ -81,6 +101,41 @@ final class EmployeeRepository
         return $this->orderByVisibleName($query)
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    /**
+     * @return array{total: int, active: int, archived: int, posted: int, unposted: int, types: list<array{id: int, name: string, count: int}>}
+     */
+    public function summaryForCompany(int $companyId): array
+    {
+        $base = Employee::query()->where('security_company_id', $companyId);
+        $this->constrainByGrants($base);
+
+        $total = (clone $base)->count();
+        $active = (clone $base)->where('is_active', true)->count();
+        $posted = (clone $base)->whereHas('supervisorPosts')->count();
+        $counts = (clone $base)
+            ->selectRaw('collaborator_type_id, COUNT(*) as total')
+            ->groupBy('collaborator_type_id')
+            ->pluck('total', 'collaborator_type_id');
+        $names = CompanyCollaboratorType::query()
+            ->whereIn('id', $counts->keys())
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return [
+            'total' => $total,
+            'active' => $active,
+            'archived' => $total - $active,
+            'posted' => $posted,
+            'unposted' => $total - $posted,
+            'types' => $names->map(fn ($type) => [
+                'id' => (int) $type->id,
+                'name' => (string) $type->name,
+                'count' => (int) ($counts[$type->id] ?? 0),
+            ])->values()->all(),
+        ];
     }
 
     /**
