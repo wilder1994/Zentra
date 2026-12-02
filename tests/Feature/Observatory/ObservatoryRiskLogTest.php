@@ -45,6 +45,9 @@ final class ObservatoryRiskLogTest extends TestCase
             ->assertSee('IE Log Otro', false)
             ->assertSee('20 por página', false)
             ->assertSee('Ayuda', false)
+            ->assertSee('← Volver', false)
+            ->assertSee('Log de reportes', false)
+            ->assertDontSee('Catálogo de delitos', false)
             ->assertSee('href="'.$clear.'"', false)
             ->assertViewHas('reportLog', fn ($log): bool => $log->perPage() === 20 && $log->first()['site'] === 'IE Log Otro');
 
