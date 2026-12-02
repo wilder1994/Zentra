@@ -536,13 +536,15 @@ export function observatoryMap(cfg) {
             overlay.position = position;
             overlay.visible = this.comuna !== 'fuera' && (!this.comuna || code === this.comuna);
             overlay.shift = overlay.visible ? this.comunaLabelShift(code) : 0;
+            overlay.behind = this.mode !== 'heat';
             overlay.onAdd = function onAdd() {
                 const node = document.createElement('div');
                 node.className = 'obs-comuna-label';
                 node.textContent = name;
                 node.style.display = this.visible ? '' : 'none';
                 this.node = node;
-                this.getPanes().overlayMouseTarget.appendChild(node);
+                const panes = this.getPanes();
+                (this.behind ? panes.overlayLayer : panes.overlayMouseTarget).appendChild(node);
             };
             overlay.draw = function draw() {
                 const point = this.getProjection()?.fromLatLngToDivPixel(this.position);
@@ -577,8 +579,16 @@ export function observatoryMap(cfg) {
                 const visible = this.comuna !== 'fuera' && (!this.comuna || overlay.code === this.comuna);
                 overlay.visible = visible;
                 overlay.shift = visible ? this.comunaLabelShift(overlay.code) : 0;
+                overlay.behind = this.mode !== 'heat';
                 if (overlay.node) {
                     overlay.node.style.display = visible ? '' : 'none';
+                    const panes = overlay.getPanes?.();
+                    if (panes) {
+                        const pane = overlay.behind ? panes.overlayLayer : panes.overlayMouseTarget;
+                        if (overlay.node.parentNode !== pane) {
+                            pane.appendChild(overlay.node);
+                        }
+                    }
                 }
                 overlay.draw?.();
             });
