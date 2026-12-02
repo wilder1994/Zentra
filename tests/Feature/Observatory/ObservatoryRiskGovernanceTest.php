@@ -85,7 +85,12 @@ final class ObservatoryRiskGovernanceTest extends TestCase
             ->get(route('company.observatory.types.index', ['seccion' => 'motor']))
             ->assertOk()
             ->assertSee('Última revisión', false)
+            ->assertSee('Historial', false)
             ->assertSee('Historial de cambios', false)
+            ->assertSee('Peso de la comuna (α): 55 % → 40 %', false)
+            ->assertSee('Delito Hurtos', false)
+            ->assertSee('Impacto: 5 → 4', false)
+            ->assertDontSee('crime_type:', false)
             ->assertSee('Parámetros del motor', false)
             ->assertSee('Banda inferior opcional', false);
     }

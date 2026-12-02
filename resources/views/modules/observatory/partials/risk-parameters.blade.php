@@ -1,5 +1,62 @@
 @php $parameters = $parameters ?? null; $canEdit = $canEdit ?? false; @endphp
 @if ($parameters)
+    @php
+        $audits = $riskAudits ?? collect();
+        $places = [];
+        foreach ($crimeComunas ?? [] as $place) {
+            $places[$place['code']] = $place['name'];
+        }
+        foreach ($crimeVeredas ?? [] as $place) {
+            $places[$place['code']] = $place['name'];
+        }
+        $crimeNames = [];
+        foreach ($crimeTypes ?? [] as $type) {
+            $crimeNames[(int) $type->id] = (string) $type->name;
+        }
+        $describe = app(\App\Support\Observatory\DescribeRiskAudit::class);
+    @endphp
+    <div class="mb-3 flex justify-end" x-data="{ history: false }">
+        <button type="button" class="text-sm text-slate-300 hover:text-white" @click="history = true">Historial</button>
+        <template x-teleport="body">
+            <div x-show="history" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" @keydown.escape.window="history = false">
+                <div class="absolute inset-0 bg-slate-950/80" @click="history = false"></div>
+                <div class="relative flex max-h-[70vh] w-full max-w-2xl flex-col rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
+                    <div class="mb-3 flex items-center justify-between gap-3">
+                        <h3 class="text-sm font-semibold text-white">Historial de cambios</h3>
+                        <button type="button" class="text-xs text-slate-400 hover:text-white" @click="history = false">Cerrar</button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Parámetros, catálogos 5×5 y cifras delictivas de esta empresa.</p>
+                    <div class="mt-3 min-h-0 flex-1 overflow-y-auto">
+                        @if ($audits->isEmpty())
+                            <p class="text-xs text-slate-500">Todavía no hay cambios registrados.</p>
+                        @else
+                            <ul class="space-y-3 text-xs text-slate-300">
+                                @foreach ($audits as $audit)
+                                    <li>
+                                        <span class="text-slate-500">{{ $audit->created_at?->format('d/m/Y H:i') }}</span>
+                                        · {{ $audit->user->name ?? 'Sistema' }}
+                                        · {{ $audit->scopeLabel() }}
+                                        @foreach ($describe->lines($audit, $places, $crimeNames) as $line)
+                                            @if ($line['kind'] === 'color')
+                                                <span class="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                                                    {{ $line['text'] }}:
+                                                    <span class="inline-block h-3 w-3 rounded-sm border border-slate-600" style="background: {{ $line['from'] }}"></span>
+                                                    →
+                                                    <span class="inline-block h-3 w-3 rounded-sm border border-slate-600" style="background: {{ $line['to'] }}"></span>
+                                                </span>
+                                            @else
+                                                <span class="mt-0.5 block text-[11px] text-slate-400">{{ $line['text'] }}</span>
+                                            @endif
+                                        @endforeach
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
     <form method="POST" action="{{ route('company.observatory.risk.update') }}"
           x-data="{
             alpha: {{ (int) $parameters->alpha_percent }},
@@ -157,26 +214,4 @@
             </div>
         @endif
     </form>
-    @php $audits = $riskAudits ?? collect(); @endphp
-    <section class="mt-4 rounded-xl border border-slate-800 p-3">
-        <h3 class="text-sm font-semibold text-white">Historial de cambios</h3>
-        <p class="mt-1 text-[11px] text-slate-500">Parámetros, catálogos 5×5 y cifras delictivas de esta empresa.</p>
-        @if ($audits->isEmpty())
-            <p class="mt-2 text-xs text-slate-500">Todavía no hay cambios registrados.</p>
-        @else
-            <ul class="mt-2 space-y-2 text-xs text-slate-300">
-                @foreach ($audits as $audit)
-                    <li>
-                        <span class="text-slate-500">{{ $audit->created_at?->format('d/m/Y H:i') }}</span>
-                        · {{ $audit->user->name ?? 'Sistema' }}
-                        · {{ $audit->scopeLabel() }}
-                        <span class="font-mono text-[11px] text-slate-500">{{ $audit->target_key }}</span>
-                        @foreach (array_slice($audit->changes(), 0, 6, true) as $key => $change)
-                            <span class="mt-0.5 block text-[11px] text-slate-400">{{ $key }}: {{ is_scalar($change[0]) || $change[0] === null ? ($change[0] === null || $change[0] === '' ? '—' : $change[0]) : '…' }} → {{ is_scalar($change[1]) || $change[1] === null ? ($change[1] === null || $change[1] === '' ? '—' : $change[1]) : '…' }}</span>
-                        @endforeach
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
 @endif

@@ -5,7 +5,7 @@
             'title' => 'Motor de riesgos',
             'purpose' => 'Define cómo se calculan R comuna, R sede y R final, y cuándo se avisa.',
             'how' => 'α, β y γ parten 100. La vida media y K arman el decaimiento y la escala. Los umbrales pintan el semáforo de 0 a 100. El factor del folio cerrado nace en 100 %; si lo bajas, el aporte ya decaído se multiplica y el historial no se borra. Las fechas son la última y la próxima revisión. Cada banda tiene su protocolo. Con alertas activas, la sede avisa una vez al llegar a alto o crítico.',
-            'do' => 'Cambia los valores, revisa el historial de abajo y pulsa Guardar.',
+            'do' => 'Cambia los valores, abre Historial para ver los cambios y pulsa Guardar.',
         ],
         'delitos' => [
             'title' => 'Catálogo de delitos',
@@ -40,7 +40,7 @@
     };
 @endphp
 <div x-data="{ help: false }" class="shrink-0">
-    <button type="button" @click="help = true" class="h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white">Ayuda</button>
+    <button type="button" @click="help = true" class="text-sm text-slate-300 hover:text-white">Ayuda</button>
     <template x-teleport="body">
         <div x-show="help" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" @keydown.escape.window="help = false">
             <div class="absolute inset-0 bg-slate-950/80" @click="help = false"></div>

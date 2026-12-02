@@ -34,7 +34,7 @@
             </div>
             <div class="flex shrink-0 items-center gap-2">
                 @if ($section !== '')
-                    <a href="{{ route('company.observatory.types.index') }}" class="inline-flex h-9 items-center rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white">← Volver</a>
+                    <a href="{{ route('company.observatory.types.index') }}" class="text-sm text-slate-300 hover:text-white">← Volver</a>
                 @endif
                 @include('modules.observatory.partials.risk-help', ['guide' => $guide])
                 @if ($section === 'comunas' && $canEdit)

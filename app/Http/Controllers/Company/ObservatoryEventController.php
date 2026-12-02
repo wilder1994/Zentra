@@ -215,7 +215,6 @@ final class ObservatoryEventController extends Controller
                     ->where('security_company_id', $companyId)
                     ->with('user:id,name')
                     ->latest('id')
-                    ->limit(15)
                     ->get()
                 : collect(),
             'crimeTypes' => $crimes->types($companyId),
