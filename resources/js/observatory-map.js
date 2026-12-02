@@ -173,6 +173,7 @@ export function observatoryMap(cfg) {
     let overlays = [];
     let crimeMarkers = [];
     let placeMarkers = [];
+    let comunaLabels = [];
     let crimeToken = 0;
 
     return {
@@ -416,6 +417,7 @@ export function observatoryMap(cfg) {
                         return;
                     }
                     this.map.data.addGeoJson(geo);
+                    this.placeComunaLabels();
                     this.styleComunas();
                     if (!cfg.folio) {
                         this.map.data.addListener('click', (event) => {
@@ -473,6 +475,112 @@ export function observatoryMap(cfg) {
                     clickable: true,
                     visible,
                 };
+            });
+            this.syncComunaLabels();
+        },
+
+        placeComunaLabels() {
+            if (!this.map?.data || comunaLabels.length > 0) {
+                return;
+            }
+            const byCode = {};
+            ((cfg.crimes && cfg.crimes.rows) || []).forEach((row) => {
+                byCode[String(row.code)] = row;
+            });
+            this.map.data.forEach((feature) => {
+                const code = String(feature.getProperty('code') || '');
+                const known = byCode[code];
+                const name = String(feature.getProperty('name') || known?.name || '');
+                const position = known
+                    ? new google.maps.LatLng(Number(known.lat), Number(known.lng))
+                    : this.featurePoint(feature);
+                if (!code || !name || !position) {
+                    return;
+                }
+                comunaLabels.push(this.makeComunaLabel(code, name, position));
+            });
+            google.maps.event.addListenerOnce(this.map, 'idle', () => this.syncComunaLabels());
+        },
+
+        featurePoint(feature) {
+            const geometry = feature.getGeometry();
+            if (!geometry) {
+                return null;
+            }
+            let ring = null;
+            if (geometry.getType() === 'Polygon') {
+                ring = geometry.getAt(0);
+            } else if (geometry.getType() === 'MultiPolygon') {
+                ring = geometry.getAt(0)?.getAt(0);
+            }
+            if (!ring?.getLength?.()) {
+                const bounds = new google.maps.LatLngBounds();
+                geometry.forEachLatLng((ll) => bounds.extend(ll));
+
+                return bounds.getCenter();
+            }
+            let lat = 0;
+            let lng = 0;
+            const count = ring.getLength();
+            for (let i = 0; i < count; i += 1) {
+                lat += ring.getAt(i).lat();
+                lng += ring.getAt(i).lng();
+            }
+
+            return new google.maps.LatLng(lat / count, lng / count);
+        },
+
+        makeComunaLabel(code, name, position) {
+            const overlay = new google.maps.OverlayView();
+            overlay.code = code;
+            overlay.position = position;
+            overlay.visible = this.comuna !== 'fuera' && (!this.comuna || code === this.comuna);
+            overlay.shift = overlay.visible ? this.comunaLabelShift(code) : 0;
+            overlay.onAdd = function onAdd() {
+                const node = document.createElement('div');
+                node.className = 'obs-comuna-label';
+                node.textContent = name;
+                node.style.display = this.visible ? '' : 'none';
+                this.node = node;
+                this.getPanes().overlayMouseTarget.appendChild(node);
+            };
+            overlay.draw = function draw() {
+                const point = this.getProjection()?.fromLatLngToDivPixel(this.position);
+                if (!point || !this.node) {
+                    return;
+                }
+                this.node.style.left = `${point.x}px`;
+                this.node.style.top = `${point.y}px`;
+                this.node.style.transform = this.shift > 0
+                    ? `translate(-50%, ${this.shift}px)`
+                    : 'translate(-50%, -50%)';
+            };
+            overlay.setMap(this.map);
+
+            return overlay;
+        },
+
+        comunaLabelShift(code) {
+            if (this.layer !== 'riesgos' || this.mode === 'heat') {
+                return 0;
+            }
+            const row = ((cfg.crimes && cfg.crimes.rows) || []).find((item) => String(item.code) === code);
+            if (!row || this.totalOf(row.counts) < 1) {
+                return 0;
+            }
+
+            return this.mode === 'places' ? 24 : 6;
+        },
+
+        syncComunaLabels() {
+            comunaLabels.forEach((overlay) => {
+                const visible = this.comuna !== 'fuera' && (!this.comuna || overlay.code === this.comuna);
+                overlay.visible = visible;
+                overlay.shift = visible ? this.comunaLabelShift(overlay.code) : 0;
+                if (overlay.node) {
+                    overlay.node.style.display = visible ? '' : 'none';
+                }
+                overlay.draw?.();
             });
         },
 

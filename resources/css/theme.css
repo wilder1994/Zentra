@@ -394,6 +394,23 @@ html[data-theme="light"] .company-alert-tile {
     font-size: 16px;
     line-height: 1;
 }
+.obs-comuna-label {
+    position: absolute;
+    z-index: 1;
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow:
+        0 0 2px #0f172a,
+        0 1px 1px #0f172a,
+        1px 0 0 #0f172a,
+        -1px 0 0 #0f172a,
+        0 1px 0 #0f172a,
+        0 -1px 0 #0f172a;
+}
 .obs-pin-card { padding: 8px 22px 8px 10px; }
 .obs-pin-card-alert {
     border-color: #fb7185;
