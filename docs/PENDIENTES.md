@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Un solo envío por botón que guarda
+Guardar, crear, eliminar y cerrar ignoran el segundo clic hasta que el servidor responde. Si falta un dato, el botón sigue activo. Filtros y búsquedas no se bloquean. Commit `8bb0f05`.
+
 ### 2 dic 2026 · Buscador del log al escribir
 El log de Riesgos filtra al escribir, con la misma pausa que Empleados, y cambia solo la tabla. Commit `deab677`.
 
