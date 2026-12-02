@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Empleados: archivar, KPIs e historial
+El listado muestra KPIs y la columna Asignación. Acciones abre ficha, editar, historial y archivar o desarchivar, también en la ficha. Archivar y desarchivar piden observación y quedan en el historial; si hay puesto, se quitan las asignaciones. Commit `e5e1f43`.
+
 ### 2 dic 2026 · Editar puesto y modalidades con la misma cantidad de horas
 Editar un puesto abre el formulario completo: modalidad, días, festivos, revistas y vigilantes. En Ajustes → Modalidades se puede repetir la cantidad de horas si la descripción cambia, y al escribir la descripción aparecen las que ya existen. El puesto guarda la modalidad elegida. Commit `d16263b`.
 
