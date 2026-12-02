@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Restaurar puesto archivado
+En la tarjeta de la instalación el puesto archivado muestra Restaurar. El archivo y la restauración quedan en el historial de esa instalación. Commit `5236073`.
+
 ### 30 nov 2026 · Carga masiva: solo filas con documento
 Una columna rellena hasta el final de la hoja (Discapacidad = NO) ya no cuenta como empleado. Solo entra la fila que trae número de documento. El maestro de 1.187 personas deja de cortarse en el millón de filas vacías. Commit `6d9cd01`.
 
