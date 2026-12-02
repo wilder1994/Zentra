@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Editar puesto y modalidades con la misma cantidad de horas
+Editar un puesto abre el formulario completo: modalidad, días, festivos, revistas y vigilantes. En Ajustes → Modalidades se puede repetir la cantidad de horas si la descripción cambia, y al escribir la descripción aparecen las que ya existen. El puesto guarda la modalidad elegida. Commit `d16263b`.
+
 ### 2 dic 2026 · Restaurar puesto archivado
 En la tarjeta de la instalación el puesto archivado muestra Restaurar. El archivo y la restauración quedan en el historial de esa instalación. Commit `5236073`.
 
