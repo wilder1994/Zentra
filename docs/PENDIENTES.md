@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Volver y ayuda por sección en Riesgos
+Volver y Ayuda quedan a la derecha de las pestañas. Cada manual explica su pantalla. Commit `d9574fc`.
+
 ### 2 dic 2026 · Ayuda y log paginado de Riesgos
 Cada sección de Riesgos tiene Ayuda. Los catálogos de delitos y reportes comparten columnas. El log pagina de 20, del más reciente al más antiguo, con búsqueda y filtros; Limpiar deja solo esa sección. Commit `0600284`.
 
