@@ -150,7 +150,17 @@ Envío y descarga de fotos: `WhatsAppGateway` (`CloudApiWhatsAppGateway`). Solo 
 
 ## Riesgos (pestaña)
 
-La pestaña se llama **Riesgos**. Arriba, la empresa carga los delitos del mapa (nombre y color) y las cifras del año. La grilla se llama **Delitos por comuna y veredas**: una tabla de las 22 comunas y otra de las 93 veredas y 2 sectores rurales de Cali (Acuerdo 0636 de 2026, códigos `v01`–`v95`). Cada título tiene su buscador de columnas; el scroll horizontal sigue. Ocultar una columna no la borra al guardar. Eso no sale de los reportes. Abajo siguen los tipos del link y de WhatsApp, uno por cliente.
+La pestaña se llama **Riesgos**. La matriz de criticidad es 5×5: impacto por probabilidad o urgencia, cruce 1–25. El peso que entra al motor es `((cruce) / 25) × 10`, así que 5×5 sigue valiendo 10. R comuna, R sede y R final no cambian: siguen en 0–100, con α, β, γ, decaimiento λ y la escala K. R comuna es el año calendario, no el periodo del tablero. R sede suma el histórico con decaimiento. Sin coordenada ni vereda, la sede dice «Sin comuna / sin geolocalización» y su R comuna queda en 0.
+
+El nivel de una celda 5×5 es crítico desde 20, alto desde 12, medio desde 6 y el resto bajo. El semáforo de R final sigue los umbrales 0–100. La banda inferior solo aparece en el cilindro cuando el umbral bajo es mayor que 0; si es 0, el protocolo inferior se muestra como banda opcional. El log del aporte usa la escala 0–10 (crítico desde 8, alto desde 4.8, medio desde 2.4) y no se compara con 30 / 60 / 80.
+
+Un folio cerrado conserva el 100 % de su aporte ya decaído. Si la empresa baja ese factor, el log muestra el aporte ya multiplicado y la leyenda «Cerrado · factor N%». Ese es el valor que entra en R sede.
+
+Cada guardado de parámetros, catálogos 5×5 o cifras deja un registro con el valor anterior, el nuevo y quién lo hizo. En el motor se anotan la última revisión y la próxima. El tablero muestra el protocolo operativo de cada banda.
+
+Con las alertas activas, la primera vez que una sede cae en alto o crítico se avisa una sola vez. Si la banda no cambia, no se duplica. Si se apagan, solo se actualiza la banda observada; al encenderlas no se avisan cambios que ocurrieron mientras estaban pausadas. «Marcar revisada» guarda quién y cuándo. En la ficha de la instalación, el perfil de sitio que ya existe se completa con horario crítico (diurno, nocturno o 24/7) y una nota de contexto. El tablero los muestra bajo el nombre de la sede.
+
+Arriba, la empresa carga los delitos del mapa (nombre y color) y las cifras del año. La grilla se llama **Delitos por comuna y veredas**: una tabla de las 22 comunas y otra de las 93 veredas y 2 sectores rurales de Cali (Acuerdo 0636 de 2026, códigos `v01`–`v95`). Cada título tiene su buscador de columnas; el scroll horizontal sigue. Ocultar una columna no la borra al guardar. Eso no sale de los reportes. Abajo siguen los tipos del link y de WhatsApp, uno por cliente. Semilla endógena en 1–5: Amenaza 4×4, Riña 3×3, Hurto 3×3, Otro 2×3. Los ejes que estaban entre 6 y 10 se escalaron a 1–5 (10 y 9 quedan en 5, 8 y 7 en 4, 6 en 3).
 
 En el mapa el suiche es **Exógeno / Endógeno**. El periodo es el del encabezado del tablero. Las cifras de riesgo están por año: un periodo de un año pinta ese año y, si cruza dos, se suman.
 
@@ -169,7 +179,7 @@ En Endógeno entran las instalaciones activas con coordenadas de clientes que ti
 
 Capa y filtro: **22 comunas urbanas de Cali** (IDESC), ruta relativa `/geo/cali-comunas.geojson`. Cada polígono muestra su nombre. El texto no captura el clic. En Agrupado, Instalaciones y Comuna el nombre queda detrás del pin; en Mapa de calor sigue sobre el color. En Exógeno, si hay dona o círculo, el nombre queda debajo del número. **Todas** (sin `?comuna=`) encuadra Cali y pinta las 22. Una comuna recorta y hace zoom a ese polígono. Fuera del perímetro: **Fuera de Cali**.
 
-La **ficha de la instalación** usa la misma capa: al poner el pin, si cae en una comuna de Cali se guarda y se muestra la comuna IDESC (contorno en el mapa de al lado). Si el pin no cae en una comuna, el área queda en **Zona rural** y un selector lista las veredas y sectores rurales de Cali (`CaliVeredaCatalog`). La elegida se guarda con `area_kind` vereda y la etiqueta «nombre · corregimiento». Fuera de Cali no hay polígono.
+La **ficha de la instalación** usa la misma capa: al poner el pin, si cae en una comuna de Cali se guarda y se muestra la comuna IDESC (contorno en el mapa de al lado). Si el pin no cae en una comuna, el área queda en **Zona rural** y un selector lista las veredas y sectores rurales de Cali (`CaliVeredaCatalog`). La elegida se guarda con `area_kind` vereda y la etiqueta «nombre · corregimiento». Fuera de Cali no hay polígono. En la misma ficha, el horario crítico y la nota de contexto alimentan la fila de riesgo del tablero; el perfil de sitio sigue siendo el catálogo que ya existía (Colegio, Conjunto/PH, Bodega, Oficina, Otro).
 
 ## Módulo
 

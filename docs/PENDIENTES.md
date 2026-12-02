@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Matriz 5×5, auditoría y alertas del Observatorio
+La criticidad pasa de 10×10 a 5×5 sin cambiar R comuna, R sede ni R final. El motor guarda quién cambió parámetros, catálogos y cifras, atenúa el folio cerrado solo si la empresa baja el factor, y avisa una vez al subir a alto o crítico. Commit `db0718d`.
+
 ### 2 dic 2026 · Nombre de la comuna detrás del pin
 En Agrupado, Instalaciones y Comuna el nombre queda detrás del pin. En Mapa de calor sigue sobre el color. Commit `7b32ee0`.
 
