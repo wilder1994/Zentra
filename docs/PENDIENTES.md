@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Nombre de la comuna detrás del pin
+En Agrupado, Instalaciones y Comuna el nombre queda detrás del pin. En Mapa de calor sigue sobre el color. Commit `7b32ee0`.
+
 ### 2 dic 2026 · Nombre de la comuna en el mapa
 Cada polígono del Observatorio muestra su nombre. El clic sigue filtrando la comuna. En Exógeno el nombre queda debajo de la dona o del círculo. Commit `c190918`.
 
