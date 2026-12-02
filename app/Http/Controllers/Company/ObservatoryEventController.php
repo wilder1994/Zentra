@@ -226,8 +226,24 @@ final class ObservatoryEventController extends Controller
             'crimeComunas' => app(CaliComunaLayer::class)->catalog(),
             'crimeVeredas' => CaliVeredaCatalog::all(),
             'reportLog' => $section === 'log'
-                ? app(BuildInstallationRiskService::class)->reportLog($companyId)
-                : [],
+                ? app(BuildInstallationRiskService::class)->reportLog($companyId, [
+                    'q' => trim((string) $request->query('q', '')),
+                    'installation_id' => $request->integer('installation_id'),
+                    'observatory_report_type_id' => $request->integer('observatory_report_type_id'),
+                    'cell_band' => (string) $request->query('cell_band', ''),
+                    'folio' => (string) $request->query('folio', ''),
+                    'from' => (string) $request->query('from', ''),
+                    'to' => (string) $request->query('to', ''),
+                ])
+                : null,
+            'logSites' => $section === 'log'
+                ? Installation::query()
+                    ->withoutGlobalScopes()
+                    ->whereHas('client', fn ($query) => $query->where('security_company_id', $companyId))
+                    ->orderBy('name')
+                    ->orderBy('id')
+                    ->get(['id', 'name'])
+                : collect(),
         ]);
     }
 

@@ -1,12 +1,20 @@
 <x-company-layout title="Riesgos del Observatorio">
+    @if (in_array(($section ?? ''), ['', 'motor', 'log'], true))
+        <x-slot:actions>
+            @include('modules.observatory.partials.risk-help', ['section' => $section ?? '', 'axis' => $axis ?? 'exogeno'])
+        </x-slot:actions>
+    @endif
     @if (($section ?? '') === 'comunas')
         <x-slot:headerTabs>
             <div class="flex w-full items-center gap-3 pt-3">
                 <a href="{{ route('company.observatory.types.index') }}" class="text-[11px] font-semibold uppercase tracking-wide text-indigo-300 hover:text-indigo-200">← Riesgos</a>
                 <h2 class="text-sm font-semibold text-white">Delitos por comuna y veredas</h2>
-                @if ($canEdit)
-                    <button type="submit" form="crime-figures-form" class="ml-auto h-8 rounded-lg bg-teal-600 px-3 text-xs font-semibold text-white">Guardar</button>
-                @endif
+                <div class="ml-auto flex items-center gap-2">
+                    @include('modules.observatory.partials.risk-help', ['section' => 'comunas'])
+                    @if ($canEdit)
+                        <button type="submit" form="crime-figures-form" class="h-8 rounded-lg bg-teal-600 px-3 text-xs font-semibold text-white">Guardar</button>
+                    @endif
+                </div>
             </div>
         </x-slot:headerTabs>
     @elseif (($section ?? '') === '')
@@ -26,6 +34,9 @@
                 'riskCatalog' => true,
                 'riskAxis' => $axis ?? 'exogeno',
             ])
+            <div class="ml-auto">
+                @include('modules.observatory.partials.risk-help', ['section' => 'catalogo', 'axis' => $axis ?? 'exogeno'])
+            </div>
         </x-slot:headerTabs>
     @endif
 

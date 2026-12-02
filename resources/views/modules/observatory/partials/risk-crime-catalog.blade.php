@@ -5,12 +5,12 @@
     <table class="risk-sheet risk-sheet-amber risk-catalog">
         <thead>
             <tr>
-                <th class="col-name">Delito</th>
-                <th class="ctr col-axis">Impacto</th>
-                <th class="ctr col-wide">Probabilidad</th>
+                <th class="col-name">Nombre</th>
+                <th class="ctr col-axis">Impacto 1–5</th>
+                <th class="ctr col-wide">Probabilidad 1–5</th>
                 <th class="ctr col-split">Cruce<span class="block">1–25</span></th>
                 <th class="ctr col-split">Peso<span class="block">0–10</span></th>
-                <th class="ctr col-axis">Semáforo</th>
+                <th class="ctr col-axis">Nivel</th>
                 @if ($canEdit)<th class="ctr col-actions">Acciones</th>@endif
             </tr>
         </thead>

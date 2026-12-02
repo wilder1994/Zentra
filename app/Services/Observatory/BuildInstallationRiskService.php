@@ -15,6 +15,7 @@ use App\Support\Geo\CaliComunaLayer;
 use App\Support\Geo\CaliVeredaCatalog;
 use App\Support\Observatory\RiskCache;
 use App\Support\Observatory\RiskMath;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -147,21 +148,24 @@ final class BuildInstallationRiskService
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @param  array<string, mixed>  $filters
      */
-    public function reportLog(int $companyId): array
+    public function reportLog(int $companyId, array $filters = []): LengthAwarePaginator
     {
         $parameters = RiskModelParameter::forCompany($companyId);
         $lambda = $parameters->lambda();
-        $reports = ObservatoryReport::query()
-            ->whereHas('client', fn ($query) => $query->where('security_company_id', $companyId))
-            ->with(['reportType:id,name,slug,impacto,urgencia', 'installation:id,name', 'event:id,status'])
-            ->latest('id')
-            ->limit(300)
-            ->get();
+        $query = ObservatoryReport::query()
+            ->whereHas('client', fn ($inner) => $inner->where('security_company_id', $companyId))
+            ->with(['reportType:id,name,slug,impacto,urgencia', 'installation:id,name,commune', 'event:id,status']);
 
-        $rows = [];
-        foreach ($reports as $report) {
+        $this->filterReportLog($query, $filters);
+
+        $reports = $query
+            ->orderByDesc('observatory_reports.id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $reports->setCollection($reports->getCollection()->map(function (ObservatoryReport $report) use ($parameters, $lambda): array {
             $type = $report->reportType;
             $impacto = $type instanceof ObservatoryReportType ? (int) $type->impacto : 0;
             $urgencia = $type instanceof ObservatoryReportType ? (int) $type->urgencia : 0;
@@ -172,7 +176,8 @@ final class BuildInstallationRiskService
             $closed = $this->folioClosed($report);
             $closedFactor = $parameters->closedReportFactor();
             $aporte = RiskMath::aporte($weight, $decay, $closedFactor, $closed);
-            $rows[] = [
+
+            return [
                 'id' => (int) $report->id,
                 'site' => $report->installation?->name ?? '—',
                 'type' => $type instanceof ObservatoryReportType ? $type->name : $report->kindLabel(),
@@ -187,9 +192,9 @@ final class BuildInstallationRiskService
                 'folio_closed' => $closed,
                 'closed_factor' => $closed ? $closedFactor : 1.0,
             ];
-        }
+        }));
 
-        return $rows;
+        return $reports;
     }
 
     /**
@@ -274,6 +279,104 @@ final class BuildInstallationRiskService
         }
 
         return $total;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<ObservatoryReport>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function filterReportLog($query, array $filters): void
+    {
+        $installationId = (int) ($filters['installation_id'] ?? 0);
+        if ($installationId > 0) {
+            $query->where('installation_id', $installationId);
+        }
+
+        $typeId = (int) ($filters['observatory_report_type_id'] ?? 0);
+        if ($typeId > 0) {
+            $query->where('observatory_report_type_id', $typeId);
+        }
+
+        $folio = (string) ($filters['folio'] ?? '');
+        if ($folio === 'cerrado') {
+            $query->whereHas('event', fn ($event) => $event->where('status', ObservatoryEventStatus::Cerrado->value));
+        } elseif ($folio === 'abierto') {
+            $query->whereDoesntHave('event', fn ($event) => $event->where('status', ObservatoryEventStatus::Cerrado->value));
+        }
+
+        $from = $this->dayBoundary((string) ($filters['from'] ?? ''), false);
+        if ($from instanceof Carbon) {
+            $query->where('created_at', '>=', $from);
+        }
+        $to = $this->dayBoundary((string) ($filters['to'] ?? ''), true);
+        if ($to instanceof Carbon) {
+            $query->where('created_at', '<=', $to);
+        }
+
+        $this->whereCellBand($query, (string) ($filters['cell_band'] ?? ''));
+
+        $term = trim((string) ($filters['q'] ?? ''));
+        if ($term === '') {
+            return;
+        }
+
+        $query->where(function ($inner) use ($term): void {
+            if (ctype_digit($term)) {
+                $inner->orWhere('observatory_reports.id', (int) $term);
+            }
+            $like = '%'.$term.'%';
+            $inner->orWhereHas('installation', function ($installation) use ($like): void {
+                $installation->where('name', 'like', $like)->orWhere('commune', 'like', $like);
+            });
+            $inner->orWhereHas('reportType', fn ($type) => $type->where('name', 'like', $like));
+        });
+    }
+
+    /**
+     * Mismos cortes que RiskMath::cellBand: bajo &lt; 6, medio 6–11, alto 12–19, crítico desde 20.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<ObservatoryReport>  $query
+     */
+    private function whereCellBand($query, string $band): void
+    {
+        $band = strtoupper($band);
+        if (! in_array($band, ['BAJO', 'MEDIO', 'ALTO', 'CRITICO'], true)) {
+            return;
+        }
+
+        $product = '(impacto * urgencia)';
+        if ($band === 'BAJO') {
+            $query->where(function ($wrap) use ($product): void {
+                $wrap->whereDoesntHave('reportType')
+                    ->orWhereHas('reportType', fn ($type) => $type->whereRaw($product.' < 6'));
+            });
+
+            return;
+        }
+
+        $query->whereHas('reportType', function ($type) use ($band, $product): void {
+            if ($band === 'MEDIO') {
+                $type->whereRaw($product.' >= 6')->whereRaw($product.' < 12');
+            } elseif ($band === 'ALTO') {
+                $type->whereRaw($product.' >= 12')->whereRaw($product.' < 20');
+            } else {
+                $type->whereRaw($product.' >= 20');
+            }
+        });
+    }
+
+    private function dayBoundary(string $value, bool $end): ?Carbon
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        $day = Carbon::createFromFormat('Y-m-d', $value);
+        if (! $day instanceof Carbon) {
+            return null;
+        }
+
+        return $end ? $day->endOfDay() : $day->startOfDay();
     }
 
     private function folioClosed(ObservatoryReport $report): bool
