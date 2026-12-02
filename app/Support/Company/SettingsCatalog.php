@@ -75,7 +75,7 @@ final class SettingsCatalog
                     ],
                     'modalidades' => [
                         'label' => 'Modalidades',
-                        'blurb' => 'Horas de puesto (8, 12, 24…).',
+                        'blurb' => 'Horas del puesto. Se puede repetir la cantidad si la descripción cambia.',
                         'route' => 'company.supervision-post-modalities.index',
                     ],
                     'preop' => [

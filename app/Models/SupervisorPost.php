@@ -22,6 +22,7 @@ final class SupervisorPost extends Model
         'installation_id',
         'name',
         'modality',
+        'supervisor_post_modality_id',
         'service_days',
         'serves_holidays',
         'reviews_per_day',
@@ -48,6 +49,7 @@ final class SupervisorPost extends Model
     {
         return [
             'modality' => 'integer',
+            'supervisor_post_modality_id' => 'integer',
             'service_days' => 'integer',
             'serves_holidays' => 'boolean',
             'reviews_per_day' => 'integer',
@@ -61,8 +63,21 @@ final class SupervisorPost extends Model
         ];
     }
 
+    public function modalityCatalog(): BelongsTo
+    {
+        return $this->belongsTo(SupervisorPostModality::class, 'supervisor_post_modality_id');
+    }
+
     public function modalityLabel(): string
     {
+        $row = $this->relationLoaded('modalityCatalog') ? $this->modalityCatalog : null;
+        if (! $row instanceof SupervisorPostModality && $this->supervisor_post_modality_id) {
+            $row = $this->modalityCatalog()->first();
+        }
+        if ($row instanceof SupervisorPostModality) {
+            return $row->label();
+        }
+
         $hours = (int) ($this->modality ?? 0);
         if ($hours < 1) {
             return '—';
@@ -70,12 +85,13 @@ final class SupervisorPost extends Model
 
         $companyId = (int) ($this->client?->security_company_id ?? 0);
         if ($companyId > 0) {
-            $row = SupervisorPostModality::query()
+            $matches = SupervisorPostModality::query()
                 ->where('security_company_id', $companyId)
                 ->where('hours', $hours)
-                ->first();
-            if ($row !== null) {
-                return $row->label();
+                ->orderBy('id')
+                ->get();
+            if ($matches->count() === 1) {
+                return $matches->first()->label();
             }
         }
 

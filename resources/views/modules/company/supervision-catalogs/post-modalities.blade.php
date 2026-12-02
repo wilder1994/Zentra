@@ -1,3 +1,11 @@
+@php
+    $descriptions = ($modalities ?? collect())->pluck('name')->filter(fn ($name) => filled($name))->unique()->values();
+@endphp
+<datalist id="modality-descriptions">
+    @foreach ($descriptions as $description)
+        <option value="{{ $description }}"></option>
+    @endforeach
+</datalist>
 <x-company-layout title="Modalidades">
     @include('modules.company.settings.partials.nav-slots', ['companyNavActive' => 'modalidades'])
 
@@ -5,7 +13,7 @@
         <div class="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800">
                 <h3 class="text-sm font-semibold text-white">Modalidades de servicio del puesto</h3>
-                <p class="text-xs text-slate-500 mt-1">Horas contratadas (1–24). El puesto elige de esta lista. No es el turno del supervisor (Ajustes → Turnos).</p>
+                <p class="text-xs text-slate-500 mt-1">Horas contratadas (1–24). Se puede repetir la cantidad si la descripción cambia. No es el turno del supervisor (Ajustes → Turnos).</p>
             </div>
             <div class="divide-y divide-slate-800">
                 @forelse ($modalities as $modality)
@@ -36,7 +44,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] text-slate-500 mb-1">Nombre (opcional)</label>
-                                    <input type="text" name="name" value="{{ old('name', $modality->name) }}" maxlength="80" placeholder="Diurno" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
+                                    <input type="text" name="name" value="{{ old('name', $modality->name) }}" maxlength="80" list="modality-descriptions" placeholder="Diurno" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
                                 </div>
                             </div>
                             <x-ui.field-error :messages="$errors->get('hours')" />
@@ -67,7 +75,7 @@
                 <x-ui.field-error :messages="$errors->get('hours')" />
                 <div>
                     <label class="block text-[11px] text-slate-500 mb-1">Nombre (opcional)</label>
-                    <input type="text" name="name" value="{{ old('name') }}" maxlength="80" placeholder="9 h · pedido cliente" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
+                    <input type="text" name="name" value="{{ old('name') }}" maxlength="80" list="modality-descriptions" placeholder="Diurno" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
                 </div>
                 <label class="inline-flex items-center gap-2 text-xs text-slate-300">
                     <input type="hidden" name="is_active" value="0">

@@ -234,12 +234,13 @@ final class ManageSupervisorCompanyCatalogService
     public function createPostModality(int $companyId, array $data): SupervisorPostModality
     {
         $hours = (int) $data['hours'];
-        $this->assertUniqueHours($companyId, $hours);
+        $name = SupervisorPostModality::normalizeName($data['name'] ?? null);
+        $this->assertUniquePair($companyId, $hours, $name);
 
         return SupervisorPostModality::query()->create([
             'security_company_id' => $companyId,
             'hours' => $hours,
-            'name' => filled($data['name'] ?? null) ? trim((string) $data['name']) : null,
+            'name' => $name,
             'is_active' => (bool) ($data['is_active'] ?? true),
             'sort_order' => $this->nextOrder(SupervisorPostModality::class, $companyId),
         ]);
@@ -248,13 +249,18 @@ final class ManageSupervisorCompanyCatalogService
     /** @param array{hours?: int, name?: ?string, is_active?: bool} $data */
     public function updatePostModality(SupervisorPostModality $modality, array $data): SupervisorPostModality
     {
+        $hours = isset($data['hours']) ? (int) $data['hours'] : (int) $modality->hours;
+        $name = array_key_exists('name', $data)
+            ? SupervisorPostModality::normalizeName($data['name'])
+            : $modality->name;
+        if (isset($data['hours']) || array_key_exists('name', $data)) {
+            $this->assertUniquePair((int) $modality->security_company_id, $hours, $name, $modality->id);
+        }
         if (isset($data['hours'])) {
-            $hours = (int) $data['hours'];
-            $this->assertUniqueHours((int) $modality->security_company_id, $hours, $modality->id);
             $modality->hours = $hours;
         }
         if (array_key_exists('name', $data)) {
-            $modality->name = filled($data['name']) ? trim((string) $data['name']) : null;
+            $modality->name = $name;
         }
         if (array_key_exists('is_active', $data)) {
             $modality->is_active = (bool) $data['is_active'];
@@ -391,17 +397,18 @@ final class ManageSupervisorCompanyCatalogService
         }
     }
 
-    private function assertUniqueHours(int $companyId, int $hours, ?int $ignoreId = null): void
+    private function assertUniquePair(int $companyId, int $hours, ?string $name, ?int $ignoreId = null): void
     {
         $exists = SupervisorPostModality::query()
             ->where('security_company_id', $companyId)
             ->where('hours', $hours)
+            ->where('name_key', SupervisorPostModality::nameKey($name))
             ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
             ->exists();
 
         if ($exists) {
             throw ValidationException::withMessages([
-                'hours' => 'Ya existe una modalidad con esas horas.',
+                'name' => 'Ya existe una modalidad con esas horas y esa descripción.',
             ]);
         }
     }

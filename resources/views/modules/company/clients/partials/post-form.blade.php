@@ -2,10 +2,24 @@
     $post = ($post ?? null) instanceof \App\Models\SupervisorPost ? $post : null;
     $vista = $vista ?? 'sitio';
     $accent = $accent ?? 'indigo';
+    $isEdit = $post !== null;
     $postModalities = $postModalities ?? [];
-    $selectedHours = (int) old('modality', $post?->modality ?? 12);
-    if ($selectedHours > 0 && ! isset($postModalities[$selectedHours])) {
-        $postModalities[$selectedHours] = $selectedHours.' h';
+    $selectedId = (int) old('modality_id', $post?->supervisor_post_modality_id ?? 0);
+    if ($selectedId === 0 && ! $isEdit && isset($client)) {
+        $selectedId = \App\Models\SupervisorPostModality::defaultOptionId((int) $client->security_company_id);
+    }
+    if ($selectedId === 0 && $isEdit && isset($client)) {
+        $selectedId = (int) \App\Models\SupervisorPostModality::query()
+            ->where('security_company_id', $client->security_company_id)
+            ->where('hours', (int) $post->modality)
+            ->orderBy('id')
+            ->value('id');
+    }
+    if ($selectedId > 0 && ! isset($postModalities[$selectedId])) {
+        $currentModality = \App\Models\SupervisorPostModality::query()->find($selectedId);
+        if ($currentModality) {
+            $postModalities[$currentModality->id] = $currentModality->label();
+        }
     }
     $selectedDays = array_map('intval', (array) old('service_days', $post?->serviceDayList() ?? [1, 2, 3, 4, 5, 6, 7]));
     $servesHolidays = (bool) old('serves_holidays', $post?->serves_holidays ?? true);
@@ -15,7 +29,6 @@
     $returnTo = $returnTo ?? null;
     $btn = $accent === 'indigo' ? 'bg-indigo-600' : 'bg-amber-600';
     $check = $accent === 'indigo' ? 'text-indigo-600' : 'text-amber-500';
-    $isEdit = $post !== null;
     $oldIds = array_map('intval', (array) old('employee_ids', []));
     $selectedEmployees = $oldIds !== []
         ? \App\Models\Employee::query()->whereIn('id', $oldIds)->get()
@@ -66,9 +79,9 @@
 
     <div>
         <label class="block text-[11px] text-slate-500 mb-1">Modalidad</label>
-        <select name="modality" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white">
+        <select name="modality_id" required class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white">
             @foreach ($postModalities as $value => $label)
-                <option value="{{ $value }}" @selected($selectedHours === (int) $value)>{{ $label }}</option>
+                <option value="{{ $value }}" @selected($selectedId === (int) $value)>{{ $label }}</option>
             @endforeach
         </select>
     </div>

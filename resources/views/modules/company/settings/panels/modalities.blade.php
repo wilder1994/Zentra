@@ -1,3 +1,11 @@
+@php
+    $descriptions = ($modalities ?? collect())->pluck('name')->filter(fn ($name) => filled($name))->unique()->values();
+@endphp
+<datalist id="modality-descriptions">
+    @foreach ($descriptions as $description)
+        <option value="{{ $description }}"></option>
+    @endforeach
+</datalist>
 <div class="grid gap-4 lg:grid-cols-3">
     <div class="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-950/50 overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-800">
@@ -33,7 +41,7 @@
                             @include('modules.company.settings.panels.partials.hub-token')
                             <div class="grid grid-cols-2 gap-2">
                                 <input type="number" name="hours" min="1" max="24" value="{{ $modality->hours }}" required class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
-                                <input type="text" name="name" value="{{ $modality->name }}" maxlength="80" placeholder="Diurno" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
+                                <input type="text" name="name" value="{{ $modality->name }}" maxlength="80" list="modality-descriptions" placeholder="Diurno" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
                             </div>
                             <label class="inline-flex items-center gap-2 text-xs text-slate-300">
                                 <input type="hidden" name="is_active" value="0">
@@ -59,7 +67,7 @@
                 @csrf
                 @include('modules.company.settings.panels.partials.hub-token')
                 <input type="number" name="hours" min="1" max="24" required placeholder="12" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
-                <input type="text" name="name" maxlength="80" placeholder="Nombre opcional" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
+                <input type="text" name="name" maxlength="80" list="modality-descriptions" placeholder="Descripción, ej. Diurno" class="w-full h-9 rounded-lg bg-slate-950 border border-slate-700 px-3 text-sm text-white">
                 <label class="inline-flex items-center gap-2 text-xs text-slate-300">
                     <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" name="is_active" value="1" checked class="rounded border-slate-700 text-indigo-600">

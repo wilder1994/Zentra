@@ -189,12 +189,19 @@ final class TenantSeeder extends Seeder
             }
         }
 
+        $modalityId = \App\Models\SupervisorPostModality::query()
+            ->where('security_company_id', $client->security_company_id)
+            ->where('hours', 12)
+            ->orderBy('id')
+            ->value('id');
+
         foreach ($postNames as $name) {
             SupervisorPost::query()->firstOrCreate(
                 ['installation_id' => $site->id, 'name' => $name],
                 [
                     'client_id' => $client->id,
                     'modality' => 12,
+                    'supervisor_post_modality_id' => $modalityId,
                     'is_active' => true,
                 ]
             );

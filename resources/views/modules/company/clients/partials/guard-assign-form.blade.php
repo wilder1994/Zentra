@@ -24,7 +24,11 @@
     <input type="hidden" name="vista" value="{{ $vista }}">
     <input type="hidden" name="installation_id" value="{{ $post->installation_id }}">
     <input type="hidden" name="name" value="{{ $post->name }}">
-    <input type="hidden" name="modality" value="{{ $post->modality }}">
+    @if ($post->supervisor_post_modality_id)
+        <input type="hidden" name="modality_id" value="{{ $post->supervisor_post_modality_id }}">
+    @else
+        <input type="hidden" name="modality" value="{{ $post->modality }}">
+    @endif
     <input type="hidden" name="serves_holidays" value="{{ $post->serves_holidays ? 1 : 0 }}">
     <input type="hidden" name="reviews_per_day" value="{{ $post->reviewsPerDay() }}">
     <input type="hidden" name="is_active" value="{{ $post->is_active ? 1 : 0 }}">

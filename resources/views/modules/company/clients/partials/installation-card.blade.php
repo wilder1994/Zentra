@@ -246,7 +246,7 @@
                                         @if ($canPosts)
                                             <div class="flex items-center gap-2">
                                                 @if ($post->is_active)
-                                                    <button type="button" @click="postEditId = postEditId === {{ $post->id }} ? null : {{ $post->id }}" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Editar</button>
+                                                    <button type="button" @click="postEditId = {{ $post->id }}" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">Editar</button>
                                                     <form method="POST" action="{{ route('company.clients.posts.archive', [$client, $post]) }}" class="inline">
                                                         @csrf
                                                         <input type="hidden" name="vista" value="sitio">
@@ -296,35 +296,6 @@
                                         @endforelse
                                     </ul>
                                 </div>
-                                @if ($canPosts && $post->is_active)
-                                    <div x-show="postEditId === {{ $post->id }}" x-cloak class="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
-                                        <form method="POST" action="{{ route('company.clients.posts.update', [$client, $post]) }}" class="flex flex-wrap items-end gap-2">
-                                            @csrf
-                                            @method('PUT')
-                                            <input type="hidden" name="vista" value="sitio">
-                                            <input type="hidden" name="installation_id" value="{{ $post->installation_id }}">
-                                            <input type="hidden" name="modality" value="{{ $post->modality }}">
-                                            <input type="hidden" name="is_active" value="1">
-                                            <input type="hidden" name="serves_holidays" value="{{ $post->serves_holidays ? '1' : '0' }}">
-                                            <input type="hidden" name="reviews_per_day" value="{{ $post->reviewsPerDay() }}">
-                                            @foreach ($post->serviceDayList() as $day)
-                                                <input type="hidden" name="service_days[]" value="{{ $day }}">
-                                            @endforeach
-                                            @foreach ($post->employees as $employee)
-                                                <input type="hidden" name="employee_ids[]" value="{{ $employee->id }}">
-                                            @endforeach
-                                            @if (! empty($returnTo))
-                                                <input type="hidden" name="return_to" value="{{ $returnTo }}">
-                                            @endif
-                                            <div class="min-w-[12rem] flex-1">
-                                                <label class="mb-1 block text-[11px] text-slate-500">Nombre del puesto</label>
-                                                <input type="text" name="name" value="{{ $post->name }}" required maxlength="120" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-                                            </div>
-                                            <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Guardar</button>
-                                            <button type="button" @click="postEditId = null" class="rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300">Cancelar</button>
-                                        </form>
-                                    </div>
-                                @endif
                             </div>
                         @empty
                             <p class="text-xs text-slate-500">Sin puestos. Sin ellos la app no puede guardar revista.</p>
@@ -374,6 +345,29 @@
                 ])
             </div>
         </div>
+
+        @foreach ($posts as $post)
+            @if ($post->is_active)
+                <div x-show="postEditId === {{ $post->id }}" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true">
+                    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl" @click.outside="postEditId = null">
+                        <div class="mb-3 flex items-center justify-between">
+                            <h5 class="text-sm font-semibold text-white">Editar puesto</h5>
+                            <button type="button" @click="postEditId = null" class="text-xs text-slate-400 hover:text-white">Cerrar</button>
+                        </div>
+                        @include('modules.company.clients.partials.post-form', [
+                            'client' => $client,
+                            'post' => $post,
+                            'installation' => $installation,
+                            'installations' => $installations ?? collect([$installation]),
+                            'vista' => 'sitio',
+                            'accent' => 'indigo',
+                            'postModalities' => $postModalities ?? [],
+                            'returnTo' => $returnTo ?? null,
+                        ])
+                    </div>
+                </div>
+            @endif
+        @endforeach
 
         <div x-show="guardOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true">
             <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl" @click.outside="guardOpen = false">

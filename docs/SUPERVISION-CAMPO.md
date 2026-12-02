@@ -21,7 +21,7 @@ Mismo bloque que Cargos/Tipos (`company.settings.view` / `manage`; el colaborado
 | **Estructuras** | `/company/structure-types` | `structure_types` (por empresa; alta de cliente) |
 | **Zonas** | `/company/supervision-zones` | `supervisor_zones` (rutas de Supervisión, no `common_zones`). Sin correo. Cada cliente tiene **una** zona principal (`clients.supervisor_zone_id`) y puede **compartirse** con otras (`supervisor_zone_shared_clients`). Modal **Asignar clientes a zonas** (buscador, filtros Todos / Sin zona / zona, tabla Cliente · Zona principal · Compartido con · Estado, lotes) y botón **Clientes** por zona. Aviso «N clientes sin zona». No se pega al usuario. |
 | **Turnos** | `/company/supervision-shifts` | `supervisor_shift_templates` (nombre + horario) |
-| **Modalidades** | `/company/supervision-post-modalities` | `supervisor_post_modalities` (horas 1–24 del puesto; semilla 8/12/24). No es el turno del supervisor |
+| **Modalidades** | `/company/supervision-post-modalities` | `supervisor_post_modalities` (horas 1–24 del puesto; semilla 8/12/24). La misma cantidad de horas puede repetirse si la descripción cambia. El puesto guarda la modalidad elegida. No es el turno del supervisor |
 | **Preoperacional** | `/company/supervision-preop` | `supervisor_checklist_items` (`ppe` / `vehicle`) |
 | **Documentos** | `/company/supervision-document-types` | `supervisor_document_types` (entregados/pendientes del turno; vacío hasta que la empresa los cree) |
 | **Libros** | `/company/supervision-control-book-types` | `supervisor_control_book_types` (libros del puesto; vacío hasta que la empresa los cree) |

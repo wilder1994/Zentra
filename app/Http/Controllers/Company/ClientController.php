@@ -308,7 +308,7 @@ final class ClientController extends Controller
                     'profile',
                     'rector',
                     'locations' => fn ($q) => $q->orderBy('code'),
-                    'supervisorPosts' => fn ($q) => $q->with(['employees.jobTitle'])->orderBy('name'),
+                    'supervisorPosts' => fn ($q) => $q->with(['employees.jobTitle', 'modalityCatalog'])->orderBy('name'),
                 ])
                 ->orderByDesc('is_client_site')
                 ->orderBy('name')

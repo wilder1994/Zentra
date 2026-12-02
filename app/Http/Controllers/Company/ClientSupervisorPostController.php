@@ -29,7 +29,7 @@ final class ClientSupervisorPostController extends Controller
             $this->posts->create($client, [
                 'installation_id' => (int) $request->validated('installation_id'),
                 'name' => $request->validated('name'),
-                'modality' => (int) $request->validated('modality'),
+                ...$this->modalityPayload($request),
                 ...$this->schedule($request),
                 'is_active' => $request->boolean('is_active', true),
                 'employee_ids' => $request->validated('employee_ids') ?? [],
@@ -57,7 +57,7 @@ final class ClientSupervisorPostController extends Controller
             $this->posts->update($post, [
                 'installation_id' => (int) $request->validated('installation_id'),
                 'name' => $request->validated('name'),
-                'modality' => (int) $request->validated('modality'),
+                ...$this->modalityPayload($request),
                 ...$this->schedule($request),
                 'is_active' => $request->boolean('is_active'),
                 'employee_ids' => $request->validated('employee_ids') ?? [],
@@ -110,7 +110,9 @@ final class ClientSupervisorPostController extends Controller
             $this->posts->update($post, [
                 'installation_id' => (int) $post->installation_id,
                 'name' => $post->name,
-                'modality' => (int) $post->modality,
+                ...($post->supervisor_post_modality_id
+                    ? ['modality_id' => (int) $post->supervisor_post_modality_id]
+                    : ['modality' => (int) $post->modality]),
                 'is_active' => (bool) $post->is_active,
                 'employee_ids' => $remaining,
                 'observations' => 'Retiro de vigilante desde la tarjeta de instalación.',
@@ -144,6 +146,16 @@ final class ClientSupervisorPostController extends Controller
         }
 
         return $this->backToClient($client, $request, $message);
+    }
+
+    /** @return array{modality_id?: int, modality?: int} */
+    private function modalityPayload(StoreClientSupervisorPostRequest $request): array
+    {
+        if ($request->filled('modality_id')) {
+            return ['modality_id' => (int) $request->validated('modality_id')];
+        }
+
+        return ['modality' => (int) $request->validated('modality')];
     }
 
     /** @return array{service_days?: int, serves_holidays?: bool, reviews_per_day?: int} */

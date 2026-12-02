@@ -93,7 +93,7 @@ final class CompanyInstallationController extends Controller
             'rector',
             'assignedAdmins',
             'locations' => fn ($q) => $q->orderBy('code'),
-            'supervisorPosts' => fn ($q) => $q->with(['employees.jobTitle'])->orderBy('name'),
+            'supervisorPosts' => fn ($q) => $q->with(['employees.jobTitle', 'modalityCatalog'])->orderBy('name'),
         ]);
 
         $client = $installation->client;

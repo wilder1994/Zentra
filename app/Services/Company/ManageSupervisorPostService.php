@@ -28,18 +28,19 @@ final class ManageSupervisorPostService
         $installation = $this->installationOfClient($client, (int) $data['installation_id']);
         $name = trim($data['name']);
         $this->assertUniqueName($installation, $name);
-        $hours = $this->hoursForCompany((int) $client->security_company_id, (int) ($data['modality'] ?? 12));
+        $modality = $this->resolveModality((int) $client->security_company_id, $data);
         $active = (bool) ($data['is_active'] ?? true);
         if ($active) {
             PostQuota::assertPostRoom($installation, 'No puedes crear este puesto:');
         }
 
-        $post = DB::transaction(function () use ($client, $installation, $name, $hours, $active, $data): SupervisorPost {
+        $post = DB::transaction(function () use ($client, $installation, $name, $modality, $active, $data): SupervisorPost {
             $post = SupervisorPost::query()->create([
                 'client_id' => $client->id,
                 'installation_id' => $installation->id,
                 'name' => $name,
-                'modality' => $hours,
+                'modality' => $modality->hours,
+                'supervisor_post_modality_id' => $modality->id,
                 'service_days' => $this->validDays((int) ($data['service_days'] ?? SupervisorPost::ALL_DAYS)),
                 'serves_holidays' => (bool) ($data['serves_holidays'] ?? true),
                 'reviews_per_day' => $this->validReviewsPerDay((int) ($data['reviews_per_day'] ?? 1)),
@@ -83,7 +84,7 @@ final class ManageSupervisorPostService
         return DB::transaction(function () use ($post, $data, $client) {
             $post->load(['employees', 'installation', 'client']);
             $oldName = $post->name;
-            $oldHours = (int) $post->modality;
+            $oldLabel = $post->modalityLabel();
             $oldActive = (bool) $post->is_active;
             $oldSchedule = $post->serviceDaysLabel();
             $oldReviewsPerDay = $post->reviewsPerDay();
@@ -105,12 +106,11 @@ final class ManageSupervisorPostService
                 $post->name = $name;
             }
 
-            if (isset($data['modality'])) {
-                $post->modality = $this->hoursForCompany(
-                    (int) $client->security_company_id,
-                    (int) $data['modality'],
-                    (int) $post->modality,
-                );
+            if (isset($data['modality_id']) || isset($data['modality'])) {
+                $modality = $this->resolveModality((int) $client->security_company_id, $data, $post);
+                $post->modality = $modality->hours;
+                $post->supervisor_post_modality_id = $modality->id;
+                $post->setRelation('modalityCatalog', $modality);
             }
 
             if (array_key_exists('is_active', $data) && (bool) $data['is_active'] !== $oldActive) {
@@ -157,8 +157,9 @@ final class ManageSupervisorPostService
             if (isset($data['name']) && trim((string) $data['name']) !== $oldName) {
                 $parts[] = 'Nombre «'.$oldName.'» → «'.$post->name.'»';
             }
-            if (isset($data['modality']) && (int) $post->modality !== $oldHours) {
-                $parts[] = 'Modalidad '.$oldHours.' h → '.$post->modality.' h';
+            $newLabel = $post->modalityLabel();
+            if ($newLabel !== $oldLabel) {
+                $parts[] = 'Modalidad '.$oldLabel.' → '.$newLabel;
             }
             if (isset($data['installation_id']) && (int) $post->installation_id !== $oldInstallationId) {
                 $parts[] = 'Instalación '.$oldInstallationName.' → '.($post->installation?->name ?? '—');
@@ -296,22 +297,65 @@ final class ManageSupervisorPostService
         }
     }
 
-    private function hoursForCompany(int $companyId, int $hours, ?int $currentHours = null): int
+    /** @param array{modality_id?: int|null, modality?: int|null} $data */
+    private function resolveModality(int $companyId, array $data, ?SupervisorPost $current = null): SupervisorPostModality
     {
         app(SeedSupervisorIntakeDefaultsService::class)->execute($companyId);
 
-        $row = SupervisorPostModality::query()
+        $modalityId = (int) ($data['modality_id'] ?? 0);
+        if ($modalityId > 0) {
+            $row = SupervisorPostModality::query()
+                ->where('security_company_id', $companyId)
+                ->find($modalityId);
+            if (! $row instanceof SupervisorPostModality) {
+                throw ValidationException::withMessages([
+                    'modality_id' => 'Elige una modalidad activa del catálogo (Ajustes → Modalidades).',
+                ]);
+            }
+            $this->assertModalityUsable($row, $current);
+
+            return $row;
+        }
+
+        $hours = (int) ($data['modality'] ?? 12);
+        $matches = SupervisorPostModality::query()
             ->where('security_company_id', $companyId)
             ->where('hours', $hours)
-            ->first();
+            ->orderBy('id')
+            ->get();
 
-        if ($row === null || (! $row->is_active && $currentHours !== $hours)) {
+        if ($matches->count() > 1) {
+            throw ValidationException::withMessages([
+                'modality_id' => 'Hay varias modalidades de '.$hours.' h. Elige la descripción.',
+            ]);
+        }
+
+        $row = $matches->first();
+        if (! $row instanceof SupervisorPostModality) {
             throw ValidationException::withMessages([
                 'modality' => 'Elige una modalidad activa del catálogo (Ajustes → Modalidades).',
             ]);
         }
+        $this->assertModalityUsable($row, $current);
 
-        return $hours;
+        return $row;
+    }
+
+    private function assertModalityUsable(SupervisorPostModality $row, ?SupervisorPost $current): void
+    {
+        if ($row->is_active) {
+            return;
+        }
+
+        $keepsCurrent = $current instanceof SupervisorPost
+            && ((int) $current->supervisor_post_modality_id === (int) $row->id
+                || ((int) $current->supervisor_post_modality_id === 0 && (int) $current->modality === (int) $row->hours));
+
+        if (! $keepsCurrent) {
+            throw ValidationException::withMessages([
+                'modality_id' => 'Elige una modalidad activa del catálogo (Ajustes → Modalidades).',
+            ]);
+        }
     }
 
     /** @param list<int|string> $employeeIds */

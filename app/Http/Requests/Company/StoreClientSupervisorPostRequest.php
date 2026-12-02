@@ -6,10 +6,7 @@ namespace App\Http\Requests\Company;
 
 use App\Models\Client;
 use App\Models\SupervisorPost;
-use App\Models\SupervisorPostModality;
-use App\Services\Company\SeedSupervisorIntakeDefaultsService;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class StoreClientSupervisorPostRequest extends FormRequest
 {
@@ -25,31 +22,11 @@ final class StoreClientSupervisorPostRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $client = $this->route('client');
-        $companyId = $client instanceof Client ? (int) $client->security_company_id : 0;
-        if ($companyId > 0) {
-            app(SeedSupervisorIntakeDefaultsService::class)->execute($companyId);
-        }
-
-        $post = $this->route('post');
-        $currentHours = $post?->modality !== null ? (int) $post->modality : null;
-
-        $allowedHours = SupervisorPostModality::query()
-            ->where('security_company_id', $companyId)
-            ->where(function ($q) use ($currentHours) {
-                $q->where('is_active', true);
-                if ($currentHours !== null) {
-                    $q->orWhere('hours', $currentHours);
-                }
-            })
-            ->pluck('hours')
-            ->map(fn ($h) => (int) $h)
-            ->all();
-
         return [
             'installation_id' => ['required', 'integer', 'exists:installations,id'],
             'name' => ['required', 'string', 'max:120'],
-            'modality' => ['required', 'integer', Rule::in($allowedHours !== [] ? $allowedHours : [12])],
+            'modality_id' => ['required_without:modality', 'nullable', 'integer'],
+            'modality' => ['required_without:modality_id', 'nullable', 'integer'],
             'service_days' => ['sometimes', 'array', 'min:1'],
             'service_days.*' => ['integer', 'between:1,7'],
             'serves_holidays' => ['sometimes', 'boolean'],

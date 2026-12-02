@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Company;
 
-use App\Models\SupervisorPostModality;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class StoreSupervisorPostModalityRequest extends FormRequest
 {
@@ -21,20 +19,8 @@ final class StoreSupervisorPostModalityRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $companyId = (int) ($this->user()?->security_company_id ?? 0);
-        $current = $this->route('postModality');
-        $ignoreId = $current instanceof SupervisorPostModality ? $current->id : null;
-
         return [
-            'hours' => [
-                'required',
-                'integer',
-                'min:1',
-                'max:24',
-                Rule::unique('supervisor_post_modalities', 'hours')
-                    ->where(fn ($q) => $q->where('security_company_id', $companyId))
-                    ->ignore($ignoreId),
-            ],
+            'hours' => ['required', 'integer', 'min:1', 'max:24'],
             'name' => ['nullable', 'string', 'max:80'],
             'is_active' => ['sometimes', 'boolean'],
         ];
