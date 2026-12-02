@@ -43,6 +43,7 @@ export function deviceChangeAlerts() {
             return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
         },
         async resolve(row, approve) {
+            if (row.busy) return;
             row.busy = true;
             row.error = '';
             const body = new FormData();

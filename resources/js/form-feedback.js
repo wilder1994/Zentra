@@ -94,19 +94,89 @@ export function showFeedback(text, kind = 'error', field = null) {
     if (field) focusField(field);
 }
 
+function writes(form) {
+    const method = (form.getAttribute('method') || 'get').toLowerCase();
+
+    return method === 'post' || method === 'put' || method === 'patch' || method === 'delete';
+}
+
+function submitButtons(form, submitter) {
+    const buttons = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')];
+    if (submitter instanceof HTMLElement && submitter.type === 'submit' && !buttons.includes(submitter)) {
+        buttons.push(submitter);
+    }
+    if (form.id) {
+        const id = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(form.id) : form.id;
+        document.querySelectorAll(`[form="${id}"]`).forEach((node) => {
+            if (node instanceof HTMLElement && node.type === 'submit' && !buttons.includes(node)) {
+                buttons.push(node);
+            }
+        });
+    }
+
+    return buttons;
+}
+
+function prepare(form) {
+    if (!(form instanceof HTMLFormElement) || form.dataset.zentraForm === '1') {
+        return;
+    }
+    form.dataset.zentraForm = '1';
+    if (form.dataset.skipFeedback === '1' || form.getAttribute('method') === 'dialog') {
+        return;
+    }
+    form.setAttribute('novalidate', 'novalidate');
+}
+
+function onSubmit(event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented || form.getAttribute('method') === 'dialog') {
+        return;
+    }
+    if (form.dataset.skipFeedback !== '1' && !form.checkValidity()) {
+        event.preventDefault();
+        const first = form.querySelector(':invalid');
+        showFeedback(spanishValidity(first || form), 'error', first);
+
+        return;
+    }
+    if (!writes(form)) {
+        return;
+    }
+    if (form.dataset.zentraSending === '1') {
+        event.preventDefault();
+
+        return;
+    }
+    form.dataset.zentraSending = '1';
+    const buttons = submitButtons(form, event.submitter);
+    window.setTimeout(() => {
+        buttons.forEach((button) => {
+            button.disabled = true;
+        });
+    }, 0);
+}
+
 function bindForms() {
-    document.querySelectorAll('form').forEach((form) => {
-        if (form.dataset.skipFeedback === '1' || form.getAttribute('method') === 'dialog') {
-            return;
-        }
-        form.setAttribute('novalidate', 'novalidate');
-        form.addEventListener('submit', (event) => {
-            if (form.checkValidity()) return;
-            event.preventDefault();
-            const first = form.querySelector(':invalid');
-            showFeedback(spanishValidity(first || form), 'error', first);
+    document.querySelectorAll('form').forEach(prepare);
+    document.addEventListener('submit', onSubmit);
+    if (!document.body) {
+        return;
+    }
+    const observer = new MutationObserver((records) => {
+        records.forEach((record) => {
+            record.addedNodes.forEach((node) => {
+                if (!(node instanceof Element)) {
+                    return;
+                }
+                if (node.matches('form')) {
+                    prepare(node);
+                }
+                node.querySelectorAll('form').forEach(prepare);
+            });
         });
     });
+    observer.observe(document.body, { childList: true, subtree: true });
 }
 
 export function initFormFeedback() {

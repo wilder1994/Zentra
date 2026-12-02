@@ -58,6 +58,7 @@ export function shiftZones() {
         },
 
         async save() {
+            if (this.saving) return;
             this.saving = true;
             this.error = '';
             try {

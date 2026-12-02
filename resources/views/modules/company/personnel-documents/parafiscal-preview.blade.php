@@ -157,10 +157,14 @@
 
             form.addEventListener('submit', async function (event) {
                 event.preventDefault();
+                if (form.dataset.zentraSending === '1') {
+                    return;
+                }
                 if (form.dataset.conflict === '1' && mode && mode.value === '') {
                     if (choice) choice.hidden = false;
                     return;
                 }
+                form.dataset.zentraSending = '1';
                 if (btn) btn.disabled = true;
                 if (cancelBtn) cancelBtn.disabled = true;
                 show(0, 'Preparando la plantilla original…');
@@ -201,6 +205,7 @@
                     window.location.href = indexUrl;
                 } catch (error) {
                     overlay.hidden = true;
+                    form.dataset.zentraSending = '';
                     if (btn) btn.disabled = false;
                     if (cancelBtn) cancelBtn.disabled = false;
                     alert(error.message || 'No se pudo cargar la planilla.');

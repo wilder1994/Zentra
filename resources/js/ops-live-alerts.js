@@ -3,6 +3,7 @@ export function opsLiveAlerts() {
         pollUrl: '',
         panicUrl: '',
         claimUrl: '',
+        attending: false,
         csrf: '',
         after: 0,
         open: false,
@@ -217,7 +218,8 @@ export function opsLiveAlerts() {
             this.type = '';
         },
         async attend() {
-            if (!this.claimUrl || !this.alertId) return;
+            if (this.attending || !this.claimUrl || !this.alertId) return;
+            this.attending = true;
             const body = new FormData();
             body.append('_token', this.csrf);
             body.append('alert_id', String(this.alertId));
@@ -234,8 +236,10 @@ export function opsLiveAlerts() {
                     window.location.href = data.url;
                     return;
                 }
+                this.attending = false;
             } catch (_) {
                 this.ack();
+                this.attending = false;
             }
         },
         async sendPanic() {

@@ -20,7 +20,7 @@
                     <button type="button" class="inline-flex h-10 items-center rounded-lg bg-red-600 px-5 text-sm font-medium text-white" @click="ack()">Enterado</button>
                     <button type="button" x-show="canAttend && type === 'panic'"
                             class="inline-flex h-10 items-center rounded-lg bg-white px-5 text-sm font-medium text-slate-900"
-                            @click="attend()">Atender</button>
+                            :disabled="attending" @click="attend()">Atender</button>
                 </div>
             </div>
         </div>

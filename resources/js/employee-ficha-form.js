@@ -80,7 +80,7 @@ export function employeeFichaForm(config) {
             this.catalogOpen = false;
         },
         async saveCatalog() {
-            if (!this.catalogUrl) {
+            if (this.catalogLoading || !this.catalogUrl) {
                 return;
             }
             this.catalogLoading = true;
