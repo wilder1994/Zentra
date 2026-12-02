@@ -62,6 +62,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · Historial del motor en un modal
+Volver y Ayuda quedan en texto. Historial abre todos los cambios del motor, los catálogos y las cifras, en frases. Commit `2cda0fc`.
+
 ### 2 dic 2026 · Volver y ayuda por sección en Riesgos
 Volver y Ayuda quedan a la derecha de las pestañas. Cada manual explica su pantalla. Commit `d9574fc`.
 
