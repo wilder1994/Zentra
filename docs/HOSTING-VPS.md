@@ -1,6 +1,8 @@
 # Hosting VPS (Zentra)
 
-**Última actualización:** 2 diciembre 2026
+**Última actualización:** 3 diciembre 2026
+
+Corte 3 dic 2026 (API keys y motor en página completa): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. `/company/ajustes/integraciones` y `/company/ajustes/riesgos` sustituyen el modal. El buscador de cifras oculta la columna y Enter no guarda. La matriz 5×5 usa los colores del semáforo y explica que el salto (16 a 20) es el producto 1–5 × 1–5, distinto de la escala 0–100. Ayuda son pasos cortos y pastillas de color.
 
 Corte 2 dic 2026 (motor de riesgos dentro de Ajustes): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. La pestaña Riesgos sale del Observatorio de empresa. Umbrales, delitos y reportes, log y cifras se abren en `/company/ajustes`. `/company/observatory/types` redirige ahí.
 

@@ -251,6 +251,8 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
         Route::middleware('permission:company.settings.view|company.settings.manage')->group(function () {
             Route::get('/ajustes', [SettingsHubController::class, 'index'])->name('settings.hub');
             Route::get('/ajustes/panel/{catalog}', [SettingsHubController::class, 'panel'])->name('settings.hub.panel');
+            Route::get('/ajustes/integraciones', [CompanyApiIntegrationController::class, 'index'])->name('settings.integrations.index');
+            Route::get('/ajustes/riesgos', [SettingsHubController::class, 'risk'])->name('settings.risk.index');
             Route::get('/ajustes/integraciones/manual/{type}.pdf', [CompanyApiIntegrationController::class, 'manual'])
                 ->whereIn('type', array_keys(\App\Http\Controllers\Platform\ApiIntegrationController::MANUALS))
                 ->name('settings.integrations.manual');

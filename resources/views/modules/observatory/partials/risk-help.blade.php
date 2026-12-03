@@ -1,41 +1,64 @@
 @php
     $guide = $guide ?? 'hub';
+    $parameters = $parameters ?? null;
     $manual = match ($guide) {
         'motor' => [
-            'title' => 'Motor de riesgos',
-            'purpose' => 'Define cómo se calculan R comuna, R sede y R final, y cuándo se avisa.',
-            'how' => 'α, β y γ parten 100. La vida media y K arman el decaimiento y la escala. Los umbrales pintan el semáforo de 0 a 100. El factor del folio cerrado nace en 100 %; si lo bajas, el aporte ya decaído se multiplica y el historial no se borra. Las fechas son la última y la próxima revisión. Cada banda tiene su protocolo. Con alertas activas, la sede avisa una vez al llegar a alto o crítico.',
-            'do' => 'Cambia los valores, abre Historial para ver los cambios y pulsa Guardar.',
+            'title' => 'Umbrales y pesos',
+            'purpose' => 'Arma R comuna, R sede y el semáforo 0–100.',
+            'steps' => [
+                ['n' => '1', 'title' => 'Reparte 100', 'text' => 'α es la comuna. β es la sede y se calcula solo: 100 − α.'],
+                ['n' => '2', 'title' => 'Bono γ', 'text' => 'Suma si la comuna y los reportes activos están altos a la vez.'],
+                ['n' => '3', 'title' => 'Vida media', 'text' => 'Días para que un reporte pese la mitad. No borra el historial.'],
+                ['n' => '4', 'title' => 'Semáforo', 'text' => 'Los umbrales pintan R final de 0 a 100. No son la matriz 5×5.'],
+                ['n' => '5', 'title' => 'Guardar', 'text' => 'Historial muestra el antes y el después. Luego pulsa Guardar.'],
+            ],
         ],
         'delitos' => [
-            'title' => 'Catálogo de delitos',
-            'purpose' => 'Califica el delito de la comuna: impacto por probabilidad.',
-            'how' => 'Columnas: Nombre, Impacto 1–5, Probabilidad 1–5, Cruce 1–25, Peso 0–10, Nivel y Acciones. El peso es (cruce / 25) × 10 y entra a R comuna al cargar las cifras. La matriz 5×5 de abajo solo se consulta: crítico desde 20, alto desde 12, medio desde 6.',
-            'do' => 'Edita la fila y pulsa Guardar. Si el delito ya tiene cifras, archívalo en lugar de eliminarlo.',
+            'title' => 'Delitos',
+            'purpose' => 'Impacto × probabilidad. El peso entra a R comuna.',
+            'steps' => [
+                ['n' => '1', 'title' => '1 a 5', 'text' => 'Impacto por probabilidad. El cruce es el producto, de 1 a 25.'],
+                ['n' => '2', 'title' => 'Peso', 'text' => '(cruce / 25) × 10. Ese número usa las cifras por comuna.'],
+                ['n' => '3', 'title' => 'Matriz', 'text' => 'Abajo solo se consulta. Los saltos (16 → 20) son el producto, no el semáforo 0–100.'],
+                ['n' => '4', 'title' => 'Guardar', 'text' => 'Edita la fila y guarda. Si ya tiene cifras, archívalo: no lo borres.'],
+            ],
         ],
         'reportes' => [
-            'title' => 'Catálogo de reportes',
-            'purpose' => 'Califica el riesgo de la sede: impacto por urgencia.',
-            'how' => 'Columnas: Nombre, Impacto 1–5, Urgencia 1–5, Cruce 1–25, Peso 0–10, Nivel y Acciones. El peso entra a R sede. La matriz 5×5 de abajo solo se consulta, con los mismos cortes.',
-            'do' => 'Edita la fila y pulsa Guardar. No borres un tipo que ya tiene reportes.',
+            'title' => 'Reportes',
+            'purpose' => 'Impacto × urgencia. El peso entra a R sede.',
+            'steps' => [
+                ['n' => '1', 'title' => '1 a 5', 'text' => 'Misma matriz que los delitos, con urgencia en vez de probabilidad.'],
+                ['n' => '2', 'title' => 'Matriz', 'text' => 'Los colores son los del semáforo, pero la escala es 1–25, no 0–100.'],
+                ['n' => '3', 'title' => 'Guardar', 'text' => 'No borres un tipo que ya tiene reportes.'],
+            ],
         ],
         'comunas' => [
-            'title' => 'Delitos por comuna y veredas',
-            'purpose' => 'Carga los casos del año que alimentan R comuna. No salen de los reportes de la sede.',
-            'how' => 'Elige el año. Hay una tabla de las 22 comunas y otra de veredas. Cada una tiene buscador de columnas. Ocultar una columna no la borra al guardar.',
-            'do' => 'Escribe los casos y pulsa Guardar. El mapa usa esas cifras.',
+            'title' => 'Cifras por comuna',
+            'purpose' => 'Casos del año. No salen de los reportes de la sede.',
+            'steps' => [
+                ['n' => '1', 'title' => 'Año', 'text' => 'Elige el año. Comunas y veredas van en tablas aparte.'],
+                ['n' => '2', 'title' => 'Buscar', 'text' => 'El buscador oculta columnas. Enter no guarda. Lo oculto se conserva al guardar.'],
+                ['n' => '3', 'title' => 'Guardar', 'text' => 'Escribe los casos y pulsa Guardar. El mapa usa esas cifras.'],
+            ],
         ],
         'log' => [
-            'title' => 'Log de reportes',
-            'purpose' => 'Muestra el cruce, el decaimiento y el aporte que ya entra en R sede.',
-            'how' => '20 reportes por página, del más reciente al más antiguo. El nivel del aporte está en 0–10: crítico desde 8, alto desde 4.8 y medio desde 2.4. No se compara con 30 / 60 / 80. Si el folio está cerrado y el factor es menor que 100 %, la columna dice «Cerrado · factor N%» y el aporte ya viene multiplicado.',
-            'do' => 'Busca por número, instalación, comuna o tipo. Filtros acota instalación, tipo, banda del cruce, folio y fechas. Limpiar deja solo esta sección.',
+            'title' => 'Log',
+            'purpose' => 'Cruce, decaimiento y aporte que ya entra en R sede.',
+            'steps' => [
+                ['n' => '1', 'title' => '20 filas', 'text' => 'Del más reciente al más antiguo.'],
+                ['n' => '2', 'title' => '0–10', 'text' => 'El aporte: crítico desde 8, alto desde 4.8, medio desde 2.4. No uses 30 / 60 / 80.'],
+                ['n' => '3', 'title' => 'Cerrado', 'text' => 'Si el factor es menor que 100 %, la celda dice «Cerrado · factor N%».'],
+                ['n' => '4', 'title' => 'Filtros', 'text' => 'Busca o acota. Limpiar deja solo esta pantalla.'],
+            ],
         ],
         default => [
-            'title' => 'Parametrización de riesgos',
-            'purpose' => 'Reúne las cuatro pantallas con las que se arma el riesgo de la sede.',
-            'how' => 'Motor define la fórmula y el semáforo. Catálogo y matriz califican delitos y reportes. Comunas carga los casos del año. Log muestra el aporte de cada reporte.',
-            'do' => 'Abre la tarjeta que vas a revisar. La ayuda de esa pantalla explica sus campos.',
+            'title' => 'Motor de riesgos',
+            'purpose' => 'Cuatro pantallas. Esta ayuda cambia en cada una.',
+            'steps' => [
+                ['n' => '1', 'title' => 'Umbrales', 'text' => 'Fórmula y semáforo 0–100.'],
+                ['n' => '2', 'title' => 'Delitos y reportes', 'text' => 'Matriz 5×5.'],
+                ['n' => '3', 'title' => 'Log y cifras', 'text' => 'Aporte de cada reporte y casos del año por comuna.'],
+            ],
         ],
     };
 @endphp
@@ -46,15 +69,35 @@
             <div class="absolute inset-0 bg-slate-950/80" @click="help = false"></div>
             <div class="relative w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
                 <div class="mb-3 flex items-center justify-between gap-3">
-                    <h3 class="text-sm font-semibold text-white">{{ $manual['title'] }}</h3>
+                    <div>
+                        <h3 class="text-sm font-semibold text-white">{{ $manual['title'] }}</h3>
+                        <p class="mt-1 text-xs text-slate-400">{{ $manual['purpose'] }}</p>
+                    </div>
                     <button type="button" class="text-xs text-slate-400 hover:text-white" @click="help = false">Cerrar</button>
                 </div>
-                <h4 class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Para qué sirve</h4>
-                <p class="mt-1 text-sm text-slate-300">{{ $manual['purpose'] }}</p>
-                <h4 class="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Cómo funciona</h4>
-                <p class="mt-1 text-sm text-slate-300">{{ $manual['how'] }}</p>
-                <h4 class="mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Qué debe hacer el usuario</h4>
-                <p class="mt-1 text-sm text-slate-300">{{ $manual['do'] }}</p>
+                @if ($parameters)
+                    <div class="mb-3 flex flex-wrap gap-1.5">
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold" style="{{ $parameters->bandStyle('BAJO') }}">Bajo 0–100</span>
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold" style="{{ $parameters->bandStyle('MEDIO') }}">Medio</span>
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold" style="{{ $parameters->bandStyle('ALTO') }}">Alto</span>
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold" style="{{ $parameters->bandStyle('CRITICO') }}">Crítico</span>
+                    </div>
+                @endif
+                <ol class="space-y-2">
+                    @foreach ($manual['steps'] as $step)
+                        <li class="flex items-start gap-2">
+                            <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-semibold text-white">{{ $step['n'] }}</span>
+                            @if (! $loop->last)
+                                <span class="sr-only">sigue</span>
+                            @endif
+                            <span class="min-w-0 text-xs leading-relaxed text-slate-300">
+                                <span class="font-semibold text-white">{{ $step['title'] }}</span>
+                                <span class="text-slate-500"> → </span>
+                                {{ $step['text'] }}
+                            </span>
+                        </li>
+                    @endforeach
+                </ol>
             </div>
         </div>
     </template>

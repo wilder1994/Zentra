@@ -11,7 +11,8 @@
         ['title' => 'Veredas', 'rows' => $crimeVeredas, 'norm' => 'R vereda normalizado', 'split' => ' · '],
     ];
 @endphp
-<form id="crime-figures-form" method="POST" action="{{ route('company.observatory.crimes.figures') }}" class="-mt-2 space-y-6">
+<form id="crime-figures-form" method="POST" action="{{ route('company.observatory.crimes.figures') }}" class="-mt-2 space-y-6"
+      onkeydown="if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault()">
     @csrf
     <input type="hidden" name="year" value="{{ $crimeYear }}">
     @foreach ($crimeSections as $section)
@@ -115,18 +116,17 @@
                 return;
             }
             const words = normalizeCrimeQuery(input.value).split(' ').filter(Boolean);
+            const cols = table.querySelectorAll('colgroup col');
             [...head.cells].forEach((cell, index) => {
                 if (index === 0) {
                     return;
                 }
-                const show = words.every((word) => normalizeCrimeQuery(cell.innerText).includes(word));
-                const display = show ? '' : 'none';
-                cell.style.display = display;
+                const show = words.length === 0 || words.every((word) => normalizeCrimeQuery(cell.innerText).includes(word));
+                cell.classList.toggle('crime-col-off', !show);
+                cols[index]?.classList.toggle('crime-col-off', !show);
                 [...table.tBodies].forEach((body) => {
                     [...body.rows].forEach((row) => {
-                        if (row.cells[index]) {
-                            row.cells[index].style.display = display;
-                        }
+                        row.cells[index]?.classList.toggle('crime-col-off', !show);
                     });
                 });
             });

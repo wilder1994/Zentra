@@ -68,14 +68,14 @@
                 <div class="settings-hub-scroll" x-show="layer === 'group'">
                     <div class="grid gap-3 sm:grid-cols-2">
                         <template x-for="item in items()" :key="item.key">
-                            <button
-                                type="button"
-                                class="settings-hub-mini rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-left transition hover:border-indigo-500/50 hover:bg-slate-950"
-                                @click="openCatalog(item.key, $event)"
+                            <a
+                                class="settings-hub-mini block rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-left transition hover:border-indigo-500/50 hover:bg-slate-950"
+                                :href="item.href || '#'"
+                                @click="if (!item.href) { $event.preventDefault(); openCatalog(item.key, $event) }"
                             >
                                 <p class="text-sm font-semibold text-white" x-text="item.label"></p>
                                 <p class="mt-1 text-xs leading-relaxed text-slate-500" x-text="item.blurb"></p>
-                            </button>
+                            </a>
                         </template>
                     </div>
                 </div>

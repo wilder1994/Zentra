@@ -434,6 +434,13 @@ html[data-theme="light"] .admin-enter-btn:hover {
     min-width: 14rem;
     text-align: left;
 }
+.risk-sheet.risk-comunas col.crime-col-off {
+    visibility: collapse;
+    width: 0;
+}
+.risk-sheet.risk-comunas .crime-col-off {
+    display: none;
+}
 .risk-sheet.risk-comunas thead th.col-comuna {
     width: 4.6rem;
     padding: 0.35rem 0.1rem;

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Company\BuildSettingsPanelService;
 use App\Support\Company\SettingsCatalog;
 use App\Support\Platform\ActingCompanyResolver;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -19,7 +20,7 @@ final class SettingsHubController extends Controller
         private readonly BuildSettingsPanelService $panels,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         abort_unless(
             $request->user()?->can('company.settings.view')
@@ -40,6 +41,16 @@ final class SettingsHubController extends Controller
         }
         if ($openCatalog !== '' && $openGroup === '') {
             $openGroup = (string) SettingsCatalog::groupOf($openCatalog);
+        }
+
+        if ($openCatalog === 'integraciones') {
+            return redirect()->route('company.settings.integrations.index');
+        }
+        if ($openCatalog === 'riesgo-observatorio') {
+            return redirect()->route('company.settings.risk.index', array_filter(
+                $request->only(['seccion', 'eje', 'year', 'q', 'installation_id', 'observatory_report_type_id', 'cell_band', 'folio', 'from', 'to', 'client_id']),
+                fn (mixed $value): bool => $value !== null && $value !== '',
+            ));
         }
 
         return view('modules.company.settings.hub', [
@@ -70,5 +81,22 @@ final class SettingsHubController extends Controller
         return response()
             ->view($panel['view'], $panel['data'])
             ->header('Cache-Control', 'no-store');
+    }
+
+    public function risk(Request $request): View
+    {
+        abort_unless(
+            $request->user()?->can('company.settings.view')
+            || $request->user()?->can('company.settings.manage')
+            || $request->user()?->hasRole('super-admin'),
+            403,
+        );
+
+        $companyId = app(ActingCompanyResolver::class)->requireId($request->user());
+
+        return view('modules.company.settings.risk', array_merge(
+            app(ObservatoryEventController::class)->riskScreen($request, $companyId),
+            ['canManage' => $request->user()?->can('company.settings.manage') || $request->user()?->hasRole('super-admin')],
+        ));
     }
 }

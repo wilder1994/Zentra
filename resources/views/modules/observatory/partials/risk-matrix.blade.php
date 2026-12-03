@@ -15,6 +15,18 @@
         1 => '1 · Rara',
     ];
     $label = fn (string $band): string => $band === 'CRITICO' ? 'CRÍTICO' : $band;
+    $scores = [];
+    foreach ($chances as $row => $chance) {
+        foreach (array_keys($impacts) as $column) {
+            $score = $row * $column;
+            $band = \App\Support\Observatory\RiskMath::cellBand($score);
+            $scores[$band][$score] = $score;
+        }
+    }
+    foreach ($scores as $band => $values) {
+        ksort($values);
+        $scores[$band] = $values;
+    }
 @endphp
 <div class="overflow-x-auto">
     <table class="risk-matrix">
@@ -44,5 +56,16 @@
             @endforeach
         </tbody>
     </table>
-    <p class="mt-2 text-[11px] text-slate-500">Cruce 1–25. BAJO 1–5 · MEDIO 6–10 · ALTO 12–16 · CRÍTICO 20–25. El semáforo de R final sigue en 0–100.</p>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+        @foreach (['BAJO', 'MEDIO', 'ALTO', 'CRITICO'] as $band)
+            <span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold" style="{{ $parameters->bandStyle($band) }}">
+                {{ $label($band) }}
+                <span class="font-normal opacity-90">{{ implode(' · ', $scores[$band] ?? []) }}</span>
+            </span>
+        @endforeach
+    </div>
+    <p class="mt-2 text-[11px] leading-relaxed text-slate-400">
+        Cada celda es <strong class="text-slate-200">1–5 × 1–5</strong>. Por eso el número salta (de 16 a 20 no hay 17, 18 ni 19: 4×4 = 16 y 4×5 = 20).
+        No es el semáforo de R final, que sí es continuo de 0 a 100 con los umbrales de Ajustes.
+    </p>
 </div>

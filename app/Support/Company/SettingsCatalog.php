@@ -66,12 +66,14 @@ final class SettingsCatalog
                     'integraciones' => [
                         'label' => 'API keys',
                         'blurb' => 'Keys, manuales y documentación para conectar otro sistema.',
-                        'route' => 'company.settings.hub',
+                        'route' => 'company.settings.integrations.index',
+                        'href' => route('company.settings.integrations.index'),
                     ],
                     'riesgo-observatorio' => [
                         'label' => 'Motor de riesgos',
                         'blurb' => 'Umbrales, delitos y reportes, cifras por comuna y log.',
-                        'route' => 'company.settings.hub',
+                        'route' => 'company.settings.risk.index',
+                        'href' => route('company.settings.risk.index'),
                     ],
                 ],
             ],
@@ -170,9 +172,6 @@ final class SettingsCatalog
     /** Pantalla del motor dentro de Ajustes, sin salir al Observatorio. */
     public static function observatoryRisk(array $query = []): string
     {
-        return route('company.settings.hub', array_merge([
-            'group' => 'observatorio',
-            'catalog' => 'riesgo-observatorio',
-        ], $query));
+        return route('company.settings.risk.index', $query);
     }
 }

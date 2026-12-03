@@ -22,6 +22,15 @@ final class CompanySettingsObservatoryTest extends TestCase
             ->assertSee('API keys', false)
             ->assertSee('Motor de riesgos', false);
 
+        $this->actingAs($admin)->get(route('company.settings.integrations.index'))
+            ->assertOk()
+            ->assertSee('API keys de la empresa', false);
+
+        $this->actingAs($admin)->get(route('company.settings.risk.index'))
+            ->assertOk()
+            ->assertSee('Umbrales y pesos', false)
+            ->assertDontSee('settings-hub-stage', false);
+
         $this->actingAs($admin)->get(route('company.settings.hub.panel', 'integraciones'))
             ->assertOk()
             ->assertSee('API keys de la empresa', false)

@@ -10,12 +10,12 @@ use App\Models\ApiIntegrationKey;
 use App\Models\SecurityCompany;
 use App\Services\Platform\ManageApiIntegrationKeysService;
 use App\Support\Api\ApiAbilities;
-use App\Support\Company\SettingsCatalog;
 use App\Support\Platform\ActingCompanyResolver;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\View\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +27,19 @@ final class ApiIntegrationController extends Controller
         private readonly ManageApiIntegrationKeysService $keys,
         private readonly ActingCompanyResolver $company,
     ) {}
+
+    public function index(Request $request): View
+    {
+        abort_unless(
+            $request->user()?->can('company.settings.view')
+            || $request->user()?->can('company.settings.manage'),
+            403,
+        );
+        $companyId = $this->company->requireId($request->user());
+        $canManage = $request->user()->can('company.settings.manage');
+
+        return view('modules.company.settings.integrations', $this->panelData($companyId, $canManage));
+    }
 
     /** @return array<string, mixed> */
     public function panelData(int $companyId, bool $canManage): array
@@ -83,13 +96,13 @@ final class ApiIntegrationController extends Controller
                 'expires_at' => isset($validated['expires_at']) ? Carbon::parse($validated['expires_at'])->endOfDay() : null,
             ]);
         } catch (ValidationException $e) {
-            return SettingsCatalog::hubRedirect('integraciones')
+            return redirect()->route('company.settings.integrations.index')
                 ->withInput()
                 ->withErrors($e->errors())
                 ->with('integration_modal', 'create');
         }
 
-        return SettingsCatalog::hubRedirect('integraciones')
+        return redirect()->route('company.settings.integrations.index')
             ->with('success', 'API key creada.')
             ->with('api_key_plain', ['name' => $key->name, 'token' => $plain]);
     }
@@ -100,7 +113,7 @@ final class ApiIntegrationController extends Controller
         $this->owns($request, $key);
         $this->keys->revoke($key, $request->user());
 
-        return SettingsCatalog::hubRedirect('integraciones')
+        return redirect()->route('company.settings.integrations.index')
             ->with('success', 'API key revocada. Deja de funcionar de inmediato.');
     }
 
@@ -112,10 +125,10 @@ final class ApiIntegrationController extends Controller
         try {
             $plain = $this->keys->regenerate($key);
         } catch (ValidationException $e) {
-            return SettingsCatalog::hubRedirect('integraciones')->withErrors($e->errors());
+            return redirect()->route('company.settings.integrations.index')->withErrors($e->errors());
         }
 
-        return SettingsCatalog::hubRedirect('integraciones')
+        return redirect()->route('company.settings.integrations.index')
             ->with('success', 'API key regenerada. La anterior dejó de funcionar.')
             ->with('api_key_plain', ['name' => $key->name, 'token' => $plain]);
     }
