@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Company\ApiIntegrationController as CompanyApiIntegrationController;
 use App\Http\Controllers\Company\BillingCheckoutController;
 use App\Http\Controllers\Company\BillingController;
 use App\Http\Controllers\Company\ClientAccessPointController;
@@ -78,7 +79,7 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
             ->middleware('permission:observatory.view')
             ->name('observatory.board.export.file');
         Route::get('/observatory/types', [ObservatoryEventController::class, 'types'])
-            ->middleware('permission:observatory.view')
+            ->middleware('permission:observatory.view|company.settings.view|company.settings.manage')
             ->name('observatory.types.index');
         Route::get('/observatory/events/{event}', [ObservatoryEventController::class, 'show'])
             ->middleware('permission:observatory.view')
@@ -88,6 +89,12 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
                 ->name('observatory.events.status');
             Route::post('/observatory/events/{event}/reports/{report}/move', [ObservatoryEventController::class, 'move'])
                 ->name('observatory.events.reports.move');
+            Route::post('/observatory/risk-alerts/{alert}/acknowledge', [ObservatoryRiskController::class, 'acknowledge'])
+                ->name('observatory.risk-alerts.acknowledge');
+            Route::put('/observatory/charts/colors', [ObservatoryEventController::class, 'paint'])
+                ->name('observatory.charts.paint');
+        });
+        Route::middleware('permission:company.settings.manage')->group(function () {
             Route::post('/observatory/crimes', [ObservatoryCrimeController::class, 'storeType'])
                 ->name('observatory.crimes.store');
             Route::put('/observatory/crimes/{crimeType}', [ObservatoryCrimeController::class, 'updateType'])
@@ -102,10 +109,6 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
                 ->name('observatory.types.store');
             Route::put('/observatory/risk', [ObservatoryRiskController::class, 'update'])
                 ->name('observatory.risk.update');
-            Route::post('/observatory/risk-alerts/{alert}/acknowledge', [ObservatoryRiskController::class, 'acknowledge'])
-                ->name('observatory.risk-alerts.acknowledge');
-            Route::put('/observatory/charts/colors', [ObservatoryEventController::class, 'paint'])
-                ->name('observatory.charts.paint');
             Route::put('/observatory/types/{type}', [ObservatoryReportTypeController::class, 'update'])
                 ->name('observatory.types.update');
             Route::delete('/observatory/types/{type}', [ObservatoryReportTypeController::class, 'destroy'])
@@ -248,12 +251,25 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
         Route::middleware('permission:company.settings.view|company.settings.manage')->group(function () {
             Route::get('/ajustes', [SettingsHubController::class, 'index'])->name('settings.hub');
             Route::get('/ajustes/panel/{catalog}', [SettingsHubController::class, 'panel'])->name('settings.hub.panel');
+            Route::get('/ajustes/integraciones/manual/{type}.pdf', [CompanyApiIntegrationController::class, 'manual'])
+                ->whereIn('type', array_keys(\App\Http\Controllers\Platform\ApiIntegrationController::MANUALS))
+                ->name('settings.integrations.manual');
 
             Route::get('/personnel-folders', [PersonnelFolderController::class, 'index'])->name('personnel-folders.index');
             Route::post('/personnel-folders', [PersonnelFolderController::class, 'store'])->name('personnel-folders.store');
             Route::put('/personnel-folders/{personnelFolder}', [PersonnelFolderController::class, 'update'])->name('personnel-folders.update');
             Route::post('/personnel-folders/{personnelFolder}/deactivate', [PersonnelFolderController::class, 'deactivate'])->name('personnel-folders.deactivate');
             Route::post('/personnel-folders/{personnelFolder}/activate', [PersonnelFolderController::class, 'activate'])->name('personnel-folders.activate');
+            Route::post('/ajustes/integraciones', [CompanyApiIntegrationController::class, 'store'])
+                ->middleware('permission:company.settings.manage')
+                ->name('settings.integrations.store');
+            Route::post('/ajustes/integraciones/{key}/revoke', [CompanyApiIntegrationController::class, 'revoke'])
+                ->middleware('permission:company.settings.manage')
+                ->name('settings.integrations.revoke');
+            Route::post('/ajustes/integraciones/{key}/regenerate', [CompanyApiIntegrationController::class, 'regenerate'])
+                ->middleware('permission:company.settings.manage')
+                ->name('settings.integrations.regenerate');
+
             Route::delete('/personnel-folders/{personnelFolder}', [PersonnelFolderController::class, 'destroy'])->name('personnel-folders.destroy');
             Route::post('/personnel-folders/{personnelFolder}/types', [PersonnelFolderController::class, 'storeType'])->name('personnel-folders.types.store');
             Route::put('/personnel-folder-types/{personnelFolderType}', [PersonnelFolderController::class, 'updateType'])->name('personnel-folder-types.update');

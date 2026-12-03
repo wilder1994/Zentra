@@ -27,6 +27,10 @@ final class PresentObservatoryApiService
             'reports_count' => $event->relationLoaded('reports')
                 ? $event->reports->count()
                 : (int) ($event->reports_count ?? $event->reports()->count()),
+            'assigned_to' => $event->assignedTo ? [
+                'id' => (int) $event->assignedTo->id,
+                'name' => $event->assignedTo->name,
+            ] : null,
             'installation' => $event->installation ? $this->site($event->installation) : null,
             'client' => $event->client ? [
                 'id' => (int) $event->client->id,
@@ -54,6 +58,10 @@ final class PresentObservatoryApiService
 
     public function report(ObservatoryReport $report): array
     {
+        $minor = $report->is_adult === false;
+        $photos = $report->photoUrls();
+        $video = $report->videoUrl();
+
         return [
             'id' => (int) $report->id,
             'kind' => $report->typeSlug(),
@@ -67,12 +75,15 @@ final class PresentObservatoryApiService
             'reporter_role_label' => $report->roleLabel(),
             'body' => $report->body,
             'is_anonymous' => $report->is_anonymous,
-            'reporter_name' => $report->is_anonymous ? null : $report->reporter_name,
-            'reporter_phone' => $report->is_anonymous ? null : $report->reporter_phone,
-            'photo_url' => $report->photoUrl(),
-            'photo_urls' => $report->photoUrls(),
-            'latitude' => $report->latitude !== null ? (float) $report->latitude : null,
-            'longitude' => $report->longitude !== null ? (float) $report->longitude : null,
+            'is_adult' => $report->is_adult,
+            'contains_minor_media' => $minor && ($photos !== [] || $video !== null),
+            'reporter_name' => ($report->is_anonymous || $minor) ? null : $report->reporter_name,
+            'reporter_phone' => ($report->is_anonymous || $minor) ? null : $report->reporter_phone,
+            'photo_url' => $minor ? null : $report->photoUrl(),
+            'photo_urls' => $minor ? [] : $photos,
+            'video_url' => $minor ? null : $video,
+            'latitude' => (! $minor && $report->latitude !== null) ? (float) $report->latitude : null,
+            'longitude' => (! $minor && $report->longitude !== null) ? (float) $report->longitude : null,
             'created_at' => $report->created_at?->toIso8601String(),
         ];
     }

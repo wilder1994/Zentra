@@ -7,9 +7,11 @@ namespace Tests\Feature\Observatory;
 use App\Models\Client;
 use App\Models\Installation;
 use App\Models\ObservatoryEvent;
+use App\Models\ObservatoryEventStatusLog;
 use App\Models\ObservatoryReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 final class ObservatoryApiTest extends TestCase
@@ -23,18 +25,35 @@ final class ObservatoryApiTest extends TestCase
         $this->get('/docs/observatory')->assertRedirect(route('login'));
 
         $company = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
-        $this->actingAs($company)->get('/docs/observatory')->assertForbidden();
+        $this->actingAs($company)->get('/docs/observatory')
+            ->assertOk()
+            ->assertSee('API del Observatorio', false)
+            ->assertSee('menor', false);
+
+        $client = User::query()->where('email', 'admin@palmasdelingenio.test')->firstOrFail();
+        $this->actingAs($client)->get('/docs/observatory')->assertForbidden();
 
         $super = User::query()->role('super-admin')->firstOrFail();
         $this->actingAs($super)->get('/docs/observatory')
             ->assertOk()
             ->assertSee('API del Observatorio', false);
 
-        $this->getJson('/api/observatory/openapi.json')
+        auth()->logout();
+        $this->flushSession();
+        $this->getJson('/api/observatory/openapi.json')->assertUnauthorized();
+
+        $this->actingAs($company)->getJson('/api/observatory/openapi.json')->assertOk();
+
+        $this->actingAs($super)->getJson('/api/observatory/openapi.json')
             ->assertOk()
             ->assertJsonPath('openapi', '3.0.3')
             ->assertJsonPath('info.title', 'Zentra Observatorio API')
-            ->assertJsonStructure(['paths' => ['/api/observatory/events', '/api/observatory/reports']]);
+            ->assertJsonStructure(['paths' => [
+                '/api/observatory/events',
+                '/api/observatory/events/export',
+                '/api/observatory/risks',
+                '/api/observatory/reports',
+            ]]);
     }
 
     public function test_client_admin_reads_and_writes_only_own_observatory(): void
@@ -115,6 +134,12 @@ final class ObservatoryApiTest extends TestCase
             'kind' => 'otro',
             'body' => 'La empresa no debe crear reportes por esta API.',
         ])->assertForbidden();
+
+        $this->withToken($token)->postJson('/api/observatory/events', [
+            'installation_id' => $colegio->id,
+            'kind' => 'otro',
+            'body' => 'La empresa tampoco abre folios por esta API.',
+        ])->assertForbidden();
     }
 
     public function test_site_admin_is_scoped_and_guard_is_denied(): void
@@ -167,6 +192,92 @@ final class ObservatoryApiTest extends TestCase
         $this->assertNull($report->reporter_name);
         $this->assertNull($report->reporter_phone);
         $this->assertNull($report->reported_by_user_id);
+    }
+
+    public function test_events_api_assigns_exports_risks_and_hides_minors(): void
+    {
+        [$client, $colegio] = $this->sites();
+        $token = $this->token('admin@palmasdelingenio.test', 'Cliente123!');
+        $company = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+
+        $created = $this->withToken($token)->postJson('/api/observatory/events', [
+            'installation_id' => $colegio->id,
+            'kind' => 'hurto',
+            'body' => 'Apertura de folio desde el sistema de la Secretaría.',
+        ]);
+        $created->assertCreated()
+            ->assertJsonPath('merged', false)
+            ->assertJsonPath('report.merged', false);
+        $eventId = (int) $created->json('report.event_id');
+
+        $this->withToken($token)->postJson('/api/observatory/events', [
+            'installation_id' => $colegio->id,
+            'kind' => 'hurto',
+            'body' => 'Segundo aviso del mismo hurto dentro de la hora.',
+        ])->assertCreated()->assertJsonPath('merged', true);
+        $this->assertSame(1, ObservatoryEvent::query()->count());
+
+        $this->withToken($token)->patchJson('/api/observatory/events/'.$eventId, [
+            'status' => 'en_atencion',
+            'assigned_to_user_id' => $company->id,
+            'nota' => 'La empresa toma el folio y deja responsable.',
+        ])->assertOk()
+            ->assertJsonPath('event.status', 'en_atencion')
+            ->assertJsonPath('event.assigned_to.id', $company->id);
+
+        $this->assertSame(1, ObservatoryEventStatusLog::query()->count());
+        $this->assertSame($company->id, (int) ObservatoryEvent::query()->findOrFail($eventId)->assigned_to_user_id);
+
+        $this->withToken($token)->postJson('/api/observatory/reports', [
+            'installation_id' => $colegio->id,
+            'kind' => 'hurto',
+            'body' => 'Un alumno menor reporta el mismo hecho con foto.',
+            'reporter_role' => 'alumno',
+            'is_adult' => false,
+            'is_anonymous' => true,
+            'minor_treatment_accepted' => true,
+        ])->assertJsonValidationErrors('is_anonymous');
+
+        $this->withToken($token)->post('/api/observatory/reports', [
+            'installation_id' => $colegio->id,
+            'kind' => 'hurto',
+            'body' => 'Un alumno menor reporta el mismo hurto con foto.',
+            'reporter_role' => 'alumno',
+            'is_adult' => false,
+            'reporter_name' => 'No sale',
+            'reporter_phone' => '3001112233',
+            'latitude' => 3.45,
+            'longitude' => -76.53,
+            'photos' => [UploadedFile::fake()->image('menor.jpg')],
+            'minor_treatment_accepted' => true,
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        $shown = $this->withToken($token)->getJson('/api/observatory/events/'.$eventId)->assertOk();
+        $minor = collect($shown->json('event.reports'))->firstWhere('reporter_role', 'alumno');
+        $this->assertNotNull($minor);
+        $this->assertFalse($minor['is_adult']);
+        $this->assertTrue($minor['contains_minor_media']);
+        $this->assertNull($minor['reporter_name']);
+        $this->assertNull($minor['reporter_phone']);
+        $this->assertNull($minor['photo_url']);
+        $this->assertSame([], $minor['photo_urls']);
+        $this->assertNull($minor['latitude']);
+        $this->assertNull($minor['longitude']);
+
+        $export = $this->withToken($token)->get('/api/observatory/events/export?format=csv&status=en_atencion');
+        $export->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $export->headers->get('content-type'));
+        $this->assertStringContainsString('EV-', $export->streamedContent());
+
+        $json = $this->withToken($token)->get('/api/observatory/events/export?format=json');
+        $json->assertOk();
+        $payload = json_decode($json->streamedContent(), true);
+        $this->assertFalse($payload['meta']['truncated']);
+        $this->assertGreaterThanOrEqual(1, $payload['meta']['total']);
+
+        $this->withToken($token)->getJson('/api/observatory/risks')
+            ->assertOk()
+            ->assertJsonFragment(['installation_id' => $colegio->id]);
     }
 
     private function token(string $email, string $password): string

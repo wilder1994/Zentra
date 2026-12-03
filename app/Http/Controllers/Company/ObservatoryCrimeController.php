@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Company;
 
 use App\Http\Controllers\Controller;
 use App\Models\ObservatoryCrimeType;
-use App\Models\ObservatoryEvent;
 use App\Services\Observatory\ManageObservatoryCrimeFiguresService;
 use App\Support\Platform\ActingCompanyResolver;
 use Illuminate\Http\RedirectResponse;
@@ -124,8 +123,7 @@ final class ObservatoryCrimeController extends Controller
 
     private function authorizeEdit(Request $request): void
     {
-        $this->authorize('viewAny', ObservatoryEvent::class);
-        abort_unless($request->user()?->can('observatory.events.update'), 403);
+        abort_unless($request->user()?->can('company.settings.manage'), 403);
     }
 
     private function companyId(Request $request): int

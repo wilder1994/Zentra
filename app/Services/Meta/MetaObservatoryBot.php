@@ -118,6 +118,7 @@ final class MetaObservatoryBot
                 MetaConversationState::Role => $this->role($conversation, $in),
                 MetaConversationState::Remember => $this->remember($conversation, $in),
                 MetaConversationState::Age => $this->age($conversation, $in),
+                MetaConversationState::MinorTreatment => $this->minorTreatment($conversation, $in),
                 MetaConversationState::Consent => $this->consent($conversation, $in),
                 MetaConversationState::School => $this->school($conversation, $in, $client),
                 MetaConversationState::Type => $this->type($conversation, $in, $client),
@@ -205,6 +206,7 @@ final class MetaObservatoryBot
             $conversation->is_adult = $saved->is_adult;
             if ($saved->is_adult === false) {
                 $conversation->is_anonymous = false;
+                $conversation->minor_treatment_accepted = true;
             }
             if ($conversation->profile_name === null && filled($saved->contact_name)) {
                 $conversation->profile_name = $saved->contact_name;
@@ -629,11 +631,43 @@ final class MetaObservatoryBot
         if ($in->replyId === 'age:no') {
             $conversation->is_adult = false;
             $conversation->is_anonymous = false;
+            $role = ObservatoryReporterRole::tryFrom((string) $conversation->reporter_role);
+            if ($role === ObservatoryReporterRole::Alumno || $role === ObservatoryReporterRole::Vecino) {
+                return $this->askMinorTreatment($conversation, $in->from);
+            }
 
             return $this->askRemember($conversation, $in->from);
         }
 
         return $this->askAge($conversation, $in->from);
+    }
+
+    /** @return list<OutboundMessage> */
+    private function askMinorTreatment(MetaConversation $conversation, string $to): array
+    {
+        $conversation->state = MetaConversationState::MinorTreatment;
+
+        return [OutboundMessage::buttons($to, 'Para enviar el reporte de un menor hay que autorizar el tratamiento de los datos. ¿Autorizas?', [
+            ['id' => 'treat:yes', 'title' => 'Sí autorizo'],
+            ['id' => 'treat:no', 'title' => 'No autorizo'],
+        ])];
+    }
+
+    /** @return list<OutboundMessage> */
+    private function minorTreatment(MetaConversation $conversation, MetaInboundMessage $in): array
+    {
+        if ($in->replyId === 'treat:yes') {
+            $conversation->minor_treatment_accepted = true;
+
+            return $this->askRemember($conversation, $in->from);
+        }
+        if ($in->replyId === 'treat:no') {
+            $conversation->close(MetaConversationState::Cancelled);
+
+            return [OutboundMessage::text($in->from, 'Sin esa autorización no puedo registrar el reporte de un menor. Escríbeme cuando quieras empezar de nuevo.')];
+        }
+
+        return $this->askMinorTreatment($conversation, $in->from);
     }
 
     /** @return list<OutboundMessage> */

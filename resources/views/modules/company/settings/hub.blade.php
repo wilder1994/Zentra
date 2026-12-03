@@ -15,7 +15,7 @@
     >
         <div class="mb-6 max-w-2xl">
             <p class="text-sm text-slate-400">
-                Configura catálogos de la empresa, del sitio y de la app de campo. Elige un bloque y abre el ajuste que necesites.
+                Configura catálogos de la empresa, del sitio, del Observatorio y de la app de campo. Elige un bloque y abre el ajuste que necesites.
             </p>
         </div>
 

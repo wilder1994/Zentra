@@ -248,6 +248,7 @@ final class MetaObservatoryBotTest extends TestCase
         $this->reply('privacy:yes');
         $this->reply('who:alumno');
         $this->reply('age:no');
+        $this->reply('treat:yes');
         $this->reply('remember:yes');
         $this->say('santa librada');
         $this->reply('type:'.$this->typeId('hurto'));

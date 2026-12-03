@@ -6,6 +6,7 @@ namespace App\Http\Requests\Observatory;
 
 use App\Enums\ObservatoryReporterRole;
 use App\Support\Observatory\ObservatoryMediaLimits;
+use App\Support\Observatory\ObservatoryMinorRules;
 use App\Support\Observatory\ObservatoryPhotoInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -70,18 +71,17 @@ final class StorePublicObservatoryReportRequest extends FormRequest
 
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator): void {
-            if ($this->asksAge() && ! $this->boolean('is_adult') && $this->boolean('is_anonymous')) {
-                $validator->errors()->add('is_anonymous', 'Un menor no puede reportar en anónimo.');
-            }
-        });
+        ObservatoryMinorRules::after(
+            $validator,
+            fn (): string => (string) $this->input('reporter_role'),
+            fn (): ?bool => $this->exists('is_adult') ? $this->boolean('is_adult') : null,
+            fn (): bool => $this->boolean('is_anonymous'),
+            fn (): bool => $this->boolean('minor_treatment_accepted'),
+        );
     }
 
     private function asksAge(): bool
     {
-        return in_array((string) $this->input('reporter_role'), [
-            ObservatoryReporterRole::Alumno->value,
-            ObservatoryReporterRole::Vecino->value,
-        ], true);
+        return ObservatoryMinorRules::asksAge((string) $this->input('reporter_role'));
     }
 }

@@ -32,9 +32,13 @@ final class ApiAbilities
                 'hint' => 'Eventos, tablero, colegios y nuevos reportes (Secretaría u otro sistema).',
                 'endpoints' => [
                     'observatory.events.read' => [
-                        'label' => 'Eventos: listar y ver',
+                        'label' => 'Eventos: listar, ver y exportar',
                         'write' => false,
-                        'routes' => ['GET /api/observatory/events', 'GET /api/observatory/events/{id}'],
+                        'routes' => [
+                            'GET /api/observatory/events',
+                            'GET /api/observatory/events/{id}',
+                            'GET /api/observatory/events/export',
+                        ],
                     ],
                     'observatory.board.read' => [
                         'label' => 'Tablero (cifras)',
@@ -46,10 +50,20 @@ final class ApiAbilities
                         'write' => false,
                         'routes' => ['GET /api/observatory/sites'],
                     ],
+                    'observatory.risks.read' => [
+                        'label' => 'Riesgos y alertas',
+                        'write' => false,
+                        'routes' => ['GET /api/observatory/risks'],
+                    ],
                     'observatory.reports.write' => [
                         'label' => 'Crear reportes',
                         'write' => true,
                         'routes' => ['POST /api/observatory/reports'],
+                    ],
+                    'observatory.events.write' => [
+                        'label' => 'Eventos: abrir y actualizar',
+                        'write' => true,
+                        'routes' => ['POST /api/observatory/events', 'PATCH /api/observatory/events/{id}'],
                     ],
                 ],
             ],

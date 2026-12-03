@@ -177,7 +177,13 @@ final class ObservatoryEventController extends Controller
 
     public function types(Request $request): View
     {
-        $this->authorize('viewAny', ObservatoryEvent::class);
+        $user = $request->user();
+        abort_unless(
+            $user?->can('observatory.view')
+            || $user?->can('company.settings.view')
+            || $user?->can('company.settings.manage'),
+            403,
+        );
         $companyId = $this->companyId($request);
         $clients = $this->clients($companyId);
         $ensure = app(EnsureObservatoryReportTypesService::class);
@@ -217,7 +223,7 @@ final class ObservatoryEventController extends Controller
                 ->get(),
             'nextColor' => $anchor instanceof Client ? $ensure->nextColor($anchor) : '#94a3b8',
             'storeClient' => $anchor,
-            'canEdit' => $request->user()?->can('observatory.events.update') ?? false,
+            'canEdit' => $request->user()?->can('company.settings.manage') ?? false,
             'parameters' => RiskModelParameter::forCompany($companyId),
             'riskAudits' => $section === 'motor'
                 ? RiskModelAuditLog::query()

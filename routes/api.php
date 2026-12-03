@@ -24,7 +24,8 @@ Route::post('/webhooks/meta', [MetaWebhookController::class, 'store']);
 
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/supervision/login', [SupervisorShiftController::class, 'login']);
-Route::get('/observatory/openapi.json', [ObservatoryApiDocsController::class, 'spec']);
+Route::get('/observatory/openapi.json', [ObservatoryApiDocsController::class, 'spec'])
+    ->middleware(['web', 'observatory.openapi']);
 
 Route::prefix('resident')->group(function (): void {
     Route::post('/login', [ResidentAuthController::class, 'login'])->middleware('throttle:20,1');
@@ -35,7 +36,7 @@ Route::prefix('resident')->group(function (): void {
     });
 });
 
-Route::middleware(['auth:sanctum', 'company.service'])->group(function () {
+Route::middleware(['auth:sanctum', 'company.service', 'api.key.touch'])->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('api.ability:human');
 
@@ -49,8 +50,12 @@ Route::middleware(['auth:sanctum', 'company.service'])->group(function () {
     Route::get('visitors/search', [VisitorController::class, 'search'])->middleware('api.ability:access.visitors.read');
 
     Route::prefix('observatory')->group(function () {
+        Route::get('/events/export', [ObservatoryController::class, 'export'])->middleware('api.ability:observatory.events.read');
         Route::get('/events', [ObservatoryController::class, 'events'])->middleware('api.ability:observatory.events.read');
+        Route::post('/events', [ObservatoryController::class, 'storeEvent'])->middleware(['api.ability:observatory.events.write', 'throttle:30,1']);
         Route::get('/events/{event}', [ObservatoryController::class, 'show'])->middleware('api.ability:observatory.events.read');
+        Route::patch('/events/{event}', [ObservatoryController::class, 'update'])->middleware('api.ability:observatory.events.write');
+        Route::get('/risks', [ObservatoryController::class, 'risks'])->middleware('api.ability:observatory.risks.read');
         Route::get('/board', [ObservatoryController::class, 'board'])->middleware('api.ability:observatory.board.read');
         Route::get('/sites', [ObservatoryController::class, 'sites'])->middleware('api.ability:observatory.sites.read');
         Route::post('/reports', [ObservatoryController::class, 'store'])->middleware(['api.ability:observatory.reports.write', 'throttle:30,1']);

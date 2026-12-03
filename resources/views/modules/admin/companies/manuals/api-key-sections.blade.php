@@ -1,11 +1,11 @@
 {{-- Secciones del «Manual de API Key». HTML simple: se usa en el modal y en el PDF. --}}
 <h2>1. Qué es una API key</h2>
 <p>Una <strong>API key</strong> es una clave larga que permite a otro sistema (por ejemplo, el de la Secretaría de Educación o el software de un cliente) leer o enviar datos a Zentra <strong>sin usar la contraseña de una persona</strong>. Funciona como una llave con permisos: solo abre las puertas que se le dieron.</p>
-<p>La entrega soporte de Zentra (súper administrador) desde la ficha de la empresa, pestaña <strong>Integraciones API</strong>.</p>
+<p>La crea el administrador de la empresa en <strong>Ajustes → Observatorio → API keys</strong>. Soporte de Zentra también puede crearla desde la ficha de la empresa, pestaña <strong>Integraciones API</strong>.</p>
 
 <h2>2. Cómo se crea</h2>
 <ol>
-    <li>En la pestaña Integraciones API, pulsa <strong>+ Nueva API key</strong>.</li>
+    <li>En <strong>Ajustes → Observatorio → API keys</strong> (o en la ficha de plataforma), pulsa <strong>+ Nueva API key</strong>.</li>
     <li>Escribe un <strong>nombre</strong> que diga para quién es (p. ej. «Secretaría de Educación — Observatorio»).</li>
     <li>Elige el <strong>usuario</strong> de la key:
         <ul>
@@ -24,7 +24,7 @@
     <li><strong>Endpoints permitidos</strong>: por módulo eliges <em>Sin acceso</em>, <em>Lectura</em> (solo consultar), <em>Lectura y escritura</em> (también crear) o <em>Personalizado</em> (marcas endpoint por endpoint).</li>
     <li><strong>Datos del usuario</strong>: aunque tenga el permiso, la key solo ve los <strong>clientes e instalaciones de su usuario</strong>. Nunca ve datos de otros clientes.</li>
 </ol>
-<p class="note">Ejemplo: una key con Observatorio en «Lectura» para un usuario externo del cliente Palmas puede listar eventos de Palmas, pero no crear reportes ni ver eventos de otros clientes.</p>
+<p class="note">Lectura incluye listar, ver, exportar eventos y consultar riesgos. No incluye abrir folios ni crear reportes. Esas puertas son de escritura y una key vieja no las gana sola.</p>
 
 <h2>4. Vencimiento (opcional)</h2>
 <ul>

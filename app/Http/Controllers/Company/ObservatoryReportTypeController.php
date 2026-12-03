@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Company;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Observatory\StoreObservatoryReportTypeRequest;
 use App\Models\Client;
-use App\Models\ObservatoryEvent;
 use App\Models\ObservatoryReportType;
 use App\Services\Observatory\ManageObservatoryReportTypesService;
 use App\Support\Platform\ActingCompanyResolver;
@@ -68,8 +67,7 @@ final class ObservatoryReportTypeController extends Controller
 
     private function assertClient(Request $request, Client $client): void
     {
-        $this->authorize('viewAny', ObservatoryEvent::class);
-        abort_unless($request->user()?->can('observatory.events.update'), 403);
+        abort_unless($request->user()?->can('company.settings.manage'), 403);
         abort_unless((int) $client->security_company_id === $this->companyId($request), 404);
     }
 

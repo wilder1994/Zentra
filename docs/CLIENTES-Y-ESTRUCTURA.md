@@ -93,7 +93,7 @@ Instalaciones, puertas y puestos se gestionan en **una** tarjeta por instalació
 
 ### Ajustes empresa (`/company/ajustes`)
 
-Hub con 3 bloques (Empresa · Clientes/sitio · App de campo). Cada catálogo abre en modal (lista + alta). Los índices viejos redirigen al hub; los POST llevan `_settings_hub` y vuelven al mismo catálogo.
+Hub con 4 bloques (Empresa · Clientes/sitio · Observatorio · App de campo). Cada catálogo abre en modal (lista + alta). Observatorio tiene **API keys** (crear, revocar, regenerar, manuales PDF y Swagger) y **Motor de riesgos** (enlaza umbrales, delitos, cifras y log). Ver exige `company.settings.view`; cambiar, `company.settings.manage`. Los índices viejos redirigen al hub; los POST llevan `_settings_hub` y vuelven al mismo catálogo.
 
 ---
 
@@ -215,8 +215,12 @@ El panel `/client/installations` es el directorio de instalaciones (tabla + fich
 |--------|------|-----|
 | GET | `/company/installations` | Directorio: filtro cliente, mapa + lista Instalaciones y servicios |
 | GET/PUT | `/company/installations/{id}` | Ficha (misma tarjeta que sitio) / editar (perfil, geo, DANE, área, admin/apoyo, puestos) |
-| GET | `/company/ajustes` | Hub Ajustes (Empresa · Clientes/sitio · App de campo); paneles AJAX |
-| GET | `/company/ajustes/panel/{key}` | Panel JSON de un catálogo (lista + alta) |
+| GET | `/company/ajustes` | Hub Ajustes (Empresa · Clientes/sitio · Observatorio · App de campo); paneles AJAX |
+| GET | `/company/ajustes/panel/{key}` | Panel de un catálogo (lista + alta). `integraciones` y `riesgo-observatorio` son del Observatorio |
+| GET | `/company/ajustes/integraciones/manual/{type}.pdf` | PDF `api-key` o `integracion` (`company.settings.view`) |
+| POST | `/company/ajustes/integraciones` | Crear API key (`company.settings.manage`) |
+| POST | `/company/ajustes/integraciones/{key}/revoke` | Revocar |
+| POST | `/company/ajustes/integraciones/{key}/regenerate` | Regenerar |
 | GET | `/client/installations` | Directorio del cliente (admin cliente: todas; admin de instalación: las suyas) |
 | GET | `/client/installations/{id}` | Ficha + estructura (nodos). Sin alta de instalación ni puestos |
 | POST/PUT/DELETE | `/company/clients/{id}/installations` | Alta rápida en el árbol del cliente |

@@ -204,7 +204,9 @@
                         || request()->routeIs('company.supervision-alarm-types.*')
                         || request()->routeIs('company.supervision-support-types.*')
                         || request()->routeIs('company.supervision-uniform-items.*')
-                        || request()->routeIs('company.supervision-training-topics.*');
+                        || request()->routeIs('company.supervision-training-topics.*')
+                        || request()->routeIs('company.observatory.types.*')
+                        || request()->routeIs('company.settings.integrations.*');
                 @endphp
                 <a href="{{ route('company.settings.hub') }}"
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ $onAjustes || request()->routeIs('company.settings.hub*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">

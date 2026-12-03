@@ -20,6 +20,7 @@ final class ObservatoryEvent extends Model
         'opened_at',
         'closed_at',
         'closed_by_user_id',
+        'assigned_to_user_id',
         'archived_at',
         'archived_by_service_line',
     ];
@@ -66,6 +67,11 @@ final class ObservatoryEvent extends Model
     public function closedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'closed_by_user_id');
+    }
+
+    public function assignedTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
     }
 
     public function reports(): HasMany

@@ -50,7 +50,7 @@ enum ObservatoryReporterRole: string
         return match ($source) {
             ObservatoryReportSource::Whatsapp, ObservatoryReportSource::Link => $this->isPublic(),
             ObservatoryReportSource::Panel => in_array($this, [self::Rector, self::Apoyo], true),
-            ObservatoryReportSource::Api => in_array($this, [self::Rector, self::Apoyo, self::Integracion], true),
+            ObservatoryReportSource::Api => in_array($this, [self::Rector, self::Apoyo, self::Integracion, self::Alumno, self::Padre, self::Vecino], true),
             ObservatoryReportSource::Campo => in_array($this, [self::Supervisor, self::Vigilante], true),
         };
     }

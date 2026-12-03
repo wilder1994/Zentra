@@ -20,7 +20,6 @@ final class ObservatoryApiDocsController extends Controller
 
     public function spec(BuildObservatoryOpenApiSpec $spec): JsonResponse
     {
-        return response()->json($spec->execute())
-            ->header('Access-Control-Allow-Origin', '*');
+        return response()->json($spec->execute());
     }
 }

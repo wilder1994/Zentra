@@ -9,6 +9,7 @@ enum MetaConversationState: string
     case Role = 'role';
     case Remember = 'remember';
     case Age = 'age';
+    case MinorTreatment = 'minor_treatment';
     case Consent = 'consent';
     case School = 'school';
     case Type = 'type';

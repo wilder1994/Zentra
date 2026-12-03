@@ -26,6 +26,7 @@ final class ApiIntegrationKey extends Model
         'name',
         'abilities',
         'token_hint',
+        'last_used_at',
         'expires_at',
         'regenerated_at',
         'revoked_at',
@@ -37,6 +38,7 @@ final class ApiIntegrationKey extends Model
     {
         return [
             'abilities' => 'array',
+            'last_used_at' => 'datetime',
             'expires_at' => 'datetime',
             'regenerated_at' => 'datetime',
             'revoked_at' => 'datetime',

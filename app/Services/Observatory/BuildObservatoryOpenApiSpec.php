@@ -78,6 +78,51 @@ final class BuildObservatoryOpenApiSpec
                             '403' => $this->error(403, 'Sin permiso o fuera de alcance'),
                         ],
                     ],
+                    'post' => [
+                        'tags' => ['Observatorio'],
+                        'summary' => 'Abrir folio',
+                        'operationId' => 'createObservatoryEvent',
+                        'description' => 'Requiere «Eventos: abrir y actualizar». No abre un folio vacío: crea el primer reporte y, si el mismo colegio y riesgo siguen abiertos dentro de la hora, lo une. La empresa que solo consulta recibe 403.',
+                        'requestBody' => [
+                            'required' => true,
+                            'content' => [
+                                'application/json' => ['schema' => ['$ref' => '#/components/schemas/NewReport']],
+                                'multipart/form-data' => ['schema' => ['$ref' => '#/components/schemas/NewReportFiles']],
+                            ],
+                        ],
+                        'responses' => [
+                            '201' => $this->jsonResponse('Folio creado o unido', [
+                                'folio' => ['type' => 'string'],
+                                'merged' => ['type' => 'boolean'],
+                                'report' => ['$ref' => '#/components/schemas/CreatedReport'],
+                            ]),
+                            '401' => $this->error(401, 'Key inválida, revocada o vencida'),
+                            '403' => $this->error(403, 'Sin permiso o colegio fuera de alcance'),
+                            '422' => $this->error(422, 'Validación'),
+                        ],
+                    ],
+                ],
+                '/api/observatory/events/export' => [
+                    'get' => [
+                        'tags' => ['Observatorio'],
+                        'summary' => 'Exportar eventos',
+                        'operationId' => 'exportObservatoryEvents',
+                        'description' => 'Mismos filtros del listado. `format=json` o `format=csv`. Máximo 2000 filas. Si hay más, `meta.truncated` o el encabezado `X-Export-Truncated` queda en 1.',
+                        'parameters' => [
+                            $this->query('format', 'json | csv'),
+                            $this->query('status', 'nuevo | en_atencion | cerrado'),
+                            $this->query('from', 'Fecha inicial (Y-m-d)'),
+                            $this->query('to', 'Fecha final (Y-m-d)'),
+                            $this->query('installation_id', 'Filtrar por colegio', 'integer'),
+                            $this->query('q', 'Buscar instalación, DANE o título'),
+                            $this->query('client_id', 'Solo empresa: acotar a un cliente', 'integer'),
+                        ],
+                        'responses' => [
+                            '200' => ['description' => 'Archivo JSON o CSV'],
+                            '401' => $this->error(401, 'Key inválida, revocada o vencida'),
+                            '403' => $this->error(403, 'Sin permiso'),
+                        ],
+                    ],
                 ],
                 '/api/observatory/events/{id}' => [
                     'get' => [
@@ -92,6 +137,44 @@ final class BuildObservatoryOpenApiSpec
                                 'event' => ['$ref' => '#/components/schemas/EventDetail'],
                             ]),
                             '404' => $this->error(404, 'No encontrado'),
+                        ],
+                    ],
+                    'patch' => [
+                        'tags' => ['Observatorio'],
+                        'summary' => 'Estado o responsable',
+                        'operationId' => 'updateObservatoryEvent',
+                        'description' => 'Requiere «Eventos: abrir y actualizar». El estado solo avanza de nuevo a en atención y de en atención a cerrado. La nota es obligatoria. Cada cambio queda en la bitácora. El responsable debe cubrir el cliente y la instalación.',
+                        'parameters' => [
+                            ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
+                        ],
+                        'requestBody' => $this->jsonBody([
+                            'status' => ['type' => 'string', 'enum' => ['en_atencion', 'cerrado'], 'nullable' => true],
+                            'assigned_to_user_id' => ['type' => 'integer', 'nullable' => true],
+                            'nota' => ['type' => 'string', 'minLength' => 10, 'maxLength' => 2000],
+                        ], ['nota']),
+                        'responses' => [
+                            '200' => $this->jsonResponse('Folio actualizado', [
+                                'event' => ['$ref' => '#/components/schemas/Event'],
+                            ]),
+                            '403' => $this->error(403, 'Sin permiso o fuera de alcance'),
+                            '422' => $this->error(422, 'Transición o responsable inválido'),
+                        ],
+                    ],
+                ],
+                '/api/observatory/risks' => [
+                    'get' => [
+                        'tags' => ['Observatorio'],
+                        'summary' => 'Riesgo por instalación',
+                        'operationId' => 'observatoryRisks',
+                        'description' => 'Requiere «Riesgos y alertas». No cambia umbrales. Devuelve banda, R final y alertas sin acuse.',
+                        'parameters' => [
+                            $this->query('client_id', 'Solo empresa: acotar a un cliente', 'integer'),
+                        ],
+                        'responses' => [
+                            '200' => $this->jsonResponse('Instalaciones del alcance', [
+                                'data' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/InstallationRisk']],
+                            ]),
+                            '403' => $this->error(403, 'Sin permiso'),
                         ],
                     ],
                 ],
@@ -149,7 +232,8 @@ final class BuildObservatoryOpenApiSpec
                                         'allOf' => [
                                             ['$ref' => '#/components/schemas/NewReport'],
                                             ['type' => 'object', 'properties' => [
-                                                'photo' => ['type' => 'string', 'format' => 'binary'],
+                                                'photos' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'binary']],
+                                                'video' => ['type' => 'string', 'format' => 'binary'],
                                             ]],
                                         ],
                                     ],
@@ -187,6 +271,7 @@ final class BuildObservatoryOpenApiSpec
                             'title' => ['type' => 'string'],
                             'opened_at' => ['type' => 'string', 'format' => 'date-time'],
                             'closed_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                            'assigned_to' => ['type' => 'object', 'nullable' => true],
                             'reports_count' => ['type' => 'integer'],
                             'installation' => ['$ref' => '#/components/schemas/Site'],
                             'client' => ['$ref' => '#/components/schemas/Client'],
@@ -218,9 +303,12 @@ final class BuildObservatoryOpenApiSpec
                             'reporter_role_label' => ['type' => 'string'],
                             'body' => ['type' => 'string'],
                             'is_anonymous' => ['type' => 'boolean'],
+                            'is_adult' => ['type' => 'boolean', 'nullable' => true],
+                            'contains_minor_media' => ['type' => 'boolean', 'description' => 'Hay fotos o video de un menor. Las URL no se entregan.'],
                             'reporter_name' => ['type' => 'string', 'nullable' => true],
                             'reporter_phone' => ['type' => 'string', 'nullable' => true],
                             'photo_url' => ['type' => 'string', 'nullable' => true],
+                            'video_url' => ['type' => 'string', 'nullable' => true],
                             'latitude' => ['type' => 'number', 'nullable' => true],
                             'longitude' => ['type' => 'number', 'nullable' => true],
                             'created_at' => ['type' => 'string', 'format' => 'date-time'],
@@ -234,10 +322,32 @@ final class BuildObservatoryOpenApiSpec
                             'kind' => ['type' => 'string', 'description' => 'Slug del catálogo de riesgo endógeno'],
                             'body' => ['type' => 'string', 'minLength' => 10, 'maxLength' => 2000],
                             'is_anonymous' => ['type' => 'boolean', 'default' => false],
+                            'reporter_role' => ['type' => 'string', 'description' => 'alumno y vecino exigen is_adult. Un menor no puede ir anónimo y exige minor_treatment_accepted.'],
+                            'is_adult' => ['type' => 'boolean', 'nullable' => true],
+                            'minor_treatment_accepted' => ['type' => 'boolean'],
                             'reporter_name' => ['type' => 'string'],
                             'reporter_phone' => ['type' => 'string'],
                             'latitude' => ['type' => 'number'],
                             'longitude' => ['type' => 'number'],
+                        ],
+                    ],
+                    'NewReportFiles' => [
+                        'allOf' => [
+                            ['$ref' => '#/components/schemas/NewReport'],
+                            ['type' => 'object', 'properties' => [
+                                'photos' => ['type' => 'array', 'maxItems' => 2, 'items' => ['type' => 'string', 'format' => 'binary']],
+                                'video' => ['type' => 'string', 'format' => 'binary', 'description' => 'Hasta 20 MB y 30 segundos'],
+                            ]],
+                        ],
+                    ],
+                    'InstallationRisk' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'installation_id' => ['type' => 'integer'],
+                            'name' => ['type' => 'string'],
+                            'band' => ['type' => 'string'],
+                            'r_final' => ['type' => 'number'],
+                            'alerts' => ['type' => 'array', 'items' => ['type' => 'object']],
                         ],
                     ],
                     'CreatedReport' => [

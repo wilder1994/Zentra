@@ -59,6 +59,22 @@ final class SettingsCatalog
                     ],
                 ],
             ],
+            'observatorio' => [
+                'label' => 'Observatorio',
+                'blurb' => 'API keys de integración y parametrización del motor de riesgos.',
+                'items' => [
+                    'integraciones' => [
+                        'label' => 'API keys',
+                        'blurb' => 'Keys, manuales y documentación para conectar otro sistema.',
+                        'route' => 'company.settings.hub',
+                    ],
+                    'riesgo-observatorio' => [
+                        'label' => 'Motor de riesgos',
+                        'blurb' => 'Umbrales, delitos, matriz 5×5, cifras por comuna y log.',
+                        'route' => 'company.observatory.types.index',
+                    ],
+                ],
+            ],
             'campo' => [
                 'label' => 'App de campo',
                 'blurb' => 'Catálogos que usa el supervisor en la PWA.',

@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Company;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+final class CompanySettingsObservatoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_company_admin_opens_keys_and_risk_from_settings(): void
+    {
+        $this->seedWithPilot();
+        $admin = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+
+        $this->actingAs($admin)->get(route('company.settings.hub'))
+            ->assertOk()
+            ->assertSee('API keys', false)
+            ->assertSee('Motor de riesgos', false);
+
+        $this->actingAs($admin)->get(route('company.settings.hub.panel', 'integraciones'))
+            ->assertOk()
+            ->assertSee('API keys de la empresa', false)
+            ->assertSee('Manual de API Key', false)
+            ->assertSee('POST /api/observatory/events', false);
+
+        $this->actingAs($admin)->get(route('company.settings.hub.panel', 'riesgo-observatorio'))
+            ->assertOk()
+            ->assertSee('Umbrales y pesos', false)
+            ->assertSee('Cifras por comuna', false);
+
+        $this->actingAs($admin)->get(route('company.observatory.types.index', ['seccion' => 'motor']))
+            ->assertOk();
+    }
+
+    public function test_observatory_operator_cannot_change_risk_parameters(): void
+    {
+        $this->seedWithPilot();
+        $admin = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+        $admin->revokePermissionTo('company.settings.manage');
+
+        $this->actingAs($admin)
+            ->put(route('company.observatory.risk.update'), [])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post(route('company.settings.integrations.store'), ['name' => 'No debe'])
+            ->assertForbidden();
+    }
+}

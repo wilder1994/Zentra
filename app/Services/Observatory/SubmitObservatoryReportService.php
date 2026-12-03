@@ -14,6 +14,7 @@ use App\Models\ObservatoryReport;
 use App\Models\ObservatoryReportType;
 use App\Models\User;
 use App\Services\Ops\RecordOperationalAlertService;
+use App\Support\Observatory\ObservatoryMinorRules;
 use App\Support\Observatory\RiskCache;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,12 @@ final class SubmitObservatoryReportService
         $anonymous = (bool) $data['is_anonymous'];
         $isAdult = array_key_exists('is_adult', $data) ? $data['is_adult'] : null;
         $isAdult = $isAdult === null ? null : (bool) $isAdult;
+        ObservatoryMinorRules::assert([
+            'reporter_role' => $role,
+            'is_adult' => $isAdult,
+            'is_anonymous' => $anonymous,
+            'minor_treatment_accepted' => (bool) ($data['minor_treatment_accepted'] ?? false),
+        ]);
         if ($isAdult === false) {
             $anonymous = false;
         }

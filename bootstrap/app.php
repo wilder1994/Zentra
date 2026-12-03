@@ -2,6 +2,9 @@
 
 use App\Http\Middleware\DisableTenantScoping;
 use App\Http\Middleware\EnsureApiKeyAbility;
+use App\Http\Middleware\EnsureObservatoryDocsPage;
+use App\Http\Middleware\EnsureObservatoryOpenApiAccess;
+use App\Http\Middleware\TouchApiKeyUsage;
 use App\Http\Middleware\EnsureClientAdmin;
 use App\Http\Middleware\EnsureClientPanelModule;
 use App\Http\Middleware\EnsureCompanyUser;
@@ -73,6 +76,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'porteria.readonly' => EnsurePorteriaReadOnly::class,
             'supervisor.pro' => EnsureSupervisorProApi::class,
             'api.ability' => EnsureApiKeyAbility::class,
+            'api.key.touch' => TouchApiKeyUsage::class,
+            'observatory.openapi' => EnsureObservatoryOpenApiAccess::class,
+            'observatory.docs' => EnsureObservatoryDocsPage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

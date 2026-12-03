@@ -94,7 +94,7 @@
         <div class="docs-wrap">
             <div class="docs-brand">Zentra · Integraciones API</div>
             <h1>API del Observatorio</h1>
-            <p>Endpoints para leer eventos, tablero y colegios, y para enviar reportes. El acceso es con la <strong>API key</strong> que entrega soporte de Zentra. Las respuestas llegan como datos (JSON), no como una página.</p>
+            <p>Endpoints para leer y exportar eventos, abrir y actualizar folios, consultar riesgos y enviar reportes. El acceso es con la <strong>API key</strong> de la empresa. Las respuestas llegan como datos (JSON), no como una página. Si el reporte es de un menor, la lectura no entrega nombre, teléfono, fotos, video ni GPS.</p>
 
             <div class="docs-steps">
                 <div class="docs-step"><b>1</b><span>Autorizar</span><p>Pulsa <strong>Autorizar</strong>, pega la API key (sin la palabra «Bearer») y confirma.</p></div>
@@ -137,6 +137,10 @@
 
         window.ui = SwaggerUIBundle({
             url: @json($specUrl),
+            requestInterceptor: (req) => {
+                req.credentials = 'include';
+                return req;
+            },
             dom_id: '#swagger-ui',
             deepLinking: true,
             persistAuthorization: true,

@@ -15,7 +15,8 @@ Definido 21 nov 2026. La conversación guiada (texto + fotos) ya existe; ver `do
 
 - Videos: hecho en link y WhatsApp (mp4/webm, 30 s, 20 MB, se ve en la ficha). Sigue pendiente la bandeja de conversaciones abandonadas.
 - Bandeja de revisión para conversaciones abandonadas o sin resolver (hoy vencen a las 2 h y se pierden).
-- Confirmar con el usuario: política de menores y retención de fotos recibidas por WhatsApp.
+- Menores: hecho en link, WhatsApp y API (alumno/vecino exigen edad; el menor no va anónimo ni sin autorización; la API de lectura oculta nombre, teléfono, fotos, video y GPS). No se borra nada del disco.
+- Retención de fotos de WhatsApp: sin plazo definido. No borrar archivos hasta confirmar los días.
 - Messenger e Instagram quedan para después. No tocar el 315 ni el 555.
 
 ### 3. FCM_SERVER_KEY + Firebase en APK residentes (push)
@@ -26,12 +27,10 @@ Definido 9 nov 2026. Código listo (`SendResidentPushService`); en VPS `FCM_SERV
 - Rehabilitar el script Push en `layouts/resident-app.blade.php` (hoy quitado: sin Firebase nativo `Push.register()` cerraba la APK tras login).
 - Sin eso: web `/r/` y APK sin push.
 
-### 4. Integraciones API: cerrar el login personal y aviso en empresa
-Definido 21 oct 2026. Las API keys ya existen (ver Hecho 21 oct · Integraciones API).
+### 4. Integraciones API: la API aún acepta login personal
+Definido 21 oct 2026. Las keys y el último uso ya están (ver Hecho 21 oct y 2 dic).
 
 - Evaluar que la API del Observatorio solo acepte API keys y no el login personal (`POST /api/auth/login`); hoy acepta ambos.
-- En el panel empresa: «¿Necesitas conectar el Observatorio con otro sistema? Contacta a soporte».
-- Al revocar o regenerar se borra el token y con él su «último uso»; si se quiere historial, guardar el último uso en `api_integration_keys`.
 
 ### 5. Siete tests viejos fallan (portería con turno de guarda y panel empresa)
 Visto 21 oct 2026: fallan igual en el commit `f94c887` (antes de los cambios del día), en `zentra_test`.
@@ -61,6 +60,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 - Detalle: [`EMPLEADOS-Y-CARGOS.md`](EMPLEADOS-Y-CARGOS.md) (Parafiscales).
 
 ## Hecho
+
+### 2 dic 2026 · API keys y motor de riesgos en Ajustes de empresa
+`/company/ajustes` → Observatorio: keys, manuales PDF y Swagger de la empresa. Umbrales, delitos, cifras y log se parametrizan con `company.settings.manage`. `/admin/companies/{id}/integraciones` sigue para plataforma. Docs: `OBSERVATORIO.md`, `CLIENTES-Y-ESTRUCTURA.md`, `HOSTING-VPS.md`. Commit pendiente de anotar.
 
 ### 2 dic 2026 · Un solo envío por botón que guarda
 Guardar, crear, eliminar y cerrar ignoran el segundo clic hasta que el servidor responde. Si falta un dato, el botón sigue activo. Filtros y búsquedas no se bloquean. Commit `8bb0f05`.

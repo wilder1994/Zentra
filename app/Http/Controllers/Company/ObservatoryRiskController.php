@@ -20,8 +20,7 @@ final class ObservatoryRiskController extends Controller
 {
     public function update(Request $request): RedirectResponse
     {
-        $this->authorize('viewAny', ObservatoryEvent::class);
-        abort_unless($request->user()?->can('observatory.events.update'), 403);
+        abort_unless($request->user()?->can('company.settings.manage'), 403);
 
         $data = $request->validate([
             'alpha_percent' => ['required', 'integer', 'between:0,100'],

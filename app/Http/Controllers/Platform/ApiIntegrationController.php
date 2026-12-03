@@ -44,6 +44,20 @@ final class ApiIntegrationController extends Controller
 
     public function index(SecurityCompany $company): View
     {
+        return view('modules.admin.companies.integrations', array_merge(self::screenData(
+            $company,
+            auth()->user()?->can('platform.companies.manage') ?? false,
+        ), [
+            'storeUrl' => route('admin.companies.integrations.store', $company),
+            'manualUrl' => fn (string $type): string => route('admin.companies.integrations.manual', [$company, $type]),
+            'regenerateUrl' => fn (ApiIntegrationKey $key): string => route('admin.companies.integrations.regenerate', [$company, $key]),
+            'revokeUrl' => fn (ApiIntegrationKey $key): string => route('admin.companies.integrations.revoke', [$company, $key]),
+        ]));
+    }
+
+    /** @return array<string, mixed> */
+    public static function screenData(SecurityCompany $company, bool $canManage): array
+    {
         $keys = ApiIntegrationKey::query()
             ->where('security_company_id', $company->id)
             ->with(['user.roles', 'token', 'createdBy', 'revokedBy'])
@@ -64,7 +78,7 @@ final class ApiIntegrationController extends Controller
             ])
             ->values();
 
-        return view('modules.admin.companies.integrations', [
+        return [
             'company' => $company,
             'keys' => $keys,
             'users' => $users,
@@ -73,8 +87,8 @@ final class ApiIntegrationController extends Controller
             'roleLabels' => self::ROLE_LABELS,
             'manuals' => self::MANUALS,
             'manual' => self::manualData($company),
-            'canManage' => auth()->user()?->can('platform.companies.manage') ?? false,
-        ]);
+            'canManage' => $canManage,
+        ];
     }
 
     public function store(Request $request, SecurityCompany $company): RedirectResponse

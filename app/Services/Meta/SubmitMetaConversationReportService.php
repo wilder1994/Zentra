@@ -41,6 +41,7 @@ final class SubmitMetaConversationReportService
                 'body' => (string) $conversation->body,
                 'is_anonymous' => (bool) $conversation->is_anonymous,
                 'is_adult' => $conversation->is_adult,
+                'minor_treatment_accepted' => (bool) $conversation->minor_treatment_accepted,
                 'source' => ObservatoryReportSource::Whatsapp,
                 'reporter_role' => (string) $conversation->reporter_role,
                 'reporter_name' => $conversation->profile_name,

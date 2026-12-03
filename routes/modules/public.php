@@ -13,7 +13,7 @@ use App\Support\Geo\CaliComunaLayer;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/docs/observatory', [ObservatoryApiDocsController::class, 'page'])
-    ->middleware(['auth', 'active', 'platform.admin'])
+    ->middleware(['auth', 'active', 'observatory.docs'])
     ->name('observatory.docs');
 Route::get('/geo/cali-comunas.geojson', fn () => app(CaliComunaLayer::class)->download())->name('geo.cali-comunas');
 

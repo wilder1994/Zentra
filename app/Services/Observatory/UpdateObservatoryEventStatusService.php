@@ -20,6 +20,17 @@ final class UpdateObservatoryEventStatusService
         User $actor,
         string $note,
     ): ObservatoryEvent {
+        return $this->apply($event, $status, $actor, $note, false, null);
+    }
+
+    public function apply(
+        ObservatoryEvent $event,
+        ?ObservatoryEventStatus $status,
+        User $actor,
+        string $note,
+        bool $changeAssignee,
+        ?int $assigneeId,
+    ): ObservatoryEvent {
         $current = $event->status instanceof ObservatoryEventStatus
             ? $event->status
             : ObservatoryEventStatus::tryFrom((string) $event->status);
@@ -34,41 +45,51 @@ final class UpdateObservatoryEventStatusService
         if (mb_strlen($note) < 10) {
             throw ValidationException::withMessages([
                 'note' => 'La observación es obligatoria (mínimo 10 caracteres).',
+                'nota' => 'La observación es obligatoria (mínimo 10 caracteres).',
             ]);
         }
 
-        if ($current === ObservatoryEventStatus::Cerrado) {
+        $target = $status ?? $current;
+        $statusChanges = $target !== $current;
+
+        if ($current === ObservatoryEventStatus::Cerrado && ($statusChanges || ! $changeAssignee)) {
             throw ValidationException::withMessages([
                 'status' => 'El evento ya está cerrado.',
             ]);
         }
 
-        if ($current === $status) {
+        if (! $statusChanges && ! $changeAssignee) {
             if ($current !== ObservatoryEventStatus::EnAtencion) {
                 throw ValidationException::withMessages([
                     'status' => 'Solo se puede agregar una observación con el folio en atención.',
                 ]);
             }
 
-            return $this->writeLog($event, $current, $status, $actor, $note);
+            return $this->writeLog($event, $current, $target, $actor, $note);
         }
 
-        if (! $current->canTransitionTo($status)) {
+        if ($statusChanges && ! $current->canTransitionTo($target)) {
             throw ValidationException::withMessages([
                 'status' => 'Ese cambio de estado no está permitido.',
             ]);
         }
 
-        return DB::transaction(function () use ($event, $current, $status, $actor, $note): ObservatoryEvent {
-            $event->status = $status;
-            if ($status === ObservatoryEventStatus::Cerrado) {
-                $event->closed_at = now();
-                $event->closed_by_user_id = $actor->id;
+        return DB::transaction(function () use ($event, $current, $target, $statusChanges, $actor, $note, $changeAssignee, $assigneeId): ObservatoryEvent {
+            if ($statusChanges) {
+                $event->status = $target;
+                if ($target === ObservatoryEventStatus::Cerrado) {
+                    $event->closed_at = now();
+                    $event->closed_by_user_id = $actor->id;
+                }
+            }
+
+            if ($changeAssignee) {
+                $event->assigned_to_user_id = $assigneeId;
             }
 
             $event->save();
 
-            return $this->writeLog($event, $current, $status, $actor, $note);
+            return $this->writeLog($event, $current, $target, $actor, $note);
         });
     }
 

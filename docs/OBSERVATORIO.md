@@ -67,13 +67,13 @@ El mismo admin (o la empresa con Gestionar) puede **unir** otro folio del mismo 
 | Comunidad | `/o/{slug}` |
 | Admin instalaciones / apoyo | `/client/observatory/events` — solo sus instalaciones. Solo el administrador (no el apoyo) cambia estado, une folios o saca un reporte. Ambos pueden **Nuevo reporte**. |
 | Admin del cliente | Mismo listado, todo el cliente. Ve **Nuevo reporte** pero no puede enviarlo. Sin cambiar estado ni unir. |
-| Empresa | `/company/observatory/events` — clientes de la empresa. Con **Gestionar** (`observatory.events.update`): cambia estado, pasa reportes y edita tipos. Con **Ver**: solo lectura. |
+| Empresa | `/company/observatory/events` — clientes de la empresa. Con **Gestionar** (`observatory.events.update`): cambia estado y pasa reportes. Con **Ver**: solo lectura. Tipos, umbrales, delitos, cifras y log se parametrizan en Ajustes (`company.settings.manage`). |
 | Colaborador con Observatorio | Mismo panel empresa. Grant a nivel empresa: todos los clientes y el **detalle** del evento. Grant a cliente o instalación: ese alcance. |
 | Supervisor | PWA Observatorio |
 | Vigilante | Minuta → Observatorio si hay puerta de colegio |
-| Software de Secretaría | API key (Integraciones API del súper admin). Solo los endpoints y clientes que se le dieron |
+| Software de Secretaría | API key creada en Ajustes de empresa → Observatorio → API keys, o por el súper admin en Integraciones API. Solo los endpoints y clientes que se le dieron |
 
-Permisos: `observatory.view`, `observatory.events.update`. Tras el alta: `php artisan db:seed --class=RoleAndPermissionSeeder`.
+Permisos de operación: `observatory.view`, `observatory.events.update`. Parametrizar el motor y las API keys: `company.settings.view` (ver) y `company.settings.manage` (cambiar). Tras el alta de un permiso nuevo: `php artisan db:seed --class=RoleAndPermissionSeeder`. Este corte no agrega permisos.
 
 ## Pasar reporte
 
@@ -92,21 +92,25 @@ Cuatro celdas compactas: mapa, ficha, novedades y bitácora, con el verde del si
 
 ## API
 
-Para el software de Secretaría (u otro sistema). Se conecta con una **API key** creada por el súper admin en la ficha de empresa → **Integraciones API** (`/admin/companies/{id}/integraciones`): la key es de un usuario de la empresa (existente o externo colaborador con Observatorio en Ver, en toda la empresa o en clientes elegidos) y solo abre los endpoints marcados (`observatory.events.read`, `observatory.board.read`, `observatory.sites.read`, `observatory.reports.write`; middleware `api.ability`). Encabezado `Authorization: Bearer <key>`. Sin el permiso: 403 `code=api_key_ability`; revocada o vencida: 401. El token personal (`POST /api/auth/login`) sigue funcionando. No censo ni portería.
+Para el software de Secretaría (u otro sistema). La **API key** la crea el administrador de empresa en **Ajustes → Observatorio → API keys** (`/company/ajustes`, permiso `company.settings.manage`) o el súper admin en la ficha de empresa → **Integraciones API** (`/admin/companies/{id}/integraciones`). Es de un usuario de la empresa (existente o externo colaborador con Observatorio en Ver, en toda la empresa o en clientes elegidos) y solo abre los endpoints marcados. Encabezado `Authorization: Bearer <key>`. Sin el permiso: 403 `code=api_key_ability`; revocada o vencida: 401. Una key vieja no gana sola escritura ni `observatory.risks.read`: hay que regenerarla o crear otra. `last_used_at` queda en la key aunque se revoque. El token personal (`POST /api/auth/login`) sigue funcionando. No censo ni portería.
 
-| Método | Ruta | Quién |
-|--------|------|--------|
-| GET | `/api/observatory/events` | Secretaría, rector/apoyo (sus instalaciones), empresa |
-| GET | `/api/observatory/events/{id}` | Igual |
-| GET | `/api/observatory/board` | Igual |
-| GET | `/api/observatory/sites` | Igual |
-| POST | `/api/observatory/reports` | Canal API. Rector/apoyo o Sistema externo según el usuario. Empresa no |
-| GET | `/api/observatory/openapi.json` | Público (contrato) |
-| GET | `/docs/observatory` | Solo súper admin / soporte (Swagger) |
+| Método | Ruta | Scope | Quién |
+|--------|------|--------|--------|
+| GET | `/api/observatory/events` | `observatory.events.read` | Secretaría, rector/apoyo (sus instalaciones), empresa |
+| GET | `/api/observatory/events/{id}` | `observatory.events.read` | Igual. Si el reporte es de un menor, oculta nombre, teléfono, fotos, video y GPS (`contains_minor_media`) |
+| GET | `/api/observatory/events/export` | `observatory.events.read` | Mismos filtros del listado. JSON o CSV. Tope 2000 filas (`X-Export-Limit`, `X-Export-Truncated`) |
+| POST | `/api/observatory/events` | `observatory.events.write` | Abre folio. Misma unión de 1 h (mismo colegio y riesgo). La empresa no |
+| PATCH | `/api/observatory/events/{id}` | `observatory.events.write` | Estado nuevo → en atención → cerrado, y/o responsable. Nota de al menos 10 caracteres. Un cerrado no se reabre |
+| GET | `/api/observatory/board` | `observatory.board.read` | Cifras. No cambia umbrales |
+| GET | `/api/observatory/sites` | `observatory.sites.read` | Colegios e instalaciones del alcance |
+| GET | `/api/observatory/risks` | `observatory.risks.read` | Banda, R final y alertas sin acuse. No cambia el motor |
+| POST | `/api/observatory/reports` | `observatory.reports.write` | Canal API. Rector/apoyo o Sistema externo según el usuario. Empresa no |
+| GET | `/api/observatory/openapi.json` | sesión de Ajustes o key `observatory.*` | Contrato. Ya no es público y no envía CORS `*` |
+| GET | `/docs/observatory` | `company.settings.view` o `manage`, o súper admin | Swagger |
 
-El POST usa las mismas reglas de unión (1 h, mismo colegio y tipo). Anónimo oculta nombre y teléfono.
+Alumno o vecino menor de edad no puede ir anónimo y exige `minor_treatment_accepted`. El POST de folio reutiliza el mismo servicio que el reporte y no crea folio vacío.
 
-Esa API no es el webhook de WhatsApp. La key sale de Integraciones API; el webhook entra solo y no crea folios.
+Esa API no es el webhook de WhatsApp. La key sale de Ajustes o de Integraciones API; el webhook entra solo y no crea folios.
 
 ## WhatsApp (buzón)
 
@@ -150,6 +154,8 @@ Envío y descarga de fotos: `WhatsAppGateway` (`CloudApiWhatsAppGateway`). Solo 
 
 ## Riesgos (pestaña)
 
+La empresa entra desde **Ajustes → Observatorio → Motor de riesgos** (`/company/observatory/types`). Ver el motor pide `observatory.view` o `company.settings.view`. Guardar umbrales, pesos, vida media, delitos, tipos, matriz 5×5 y cifras por comuna pide `company.settings.manage` (`PUT /company/observatory/risk` y `company/observatory/crimes*`). Acusar una alerta y la operación diaria del tablero siguen en `observatory.events.update`.
+
 La pestaña se llama **Riesgos**. La matriz de criticidad es 5×5: impacto por probabilidad o urgencia, cruce 1–25. El peso que entra al motor es `((cruce) / 25) × 10`, así que 5×5 sigue valiendo 10. R comuna, R sede y R final no cambian: siguen en 0–100, con α, β, γ, decaimiento λ y la escala K. R comuna es el año calendario, no el periodo del tablero. R sede suma el histórico con decaimiento. Sin coordenada ni vereda, la sede dice «Sin comuna / sin geolocalización» y su R comuna queda en 0.
 
 El nivel de una celda 5×5 es crítico desde 20, alto desde 12, medio desde 6 y el resto bajo. Cada sección de Riesgos (inicio, motor, catálogo, comunas y log) tiene Ayuda propia: para qué sirve, cómo funciona y qué debe hacer el usuario. Volver y Ayuda quedan a la derecha, en la fila de las pestañas, como texto sin recuadro. En comunas, Guardar sigue en esa fila. El inicio no tiene Volver. En el motor, Historial abre el registro completo: fecha, quién y el cambio en español, sin claves internas. En delitos y en reportes las columnas quedan iguales: Nombre, Impacto 1–5, Probabilidad o Urgencia 1–5, Cruce 1–25, Peso 0–10, Nivel y Acciones. La matriz 5×5 no cambia.
@@ -171,7 +177,7 @@ En el mapa el suiche es **Exógeno / Endógeno**. El periodo es el del encabezad
 
 ## Tipos (catálogo del cliente)
 
-Los crean y editan el **admin del cliente** y la empresa con **Gestionar** (pestaña Tipos: buscador de cliente en el encabezado; crear, editar, activar/desactivar, eliminar). Con reportes no se borra (se desactiva); siempre queda uno activo. **Copiar estos tipos a otros clientes** crea en los destinos los que falten por nombre (sin tildes ni mayúsculas) y no toca los existentes (`ManageObservatoryReportTypesService`). Semilla: Amenaza N3, Riña N2, Hurto N2, Otro N1. El link `/o/{slug}`, el panel, la PWA y la minuta usan esos tipos. En el tablero empresa (Todos), leyenda, chips y gráficos agrupan por slug para no repetir el mismo tipo de cada cliente.
+Los crea y edita el **admin del cliente**. En la empresa los cambia quien tiene `company.settings.manage` (pestaña Tipos: buscador de cliente en el encabezado; crear, editar, activar/desactivar, eliminar). `observatory.events.update` ya no edita tipos. Con reportes no se borra (se desactiva); siempre queda uno activo. **Copiar estos tipos a otros clientes** crea en los destinos los que falten por nombre (sin tildes ni mayúsculas) y no toca los existentes (`ManageObservatoryReportTypesService`). Semilla: Amenaza N3, Riña N2, Hurto N2, Otro N1. El link `/o/{slug}`, el panel, la PWA y la minuta usan esos tipos. En el tablero empresa (Todos), leyenda, chips y gráficos agrupan por slug para no repetir el mismo tipo de cada cliente.
 
 Puntaje del colegio = suma de niveles de sus reportes. Tablero: líneas por tipo (día/mes/año) y días pico.
 

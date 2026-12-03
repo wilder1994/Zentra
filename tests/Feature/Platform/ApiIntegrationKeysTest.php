@@ -63,11 +63,22 @@ final class ApiIntegrationKeysTest extends TestCase
         ]);
 
         $key = ApiIntegrationKey::query()->firstOrFail();
-        $this->assertSame(['observatory.events.read', 'observatory.board.read', 'observatory.sites.read'], $key->abilities);
+        $this->assertSame([
+            'observatory.events.read',
+            'observatory.board.read',
+            'observatory.sites.read',
+            'observatory.risks.read',
+        ], $key->abilities);
         $this->assertSame((int) $companyAdmin->id, (int) $key->user_id);
 
         $this->withToken($plain)->getJson('/api/auth/me')->assertOk()->assertJsonPath('user.id', $companyAdmin->id);
         $this->withToken($plain)->getJson('/api/observatory/events')->assertOk();
+        $this->assertNotNull($key->fresh()->last_used_at);
+        $this->withToken($plain)->getJson('/api/observatory/openapi.json')->assertOk();
+        $this->withToken($plain)->postJson('/api/observatory/events', [])
+            ->assertForbidden()
+            ->assertJsonPath('code', 'api_key_ability');
+        $this->withToken($plain)->getJson('/api/observatory/risks')->assertOk();
         $this->withToken($plain)->postJson('/api/observatory/reports', [])
             ->assertForbidden()
             ->assertJsonPath('code', 'api_key_ability');
@@ -101,6 +112,9 @@ final class ApiIntegrationKeysTest extends TestCase
         $this->assertSame((int) $company->id, (int) $user->security_company_id);
 
         $this->withToken($plain)->getJson('/api/observatory/events')->assertForbidden();
+        $this->withToken($plain)->getJson('/api/observatory/risks')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'api_key_ability');
         $this->withToken($plain)->getJson('/api/observatory/sites')
             ->assertOk()
             ->assertJsonFragment(['name' => 'IE Santa Librada'])

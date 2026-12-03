@@ -89,6 +89,7 @@ final class ObservatoryIntakeController extends Controller
                 'body' => (string) $request->validated('body'),
                 'is_anonymous' => $request->boolean('is_anonymous'),
                 'is_adult' => $request->exists('is_adult') ? $request->boolean('is_adult') : null,
+                'minor_treatment_accepted' => $request->boolean('minor_treatment_accepted'),
                 'source' => ObservatoryReportSource::Link,
                 'reporter_role' => (string) $request->validated('reporter_role'),
                 'reporter_name' => $request->validated('reporter_name'),
