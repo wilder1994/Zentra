@@ -62,7 +62,7 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 ## Hecho
 
 ### 3 dic 2026 · API keys y motor en página completa
-Dejan el modal de Ajustes. El buscador de cifras oculta columnas y Enter no guarda. La matriz 5×5 explica los saltos del producto 1–5 × 1–5. Sin commit.
+Dejan el modal de Ajustes. El buscador de cifras oculta columnas y Enter no guarda. La matriz 5×5 explica los saltos del producto 1–5 × 1–5. Commit `c8972d5`.
 
 ### 2 dic 2026 · El motor de riesgos se queda en Ajustes
 Cuatro pantallas dentro del modal: umbrales y pesos, delitos y reportes, log y cifras por comuna. La pestaña Riesgos sale del Observatorio de empresa. Commit `57b4431`.
