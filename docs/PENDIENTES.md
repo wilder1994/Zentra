@@ -62,7 +62,7 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 ## Hecho
 
 ### 2 dic 2026 · API keys y motor de riesgos en Ajustes de empresa
-`/company/ajustes` → Observatorio: keys, manuales PDF y Swagger de la empresa. Umbrales, delitos, cifras y log se parametrizan con `company.settings.manage`. `/admin/companies/{id}/integraciones` sigue para plataforma. Docs: `OBSERVATORIO.md`, `CLIENTES-Y-ESTRUCTURA.md`, `HOSTING-VPS.md`. Commit pendiente de anotar.
+`/company/ajustes` → Observatorio: keys, manuales PDF y Swagger de la empresa. Umbrales, delitos, cifras y log se parametrizan con `company.settings.manage`. `/admin/companies/{id}/integraciones` sigue para plataforma. Docs: `OBSERVATORIO.md`, `CLIENTES-Y-ESTRUCTURA.md`, `HOSTING-VPS.md`. Commit `47e2a01`.
 
 ### 2 dic 2026 · Un solo envío por botón que guarda
 Guardar, crear, eliminar y cerrar ignoran el segundo clic hasta que el servidor responde. Si falta un dato, el botón sigue activo. Filtros y búsquedas no se bloquean. Commit `8bb0f05`.
