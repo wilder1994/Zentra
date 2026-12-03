@@ -1,7 +1,7 @@
 @php
     $control = 'h-9 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white';
     $q = (string) request('q', '');
-    $clearUrl = route('company.observatory.types.index', ['seccion' => 'log']);
+    $clearUrl = \App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'log']);
 @endphp
 <div
     x-data="{
@@ -16,6 +16,7 @@
         timer: null,
         inflight: null,
         listUrl: @js(route('company.observatory.types.index')),
+        pageUrl: @js(\App\Support\Company\SettingsCatalog::observatoryRisk()),
         params() {
             const params = new URLSearchParams();
             params.set('seccion', 'log');
@@ -46,7 +47,7 @@
                 });
                 if (!response.ok) return;
                 this.$refs.results.innerHTML = await response.text();
-                history.replaceState(null, '', this.listUrl + '?' + shown.toString());
+                history.replaceState(null, '', this.pageUrl + '&' + shown.toString());
             } catch (error) {
                 if (error.name !== 'AbortError') return;
             }

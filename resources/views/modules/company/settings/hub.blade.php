@@ -52,7 +52,7 @@
             <div
                 x-ref="stage"
                 class="settings-hub-stage absolute flex flex-col overflow-hidden border border-slate-700 bg-slate-900 shadow-2xl shadow-black/50"
-                :class="layer === 'catalog' ? 'settings-hub-stage-catalog' : 'settings-hub-stage-group'"
+                :class="layer === 'catalog' ? (catalog === 'riesgo-observatorio' ? 'settings-hub-stage-wide' : 'settings-hub-stage-catalog') : 'settings-hub-stage-group'"
                 :style="stageStyle()"
             >
                 <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">

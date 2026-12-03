@@ -175,7 +175,7 @@ final class ObservatoryEventController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function types(Request $request): View
+    public function types(Request $request): View|RedirectResponse
     {
         $user = $request->user();
         abort_unless(
@@ -185,6 +185,33 @@ final class ObservatoryEventController extends Controller
             403,
         );
         $companyId = $this->companyId($request);
+        $screen = $this->riskScreen($request, $companyId);
+
+        if ($request->boolean('fragment') && $screen['section'] === 'log') {
+            return view('modules.observatory.partials.risk-report-log-results', [
+                'reportLog' => $screen['reportLog'],
+                'parameters' => $screen['parameters'],
+            ]);
+        }
+
+        return redirect()->to(\App\Support\Company\SettingsCatalog::observatoryRisk(array_filter([
+            'seccion' => $screen['section'] !== '' ? $screen['section'] : null,
+            'eje' => $screen['section'] === 'catalogo' ? $screen['axis'] : null,
+            'year' => $request->query('year'),
+            'q' => $request->query('q'),
+            'installation_id' => $request->query('installation_id'),
+            'observatory_report_type_id' => $request->query('observatory_report_type_id'),
+            'cell_band' => $request->query('cell_band'),
+            'folio' => $request->query('folio'),
+            'from' => $request->query('from'),
+            'to' => $request->query('to'),
+            'client_id' => $request->query('client_id'),
+        ], fn (mixed $value): bool => $value !== null && $value !== '')));
+    }
+
+    /** @return array<string, mixed> */
+    public function riskScreen(Request $request, int $companyId): array
+    {
         $clients = $this->clients($companyId);
         $ensure = app(EnsureObservatoryReportTypesService::class);
         $anchor = $clients->first();
@@ -203,16 +230,7 @@ final class ObservatoryEventController extends Controller
         }
         $axis = $request->query('eje') === 'endogeno' ? 'endogeno' : 'exogeno';
 
-        if ($request->boolean('fragment') && $section === 'log') {
-            $request->query->remove('fragment');
-
-            return view('modules.observatory.partials.risk-report-log-results', [
-                'reportLog' => app(BuildInstallationRiskService::class)->reportLog($companyId, $this->logFilters($request)),
-                'parameters' => RiskModelParameter::forCompany($companyId),
-            ]);
-        }
-
-        return view('modules.observatory.company.types', [
+        return [
             'section' => $section,
             'axis' => $axis,
             'filterClients' => $clients,
@@ -250,7 +268,7 @@ final class ObservatoryEventController extends Controller
                     ->orderBy('id')
                     ->get(['id', 'name'])
                 : collect(),
-        ]);
+        ];
     }
 
     public function show(Request $request, ObservatoryEvent $event): View

@@ -2,6 +2,8 @@
 
 **Última actualización:** 2 diciembre 2026
 
+Corte 2 dic 2026 (motor de riesgos dentro de Ajustes): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. La pestaña Riesgos sale del Observatorio de empresa. Umbrales, delitos y reportes, log y cifras se abren en `/company/ajustes`. `/company/observatory/types` redirige ahí.
+
 Corte 2 dic 2026 (API del Observatorio + keys y motor en Ajustes de empresa): **con migrate** `2026_12_02_210000` (`observatory_events.assigned_to_user_id`, `api_integration_keys.last_used_at`, `meta_conversations.minor_treatment_accepted`). Columnas nuevas, nullable o con default; no borra filas. Sin seeder (no cambia `config/access.php`). Sin APK ni PWA. Pull + `composer install --no-dev` + `npm ci && npm run build` **en el VPS** + `migrate --force` + `config:cache` + `route:cache` + `view:cache` + `queue:restart`. No `migrate:fresh` ni `db:wipe`. No subir `public/build` de Laragon. Keys y manuales: `/company/ajustes` → Observatorio. `/docs/observatory` lo abre quien gestiona Ajustes o el súper admin. La ruta de plataforma `/admin/companies/{id}/integraciones` sigue.
 
 Corte 23 nov 2026 (carga de Maps del Observatorio igual que Supervisión): **sin migrate**. Pull + `npm ci && npm run build` + `view:cache` + `route:cache`. El script ya no lleva `loading=async` y la polilínea queda fuera de Alpine.

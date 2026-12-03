@@ -14,7 +14,6 @@
     <x-slot:headerTabs>
         @include('modules.observatory.partials.nav-tabs', [
             'indexRoute' => 'company.observatory.events.index',
-            'typesRoute' => 'company.observatory.types.index',
             'vista' => $filters->vista,
         ])
     </x-slot:headerTabs>

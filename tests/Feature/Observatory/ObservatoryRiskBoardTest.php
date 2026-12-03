@@ -69,13 +69,15 @@ final class ObservatoryRiskBoardTest extends TestCase
             ->assertSee('11.3', false);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index'))
+            ->get(route('company.settings.hub.panel', 'riesgo-observatorio'))
             ->assertOk()
-            ->assertSee('Parametrización de riesgos', false)
-            ->assertSee('Catálogo y matriz de delitos y reportes', false);
+            ->assertSee('Umbrales y pesos', false)
+            ->assertSee('Delitos y reportes', false)
+            ->assertSee('Cifras por comuna', false)
+            ->assertDontSee('Parametrización de riesgos', false);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'catalogo']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'catalogo']))
             ->assertOk()
             ->assertSee('Riesgo exógeno (Comuna)', false)
             ->assertSee('Matriz 5×5 de delitos', false)

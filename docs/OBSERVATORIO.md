@@ -154,7 +154,7 @@ Envío y descarga de fotos: `WhatsAppGateway` (`CloudApiWhatsAppGateway`). Solo 
 
 ## Riesgos (pestaña)
 
-La empresa entra desde **Ajustes → Observatorio → Motor de riesgos** (`/company/observatory/types`). Ver el motor pide `observatory.view` o `company.settings.view`. Guardar umbrales, pesos, vida media, delitos, tipos, matriz 5×5 y cifras por comuna pide `company.settings.manage` (`PUT /company/observatory/risk` y `company/observatory/crimes*`). Acusar una alerta y la operación diaria del tablero siguen en `observatory.events.update`.
+La empresa entra desde **Ajustes → Observatorio → Motor de riesgos**. Ahí quedan cuatro pantallas, dentro de Ajustes: umbrales y pesos, delitos y reportes, log y cifras por comuna. No hay pestaña Riesgos en el Observatorio de empresa (siguen Tablero y Eventos). Guardar pide `company.settings.manage` (`PUT /company/observatory/risk` y `company/observatory/crimes*`). Acusar una alerta y la operación diaria del tablero siguen en `observatory.events.update`.
 
 La pestaña se llama **Riesgos**. La matriz de criticidad es 5×5: impacto por probabilidad o urgencia, cruce 1–25. El peso que entra al motor es `((cruce) / 25) × 10`, así que 5×5 sigue valiendo 10. R comuna, R sede y R final no cambian: siguen en 0–100, con α, β, γ, decaimiento λ y la escala K. R comuna es el año calendario, no el periodo del tablero. R sede suma el histórico con decaimiento. Sin coordenada ni vereda, la sede dice «Sin comuna / sin geolocalización» y su R comuna queda en 0.
 

@@ -82,7 +82,7 @@ final class ObservatoryRiskGovernanceTest extends TestCase
         $this->assertSame(4, $catalog->new_values['impacto']);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'motor']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'motor']))
             ->assertOk()
             ->assertSee('Última revisión', false)
             ->assertSee('Historial', false)
@@ -152,7 +152,7 @@ final class ObservatoryRiskGovernanceTest extends TestCase
 
         $company = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'log']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'log']))
             ->assertOk()
             ->assertSee('Cerrado · factor 50%', false);
 

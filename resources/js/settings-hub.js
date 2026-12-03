@@ -41,8 +41,9 @@ export function settingsHub(config) {
             this.catalog = key;
             this.layer = 'catalog';
             this.pulse();
-            this.syncUrl(this.group, key);
-            await this.loadPanel(key);
+            const kept = skipOrigin ? this.screenQuery() : {};
+            this.syncUrl(this.group, key, kept);
+            await this.loadPanel(key, kept);
         },
 
         back() {
@@ -112,13 +113,16 @@ export function settingsHub(config) {
             return {};
         },
 
-        async loadPanel(key) {
+        async loadPanel(key, extra = {}) {
             this.loading = true;
             this.error = '';
             this.panelHtml = '';
             try {
-                const url = this.panelUrlTemplate.replace('__KEY__', encodeURIComponent(key));
-                const res = await fetch(url, {
+                const url = new URL(this.panelUrlTemplate.replace('__KEY__', encodeURIComponent(key)), window.location.origin);
+                Object.entries(extra).forEach(([name, value]) => {
+                    if (value) url.searchParams.set(name, value);
+                });
+                const res = await fetch(url.toString(), {
                     headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
                 });
@@ -136,12 +140,26 @@ export function settingsHub(config) {
             }
         },
 
-        syncUrl(group, catalog) {
+        screenQuery() {
+            const page = new URL(window.location.href);
+            const kept = {};
+            ['seccion', 'eje', 'year', 'q', 'installation_id', 'observatory_report_type_id', 'cell_band', 'folio', 'from', 'to', 'client_id'].forEach((key) => {
+                const value = page.searchParams.get(key);
+                if (value) kept[key] = value;
+            });
+            return kept;
+        },
+
+        syncUrl(group, catalog, extra = {}) {
             const url = new URL(window.location.href);
             if (group) url.searchParams.set('group', group);
             else url.searchParams.delete('group');
             if (catalog) url.searchParams.set('catalog', catalog);
             else url.searchParams.delete('catalog');
+            ['seccion', 'eje', 'year', 'q', 'installation_id', 'observatory_report_type_id', 'cell_band', 'folio', 'from', 'to', 'client_id'].forEach((key) => {
+                if (extra[key]) url.searchParams.set(key, extra[key]);
+                else url.searchParams.delete(key);
+            });
             window.history.replaceState({}, '', url);
         },
 

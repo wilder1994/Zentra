@@ -36,10 +36,11 @@ final class ObservatoryRiskLogTest extends TestCase
         $this->report($client, $otro, 'otro', 'Otro hecho de prueba para el log paginado de riesgos.');
 
         $company = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
-        $clear = route('company.observatory.types.index', ['seccion' => 'log']);
+        $clear = \App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'log']);
+        $screen = route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio']);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'log']))
+            ->get($screen.'?'.http_build_query(['seccion' => 'log']))
             ->assertOk()
             ->assertSee('IE Log Hurto', false)
             ->assertSee('IE Log Otro', false)
@@ -48,7 +49,7 @@ final class ObservatoryRiskLogTest extends TestCase
             ->assertSee('← Volver', false)
             ->assertSee('Log de reportes', false)
             ->assertDontSee('Catálogo de delitos', false)
-            ->assertSee('href="'.$clear.'"', false)
+            ->assertSee('href="'.e($clear).'"', false)
             ->assertSee('@input="queue()"', false)
             ->assertViewHas('reportLog', fn ($log): bool => $log->perPage() === 20 && $log->first()['site'] === 'IE Log Otro');
 
@@ -61,19 +62,19 @@ final class ObservatoryRiskLogTest extends TestCase
             ->assertDontSee('Riesgos del Observatorio', false);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'log', 'q' => 'Log Hurto']))
+            ->get($screen.'?'.http_build_query(['seccion' => 'log', 'q' => 'Log Hurto']))
             ->assertOk()
             ->assertSee('<td class="pad">IE Log Hurto</td>', false)
             ->assertDontSee('<td class="pad">IE Log Otro</td>', false);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'log', 'cell_band' => 'CRITICO']))
+            ->get($screen.'?'.http_build_query(['seccion' => 'log', 'cell_band' => 'CRITICO']))
             ->assertOk()
             ->assertSee('<td class="pad">IE Log Hurto</td>', false)
             ->assertDontSee('<td class="pad">IE Log Otro</td>', false);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', ['seccion' => 'log', 'cell_band' => 'MEDIO']))
+            ->get($screen.'?'.http_build_query(['seccion' => 'log', 'cell_band' => 'MEDIO']))
             ->assertOk()
             ->assertSee('<td class="pad">IE Log Otro</td>', false)
             ->assertDontSee('<td class="pad">IE Log Hurto</td>', false);
@@ -82,7 +83,7 @@ final class ObservatoryRiskLogTest extends TestCase
         $closed->event?->update(['status' => ObservatoryEventStatus::Cerrado]);
 
         $this->actingAs($company)
-            ->get(route('company.observatory.types.index', [
+            ->get($screen.'?'.http_build_query([
                 'seccion' => 'log',
                 'q' => 'Log',
                 'folio' => 'cerrado',
@@ -91,7 +92,7 @@ final class ObservatoryRiskLogTest extends TestCase
             ->assertOk()
             ->assertSee('<td class="pad">IE Log Hurto</td>', false)
             ->assertDontSee('<td class="pad">IE Log Otro</td>', false)
-            ->assertSee('href="'.$clear.'"', false);
+            ->assertSee('href="'.e($clear).'"', false);
     }
 
     private function site(Client $client, string $name, string $dane): Installation

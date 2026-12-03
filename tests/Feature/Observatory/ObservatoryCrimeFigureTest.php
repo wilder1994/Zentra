@@ -22,7 +22,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
         $code = app(CaliComunaLayer::class)->codes()[0];
 
         $this->actingAs($admin)
-            ->get(route('company.observatory.types.index', ['seccion' => 'comunas']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'comunas']))
             ->assertOk()
             ->assertSee('← Volver')
             ->assertDontSee('← Riesgos')
@@ -79,7 +79,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
         $admin = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
 
         $this->actingAs($admin)
-            ->get(route('company.observatory.types.index', ['seccion' => 'comunas']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'comunas']))
             ->assertOk()
             ->assertSee('Guardar')
             ->assertDontSee('Crear delito')
@@ -93,7 +93,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
                 'probabilidad' => 2,
                 'return' => 'comunas',
             ])
-            ->assertRedirect(route('company.observatory.types.index', ['seccion' => 'comunas']));
+            ->assertRedirect(\App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'comunas']));
 
         $type = ObservatoryCrimeType::query()
             ->where('security_company_id', $admin->security_company_id)
@@ -105,7 +105,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
         $this->assertSame(2, (int) $type->probabilidad);
 
         $this->actingAs($admin)
-            ->get(route('company.observatory.types.index', ['seccion' => 'comunas']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'comunas']))
             ->assertOk()
             ->assertSee('Extorsión');
     }
@@ -117,7 +117,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
         $code = app(CaliComunaLayer::class)->codes()[0];
 
         $this->actingAs($admin)
-            ->get(route('company.observatory.types.index', ['seccion' => 'comunas']))
+            ->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'comunas']))
             ->assertOk()
             ->assertSee('Guardar')
             ->assertDontSee('Eliminar')
@@ -138,7 +138,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
                 'is_active' => 1,
                 'return' => 'comunas',
             ])
-            ->assertRedirect(route('company.observatory.types.index', ['seccion' => 'comunas']));
+            ->assertRedirect(\App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'comunas']));
 
         $this->assertSame('Hurtos graves', $type->fresh()->name);
 
@@ -151,14 +151,14 @@ final class ObservatoryCrimeFigureTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('company.observatory.crimes.destroy', $type), ['return' => 'comunas'])
-            ->assertRedirect(route('company.observatory.types.index', ['seccion' => 'comunas']))
+            ->assertRedirect(\App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'comunas']))
             ->assertSessionHasErrors('name');
 
         $this->assertNotNull($type->fresh());
 
         $this->actingAs($admin)
             ->post(route('company.observatory.crimes.archive', $type), ['return' => 'comunas'])
-            ->assertRedirect(route('company.observatory.types.index', ['seccion' => 'comunas']));
+            ->assertRedirect(\App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'comunas']));
 
         $this->assertFalse((bool) $type->fresh()->is_active);
 
@@ -174,7 +174,7 @@ final class ObservatoryCrimeFigureTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('company.observatory.crimes.destroy', $fresh), ['return' => 'comunas'])
-            ->assertRedirect(route('company.observatory.types.index', ['seccion' => 'comunas']))
+            ->assertRedirect(\App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'comunas']))
             ->assertSessionHasNoErrors();
 
         $this->assertNull($fresh->fresh());

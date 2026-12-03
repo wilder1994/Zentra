@@ -61,6 +61,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 2 dic 2026 · El motor de riesgos se queda en Ajustes
+Cuatro pantallas dentro del modal: umbrales y pesos, delitos y reportes, log y cifras por comuna. La pestaña Riesgos sale del Observatorio de empresa. Commit pendiente de anotar.
+
 ### 2 dic 2026 · API keys y motor de riesgos en Ajustes de empresa
 `/company/ajustes` → Observatorio: keys, manuales PDF y Swagger de la empresa. Umbrales, delitos, cifras y log se parametrizan con `company.settings.manage`. `/admin/companies/{id}/integraciones` sigue para plataforma. Docs: `OBSERVATORIO.md`, `CLIENTES-Y-ESTRUCTURA.md`, `HOSTING-VPS.md`. Commit `47e2a01`.
 

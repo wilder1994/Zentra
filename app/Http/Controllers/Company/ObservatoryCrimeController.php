@@ -106,18 +106,18 @@ final class ObservatoryCrimeController extends Controller
         $this->crimes->saveYear($this->companyId($request), $year, $cells);
 
         return redirect()
-            ->route('company.observatory.types.index', [
+            ->to(\App\Support\Company\SettingsCatalog::observatoryRisk(array_filter([
                 'seccion' => 'comunas',
                 'year' => $year,
                 'client_id' => $request->integer('client_id') ?: null,
-            ])
+            ], fn (mixed $value): bool => $value !== null && $value !== '')))
             ->with('success', 'Cifras de '.$year.' guardadas. El mapa de riesgos ya las usa.');
     }
 
     private function backToCrimes(Request $request): RedirectResponse
     {
         return $request->input('return') === 'comunas'
-            ? redirect()->route('company.observatory.types.index', ['seccion' => 'comunas'])
+            ? redirect()->to(\App\Support\Company\SettingsCatalog::observatoryRisk(['seccion' => 'comunas']))
             : back();
     }
 

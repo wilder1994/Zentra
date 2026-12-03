@@ -33,8 +33,14 @@ final class CompanySettingsObservatoryTest extends TestCase
             ->assertSee('Umbrales y pesos', false)
             ->assertSee('Cifras por comuna', false);
 
-        $this->actingAs($admin)->get(route('company.observatory.types.index', ['seccion' => 'motor']))
-            ->assertOk();
+        $this->actingAs($admin)->get(route('company.settings.hub.panel', ['catalog' => 'riesgo-observatorio', 'seccion' => 'motor']))
+            ->assertOk()
+            ->assertSee('Umbrales y pesos', false)
+            ->assertSee('ALPHA_COMUNA', false);
+
+        $this->actingAs($admin)->get(route('company.observatory.events.index'))
+            ->assertOk()
+            ->assertDontSee(route('company.observatory.types.index'), false);
     }
 
     public function test_observatory_operator_cannot_change_risk_parameters(): void

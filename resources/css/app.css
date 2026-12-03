@@ -161,6 +161,10 @@ html[data-theme="light"] .admin-enter-btn:hover {
     width: min(64rem, calc(100vw - 1.5rem));
 }
 
+.settings-hub-stage-wide {
+    width: min(96rem, calc(100vw - 1.5rem));
+}
+
 .settings-hub-scroll {
     min-height: 0;
     overflow-x: hidden;

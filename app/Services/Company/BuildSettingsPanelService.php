@@ -134,15 +134,8 @@ final class BuildSettingsPanelService
             'modalidades' => $this->modalities($companyId),
             'preop' => $this->preop($companyId),
             'integraciones' => app(\App\Http\Controllers\Company\ApiIntegrationController::class)->panelData($companyId, $canManage),
-            'riesgo-observatorio' => [
-                'sections' => [
-                    ['seccion' => '', 'title' => 'Panel', 'text' => 'Las cuatro secciones del motor.'],
-                    ['seccion' => 'motor', 'title' => 'Umbrales y pesos', 'text' => 'Vida media, semáforo y factor de folio cerrado.'],
-                    ['seccion' => 'catalogo', 'title' => 'Delitos y reportes', 'text' => 'Matriz 5×5 de comuna y de sede.'],
-                    ['seccion' => 'comunas', 'title' => 'Cifras por comuna', 'text' => 'Casos del año, comunas y veredas.'],
-                    ['seccion' => 'log', 'title' => 'Log de reportes', 'text' => 'Cruce, decaimiento y aporte por instalación.'],
-                ],
-            ],
+            'riesgo-observatorio' => app(\App\Http\Controllers\Company\ObservatoryEventController::class)
+                ->riskScreen(request(), $companyId),
             default => throw new InvalidArgumentException("Unhandled settings catalog [{$key}]."),
         };
     }

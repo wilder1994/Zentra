@@ -70,8 +70,8 @@ final class SettingsCatalog
                     ],
                     'riesgo-observatorio' => [
                         'label' => 'Motor de riesgos',
-                        'blurb' => 'Umbrales, delitos, matriz 5×5, cifras por comuna y log.',
-                        'route' => 'company.observatory.types.index',
+                        'blurb' => 'Umbrales, delitos y reportes, cifras por comuna y log.',
+                        'route' => 'company.settings.hub',
                     ],
                 ],
             ],
@@ -165,5 +165,14 @@ final class SettingsCatalog
             'group' => self::groupOf($catalogKey),
             'catalog' => $catalogKey,
         ]);
+    }
+
+    /** Pantalla del motor dentro de Ajustes, sin salir al Observatorio. */
+    public static function observatoryRisk(array $query = []): string
+    {
+        return route('company.settings.hub', array_merge([
+            'group' => 'observatorio',
+            'catalog' => 'riesgo-observatorio',
+        ], $query));
     }
 }
