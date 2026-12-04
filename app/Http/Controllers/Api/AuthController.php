@@ -68,6 +68,11 @@ final class AuthController extends Controller
     {
         $user = $request->user()->load('primaryClient');
 
+        $token = $user->currentAccessToken();
+        $abilities = is_object($token) && isset($token->abilities) && is_array($token->abilities)
+            ? array_values($token->abilities)
+            : [];
+
         return response()->json([
             'user' => [
                 'id' => $user->id,
@@ -77,6 +82,7 @@ final class AuthController extends Controller
                 'permissions' => $user->getAllPermissions()->pluck('name'),
                 'client' => $user->primaryClient?->only(['id', 'name', 'slug']),
             ],
+            'api_abilities' => $abilities,
         ]);
     }
 

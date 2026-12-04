@@ -24,7 +24,8 @@
     <li><strong>Endpoints permitidos</strong>: por módulo eliges <em>Sin acceso</em>, <em>Lectura</em> (solo consultar), <em>Lectura y escritura</em> (también crear) o <em>Personalizado</em> (marcas endpoint por endpoint).</li>
     <li><strong>Datos del usuario</strong>: aunque tenga el permiso, la key solo ve los <strong>clientes e instalaciones de su usuario</strong>. Nunca ve datos de otros clientes.</li>
 </ol>
-<p class="note">Lectura incluye listar, ver, exportar eventos y consultar riesgos. No incluye abrir folios ni crear reportes. Esas puertas son de escritura y una key vieja no las gana sola.</p>
+<p class="note">Lectura incluye listar, ver, exportar eventos y consultar riesgos. No incluye abrir folios ni crear reportes. Esas puertas son de escritura y una key vieja no las gana sola. El sistema que recibe la key debe llamar <code>GET /api/auth/me</code> y usar <code>api_abilities</code> como techo: no puede dar a sus usuarios un permiso que esa lista no traiga. <code>*</code> significa todas.</p>
+<p class="note">Para escribir, el usuario de la key no puede ser el administrador de la empresa (<code>company-admin</code>). Ese rol solo consulta y el alta responde 403. Usa un usuario externo o un colaborador.</p>
 
 <h2>4. Vencimiento (opcional)</h2>
 <ul>
@@ -57,4 +58,4 @@
 <pre>curl {{ $baseUrl }}/api/auth/me \
   -H "Authorization: Bearer TU_API_KEY" \
   -H "Accept: application/json"</pre>
-<p>Si responde con los datos del usuario, la key funciona. <code>401</code> = key inválida, revocada o vencida. <code>403</code> = la key no tiene ese permiso o el dato está fuera de su alcance.</p>
+<p>Si responde con los datos del usuario, la key funciona. En esa misma respuesta viene <code>api_abilities</code>: es la lista que el otro sistema debe respetar. <code>401</code> = key inválida, revocada o vencida. <code>403</code> = la key no tiene ese permiso o el dato está fuera de su alcance.</p>

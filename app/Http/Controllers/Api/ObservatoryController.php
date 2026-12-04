@@ -45,6 +45,7 @@ final class ObservatoryController extends Controller
     public function events(Request $request): JsonResponse
     {
         $page = $this->eventQuery($request, $this->filters($request))
+            ->with('reports')
             ->paginate(20)
             ->withQueryString();
 
@@ -66,7 +67,7 @@ final class ObservatoryController extends Controller
     {
         $scope = $this->scope->execute($request->user(), $request->integer('client_id') ?: null);
         $this->assertEventInScope($event, $scope);
-        $event->load(['installation', 'client', 'assignedTo', 'reports.reportType']);
+        $event->load(['installation', 'client', 'assignedTo', 'reports.reportType', 'statusLogs.user']);
 
         return response()->json([
             'event' => $this->present->event($event, true),
@@ -343,6 +344,10 @@ final class ObservatoryController extends Controller
             $query->where('status', $filters['status']);
         }
 
+        if ($filters['updated_since'] !== null) {
+            $query->where('updated_at', '>=', $filters['updated_since']);
+        }
+
         return $query->orderByDesc('opened_at');
     }
 
@@ -440,7 +445,7 @@ final class ObservatoryController extends Controller
     }
 
     /**
-     * @return array{search: string, from: ?string, to: ?string, status: string, client_id: ?int, installation_id: ?int}
+     * @return array{search: string, from: ?string, to: ?string, status: string, client_id: ?int, installation_id: ?int, updated_since: ?string}
      */
     private function filters(Request $request): array
     {
@@ -451,6 +456,7 @@ final class ObservatoryController extends Controller
             'status' => ['nullable', 'string', Rule::enum(ObservatoryEventStatus::class)],
             'client_id' => ['nullable', 'integer'],
             'installation_id' => ['nullable', 'integer'],
+            'updated_since' => ['nullable', 'date'],
         ]);
 
         return [
@@ -460,6 +466,7 @@ final class ObservatoryController extends Controller
             'status' => (string) ($validated['status'] ?? ''),
             'client_id' => isset($validated['client_id']) ? (int) $validated['client_id'] : null,
             'installation_id' => isset($validated['installation_id']) ? (int) $validated['installation_id'] : null,
+            'updated_since' => $validated['updated_since'] ?? null,
         ];
     }
 }

@@ -17,17 +17,18 @@
 <h2>10. Probar los endpoints uno por uno</h2>
 <ol>
     <li>Abre un endpoint, por ejemplo <code>GET /api/observatory/events</code> (Listar eventos).</li>
-    <li>Llena los filtros que necesites (todos son opcionales): estado, fechas, colegio, búsqueda, página.</li>
+    <li>Llena los filtros que necesites (todos son opcionales): estado, fechas, colegio, búsqueda, <code>updated_since</code> y página.</li>
     <li>Pulsa <strong>Ejecutar</strong>.</li>
     <li>Swagger muestra el comando <code>curl</code> enviado (la key aparece como <code>TU_API_KEY</code>), la dirección consultada y la respuesta del servidor.</li>
 </ol>
 <table>
     <tr><th>Endpoint</th><th>Para qué</th><th>Permiso de la key</th></tr>
-    <tr><td><code>GET /api/observatory/events</code></td><td>Listar eventos (folios)</td><td>Eventos: listar, ver y exportar</td></tr>
+    <tr><td><code>GET /api/auth/me</code></td><td>Usuario de la key y <code>api_abilities</code> (techo)</td><td>La key misma</td></tr>
+    <tr><td><code>GET /api/observatory/events</code></td><td>Listar eventos. Acepta <code>updated_since</code>. Cada fila trae <code>contains_minor_media</code> y <code>updated_at</code>. No hay webhook</td><td>Eventos: listar, ver y exportar</td></tr>
     <tr><td><code>GET /api/observatory/events/{id}</code></td><td>Ver un folio con sus reportes</td><td>Eventos: listar, ver y exportar</td></tr>
     <tr><td><code>GET /api/observatory/events/export?format=json|csv</code></td><td>Exportar los mismos filtros del listado. Tope 2000 filas</td><td>Eventos: listar, ver y exportar</td></tr>
-    <tr><td><code>POST /api/observatory/events</code></td><td>Abrir un folio con el primer reporte. Si el mismo colegio y riesgo siguen abiertos dentro de 1 hora, se une (<code>merged</code>)</td><td>Eventos: abrir y actualizar</td></tr>
-    <tr><td><code>PATCH /api/observatory/events/{id}</code></td><td>Cambiar estado (nuevo → en atención → cerrado) y/o responsable. La nota tiene al menos 10 caracteres y queda en la bitácora</td><td>Eventos: abrir y actualizar</td></tr>
+    <tr><td><code>POST /api/observatory/events</code></td><td>Abrir un folio con el primer reporte. Si el mismo colegio y riesgo siguen abiertos dentro de 1 hora, se une (<code>merged</code>). El 201 trae el número de reporte (<code>report.id</code>) y el folio</td><td>Eventos: abrir y actualizar</td></tr>
+    <tr><td><code>PATCH /api/observatory/events/{id}</code></td><td>Cambiar estado (nuevo → en atención → cerrado) y/o responsable de Zentra. La nota tiene al menos 10 caracteres. Una nota sola solo vale si el folio ya está en atención. Un cerrado no se reabre</td><td>Eventos: abrir y actualizar</td></tr>
     <tr><td><code>GET /api/observatory/risks</code></td><td>Banda, R final y alertas sin acuse. No cambia umbrales</td><td>Riesgos y alertas</td></tr>
     <tr><td><code>GET /api/observatory/board</code></td><td>Cifras del tablero</td><td>Tablero (cifras)</td></tr>
     <tr><td><code>GET /api/observatory/sites</code></td><td>Colegios e instalaciones del alcance</td><td>Colegios e instalaciones</td></tr>
@@ -47,6 +48,8 @@
       "title": "Hurto",
       "opened_at": "2026-10-06T10:10:22-05:00",
       "reports_count": 2,
+      "contains_minor_media": false,
+      "updated_at": "2026-10-06T11:00:00-05:00",
       "installation": { "name": "IE Santa Librada", "dane_code": "176001000201" },
       "client": { "name": "Palmas del Ingenio" }
     }
@@ -58,8 +61,8 @@
 <table>
     <tr><th>Código</th><th>Qué significa</th><th>Qué hacer</th></tr>
     <tr><td><code>200</code></td><td>Todo bien: llegaron los datos.</td><td>Nada.</td></tr>
-    <tr><td><code>201</code></td><td>Se creó el reporte (o se unió a un folio abierto del mismo colegio y tipo).</td><td>Guardar el folio que devuelve.</td></tr>
+    <tr><td><code>201</code></td><td>Se creó el reporte (o se unió a un folio abierto del mismo colegio y tipo).</td><td>Guardar <code>report.id</code> (número de reporte) y <code>folio</code>.</td></tr>
     <tr><td><code>401</code></td><td>La key es inválida, fue revocada o regenerada, o venció.</td><td>Pedir una key nueva a soporte.</td></tr>
-    <tr><td><code>403</code></td><td>La key no tiene ese permiso (<code>code: api_key_ability</code>) o el dato está fuera de su alcance.</td><td>Revisar el permiso con soporte o usar un colegio del alcance.</td></tr>
+    <tr><td><code>403</code></td><td>La key no tiene ese permiso (<code>code: api_key_ability</code>), el usuario es el administrador de la empresa (solo consulta) o el dato está fuera de su alcance.</td><td>Revisar el permiso y el usuario de la key, o usar un colegio del alcance.</td></tr>
     <tr><td><code>422</code></td><td>Faltan datos o están mal (p. ej. texto muy corto, tipo inexistente).</td><td>Leer <code>errors</code> en la respuesta y corregir.</td></tr>
 </table>

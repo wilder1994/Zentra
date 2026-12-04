@@ -94,13 +94,20 @@ Cuatro celdas compactas: mapa, ficha, novedades y bitácora, con el verde del si
 
 Para el software de Secretaría (u otro sistema). La **API key** la crea el administrador de empresa en **Ajustes → Observatorio → API keys** (`/company/ajustes`, permiso `company.settings.manage`) o el súper admin en la ficha de empresa → **Integraciones API** (`/admin/companies/{id}/integraciones`). Es de un usuario de la empresa (existente o externo colaborador con Observatorio en Ver, en toda la empresa o en clientes elegidos) y solo abre los endpoints marcados. Encabezado `Authorization: Bearer <key>`. Sin el permiso: 403 `code=api_key_ability`; revocada o vencida: 401. Una key vieja no gana sola escritura ni `observatory.risks.read`: hay que regenerarla o crear otra. `last_used_at` queda en la key aunque se revoque. El token personal (`POST /api/auth/login`) sigue funcionando. No censo ni portería.
 
+El primer llamado de una integración es `GET /api/auth/me`. La respuesta trae `api_abilities`: esas cadenas son el techo de la key. `*` significa todas. El sistema que se conecta reparte a sus usuarios un subconjunto de ese techo; no inventa permisos que la key no tiene. Si `api_abilities` no viene, la key es de una versión anterior y hay que regenerarla.
+
+La key de escritura no puede pertenecer al rol `company-admin`. Ese usuario solo consulta: `POST /api/observatory/events` y `POST /api/observatory/reports` responden 403 con el texto «La empresa solo consulta el Observatorio.». El usuario externo que crea Zentra es `colaborador`.
+
+No hay webhook del Observatorio. El de WhatsApp (`/api/webhooks/meta`) no abre folios. Para enterarse de cambios se consulta `GET /api/observatory/events?updated_since=` con fecha ISO (`updated_at` mayor o igual). El listado ya trae `contains_minor_media` y `updated_at`; no hace falta pedir el detalle de cada folio solo por esa marca. Cada página trae 20 eventos: el corte completo se arma recorriendo `page` hasta `meta.last_page`.
+
 | Método | Ruta | Scope | Quién |
 |--------|------|--------|--------|
-| GET | `/api/observatory/events` | `observatory.events.read` | Secretaría, rector/apoyo (sus instalaciones), empresa |
+| GET | `/api/auth/me` | la key | Devuelve el usuario y `api_abilities` |
+| GET | `/api/observatory/events` | `observatory.events.read` | Secretaría, rector/apoyo (sus instalaciones), empresa. Filtros del listado más `updated_since`. Cada fila trae `contains_minor_media` y `updated_at` |
 | GET | `/api/observatory/events/{id}` | `observatory.events.read` | Igual. Si el reporte es de un menor, oculta nombre, teléfono, fotos, video y GPS (`contains_minor_media`) |
-| GET | `/api/observatory/events/export` | `observatory.events.read` | Mismos filtros del listado. JSON o CSV. Tope 2000 filas (`X-Export-Limit`, `X-Export-Truncated`) |
-| POST | `/api/observatory/events` | `observatory.events.write` | Abre folio. Misma unión de 1 h (mismo colegio y riesgo). La empresa no |
-| PATCH | `/api/observatory/events/{id}` | `observatory.events.write` | Estado nuevo → en atención → cerrado, y/o responsable. Nota de al menos 10 caracteres. Un cerrado no se reabre |
+| GET | `/api/observatory/events/export` | `observatory.events.read` | Mismos filtros del listado, incluido `updated_since`. JSON o CSV. Tope 2000 filas (`X-Export-Limit`, `X-Export-Truncated`) |
+| POST | `/api/observatory/events` | `observatory.events.write` | Abre folio. Misma unión de 1 h (mismo colegio y riesgo). La empresa no. `201`: `folio`, `merged` y `report` con `id` (número de reporte), `event_id`, `folio` y `merged` |
+| PATCH | `/api/observatory/events/{id}` | `observatory.events.write` | Estado nuevo → en atención → cerrado, y/o responsable (`assigned_to_user_id` de un usuario de Zentra que cubra el colegio). `nota` de al menos 10 caracteres. Una nota sin cambio de estado solo se acepta si el folio ya está en atención. Un cerrado no se reabre. `200`: `{ "event": { ... } }` |
 | GET | `/api/observatory/board` | `observatory.board.read` | Cifras. No cambia umbrales |
 | GET | `/api/observatory/sites` | `observatory.sites.read` | Colegios e instalaciones del alcance |
 | GET | `/api/observatory/risks` | `observatory.risks.read` | Banda, R final y alertas sin acuse. No cambia el motor |
@@ -108,9 +115,9 @@ Para el software de Secretaría (u otro sistema). La **API key** la crea el admi
 | GET | `/api/observatory/openapi.json` | sesión de Ajustes o key `observatory.*` | Contrato. Ya no es público y no envía CORS `*` |
 | GET | `/docs/observatory` | `company.settings.view` o `manage`, o súper admin | Swagger |
 
-Alumno o vecino menor de edad no puede ir anónimo y exige `minor_treatment_accepted`. El POST de folio reutiliza el mismo servicio que el reporte y no crea folio vacío.
+Alumno o vecino menor de edad no puede ir anónimo y exige `minor_treatment_accepted`. El POST de folio reutiliza el mismo servicio que el reporte y no crea folio vacío. El número que se muestra al usuario es `RP-` más el `id` del reporte, rellenado a 6 dígitos, y el folio `EV-` que viene en `folio`. Hay que guardar los dos.
 
-Esa API no es el webhook de WhatsApp. La key sale de Ajustes o de Integraciones API; el webhook entra solo y no crea folios.
+Esa API no es el webhook de WhatsApp. La key sale de Ajustes o de Integraciones API; el webhook entra solo y no crea folios. El contrato vivo es `GET /api/observatory/openapi.json` y los PDF de Ajustes → Observatorio → API keys.
 
 ## WhatsApp (buzón)
 

@@ -17,14 +17,16 @@ final class BuildObservatoryOpenApiSpec
             'openapi' => '3.0.3',
             'info' => [
                 'title' => 'Zentra Observatorio API',
-                'version' => '1.0.0',
+                'version' => '1.1.0',
                 'description' => implode("\n\n", [
                     'Eventos y riesgos escolares del **Observatorio**. No incluye censo, portería ni facturación.',
                     'Autenticación: **API key** entregada por soporte de Zentra. En cada petición: `Authorization: Bearer {api_key}` y `Accept: application/json`. En esta página: botón **Autorizar** → pega la key (sin la palabra «Bearer»).',
-                    'Alcance: la key solo entra a los endpoints que se le dieron y solo ve los clientes y colegios de su usuario.',
+                    'Primer llamado: `GET /api/auth/me`. `api_abilities` es el techo de la key. `*` significa todas. El sistema integrado reparte a sus usuarios solo un subconjunto de esa lista.',
+                    'Alcance: la key solo entra a los endpoints que se le dieron y solo ve los clientes y colegios de su usuario. El usuario `company-admin` no puede abrir reportes: responde 403 «La empresa solo consulta el Observatorio.».',
+                    'Sincronización: no hay webhook de folios. Se consulta `GET /api/observatory/events?updated_since=` (fecha ISO, `updated_at` mayor o igual). El listado ya incluye `contains_minor_media` y `updated_at`.',
                     'Duración: una key sin fecha de vencimiento funciona hasta que se revoque o regenere; con fecha, deja de funcionar al pasar ese día.',
-                    'Respuestas en JSON. `401` = key inválida, revocada o vencida. `403` = la key no tiene ese permiso (`code: api_key_ability`) o el dato está fuera de su alcance.',
-                    'Un reporte nuevo se une al folio abierto del mismo colegio y riesgo endógeno si el último de ese riesgo tiene menos de 1 hora.',
+                    'Respuestas en JSON. `401` = key inválida, revocada o vencida. `403` = la key no tiene ese permiso (`code: api_key_ability`), el usuario es la empresa que solo consulta, o el dato está fuera de su alcance.',
+                    'Un reporte nuevo se une al folio abierto del mismo colegio y riesgo endógeno si el último de ese riesgo tiene menos de 1 hora. El `201` trae `report.id` (número de reporte) y `folio`.',
                 ]),
             ],
             'servers' => [
@@ -55,10 +57,28 @@ final class BuildObservatoryOpenApiSpec
                         ],
                     ],
                 ],
+                '/api/auth/me' => [
+                    'get' => [
+                        'tags' => ['Sesión'],
+                        'summary' => 'Techo de la API key',
+                        'operationId' => 'observatoryMe',
+                        'responses' => [
+                            '200' => $this->jsonResponse('Usuario de la key y habilidades del token', [
+                                'api_abilities' => [
+                                    'type' => 'array',
+                                    'items' => ['type' => 'string'],
+                                    'description' => 'Habilidades Sanctum de esta key. `*` significa todas.',
+                                ],
+                            ]),
+                            '401' => $this->error(401, 'Key inválida, revocada o vencida'),
+                        ],
+                    ],
+                ],
                 '/api/observatory/events' => [
                     'get' => [
                         'tags' => ['Observatorio'],
                         'summary' => 'Listar eventos',
+                        'description' => '20 eventos por página. El corte completo se recorre con `page` hasta `meta.last_page`. `updated_since` filtra por `updated_at`.',
                         'operationId' => 'listObservatoryEvents',
                         'parameters' => [
                             $this->query('status', 'nuevo | en_atencion | cerrado'),
@@ -67,6 +87,7 @@ final class BuildObservatoryOpenApiSpec
                             $this->query('installation_id', 'Filtrar por colegio', 'integer'),
                             $this->query('q', 'Buscar instalación, DANE o título'),
                             $this->query('client_id', 'Solo empresa: acotar a un cliente', 'integer'),
+                            $this->query('updated_since', 'ISO 8601. Solo eventos con updated_at mayor o igual'),
                             $this->query('page', 'Página', 'integer'),
                         ],
                         'responses' => [
@@ -116,6 +137,7 @@ final class BuildObservatoryOpenApiSpec
                             $this->query('installation_id', 'Filtrar por colegio', 'integer'),
                             $this->query('q', 'Buscar instalación, DANE o título'),
                             $this->query('client_id', 'Solo empresa: acotar a un cliente', 'integer'),
+                            $this->query('updated_since', 'ISO 8601. Solo eventos con updated_at mayor o igual'),
                         ],
                         'responses' => [
                             '200' => ['description' => 'Archivo JSON o CSV'],
@@ -143,7 +165,7 @@ final class BuildObservatoryOpenApiSpec
                         'tags' => ['Observatorio'],
                         'summary' => 'Estado o responsable',
                         'operationId' => 'updateObservatoryEvent',
-                        'description' => 'Requiere «Eventos: abrir y actualizar». El estado solo avanza de nuevo a en atención y de en atención a cerrado. La nota es obligatoria. Cada cambio queda en la bitácora. El responsable debe cubrir el cliente y la instalación.',
+                        'description' => 'Requiere «Eventos: abrir y actualizar». El estado solo avanza de nuevo a en atención y de en atención a cerrado. `nota` es obligatoria (mínimo 10). Una nota sin cambio de estado solo se guarda si el folio ya está en atención. Un cerrado no se reabre. `assigned_to_user_id` es un id de usuario de Zentra que cubra el colegio, no un id del sistema integrado. Cada cambio queda en la bitácora.',
                         'parameters' => [
                             ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']],
                         ],
@@ -273,6 +295,8 @@ final class BuildObservatoryOpenApiSpec
                             'closed_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                             'assigned_to' => ['type' => 'object', 'nullable' => true],
                             'reports_count' => ['type' => 'integer'],
+                            'contains_minor_media' => ['type' => 'boolean', 'description' => 'Algún reporte del folio tiene fotos o video de un menor. El listado ya lo trae.'],
+                            'updated_at' => ['type' => 'string', 'format' => 'date-time'],
                             'installation' => ['$ref' => '#/components/schemas/Site'],
                             'client' => ['$ref' => '#/components/schemas/Client'],
                         ],
@@ -353,9 +377,9 @@ final class BuildObservatoryOpenApiSpec
                     'CreatedReport' => [
                         'type' => 'object',
                         'properties' => [
-                            'id' => ['type' => 'integer'],
+                            'id' => ['type' => 'integer', 'description' => 'Número de reporte. Se muestra como RP- más este id, rellenado a 6 dígitos.'],
                             'event_id' => ['type' => 'integer'],
-                            'folio' => ['type' => 'string'],
+                            'folio' => ['type' => 'string', 'description' => 'Folio del evento, por ejemplo EV-000012.'],
                             'merged' => ['type' => 'boolean'],
                         ],
                     ],

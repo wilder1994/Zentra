@@ -6,6 +6,7 @@ namespace App\Services\Observatory;
 
 use App\Models\Installation;
 use App\Models\ObservatoryEvent;
+use App\Models\ObservatoryEventStatusLog;
 use App\Models\ObservatoryReport;
 use App\Support\Observatory\RiskMath;
 
@@ -27,6 +28,8 @@ final class PresentObservatoryApiService
             'reports_count' => $event->relationLoaded('reports')
                 ? $event->reports->count()
                 : (int) ($event->reports_count ?? $event->reports()->count()),
+            'contains_minor_media' => $this->containsMinorMedia($event),
+            'updated_at' => $event->updated_at?->toIso8601String(),
             'assigned_to' => $event->assignedTo ? [
                 'id' => (int) $event->assignedTo->id,
                 'name' => $event->assignedTo->name,
@@ -40,13 +43,36 @@ final class PresentObservatoryApiService
         ];
 
         if ($withReports) {
+            $event->loadMissing(['reports.reportType', 'statusLogs.user']);
             $payload['reports'] = $event->reports
                 ->map(fn (ObservatoryReport $report): array => $this->report($report))
+                ->values()
+                ->all();
+            $payload['status_logs'] = $event->statusLogs
+                ->map(fn (ObservatoryEventStatusLog $log): array => [
+                    'from_status' => $log->from_status?->value,
+                    'to_status' => $log->to_status?->value,
+                    'note' => $log->note,
+                    'user' => $log->user?->name,
+                    'created_at' => $log->created_at?->toIso8601String(),
+                ])
                 ->values()
                 ->all();
         }
 
         return $payload;
+    }
+
+    private function containsMinorMedia(ObservatoryEvent $event): bool
+    {
+        if (! $event->relationLoaded('reports')) {
+            return false;
+        }
+
+        return $event->reports->contains(function (ObservatoryReport $report): bool {
+            return $report->is_adult === false
+                && ($report->photoUrls() !== [] || $report->videoUrl() !== null);
+        });
     }
 
     private function band(ObservatoryReport $report): string

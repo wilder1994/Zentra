@@ -61,6 +61,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 3 dic 2026 · Contrato de la API para un sistema nuevo
+`GET /api/auth/me` devuelve `api_abilities`. El listado filtra con `updated_since` y ya trae `contains_minor_media`. El alta responde número de reporte y folio. No hay webhook de folios. Manuales, `OBSERVATORIO.md`, Swagger y este corte de hosting quedaron con ese contrato.
+
 ### 3 dic 2026 · API keys y motor en página completa
 Dejan el modal de Ajustes. El buscador de cifras oculta columnas y Enter no guarda. La matriz 5×5 explica los saltos del producto 1–5 × 1–5. Commit `c8972d5`.
 

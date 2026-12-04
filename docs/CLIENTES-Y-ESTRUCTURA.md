@@ -93,7 +93,7 @@ Instalaciones, puertas y puestos se gestionan en **una** tarjeta por instalació
 
 ### Ajustes empresa (`/company/ajustes`)
 
-Hub con 4 bloques (Empresa · Clientes/sitio · Observatorio · App de campo). Cada catálogo abre en modal (lista + alta). Observatorio tiene **API keys** y **Motor de riesgos**. Esas dos tarjetas abren página completa (`/company/ajustes/integraciones` y `/company/ajustes/riesgos`). El motor muestra umbrales y pesos, delitos y reportes, log y cifras por comuna. No sale al módulo Observatorio. Ver exige `company.settings.view`; cambiar, `company.settings.manage`. Los índices viejos redirigen al hub; los POST llevan `_settings_hub` y vuelven al mismo catálogo.
+Hub con 4 bloques (Empresa · Clientes/sitio · Observatorio · App de campo). Cada catálogo abre en modal (lista + alta). Observatorio tiene **API keys** (manuales PDF y Swagger: el techo sale de `GET /api/auth/me` → `api_abilities`) y **Motor de riesgos**. Esas dos tarjetas abren página completa (`/company/ajustes/integraciones` y `/company/ajustes/riesgos`). El motor muestra umbrales y pesos, delitos y reportes, log y cifras por comuna. No sale al módulo Observatorio. Ver exige `company.settings.view`; cambiar, `company.settings.manage`. Los índices viejos redirigen al hub; los POST llevan `_settings_hub` y vuelven al mismo catálogo.
 
 ---
 
