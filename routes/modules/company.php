@@ -69,6 +69,9 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
         Route::get('/observatory/live.json', [ObservatoryEventController::class, 'live'])
             ->middleware('permission:observatory.view')
             ->name('observatory.live');
+        Route::get('/observatory/events/rows.json', [ObservatoryEventController::class, 'rows'])
+            ->middleware('permission:observatory.view')
+            ->name('observatory.events.rows');
         Route::get('/observatory/tablero.pptx', [ObservatoryEventController::class, 'export'])
             ->middleware('permission:observatory.view')
             ->name('observatory.board.export');

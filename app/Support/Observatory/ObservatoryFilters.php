@@ -104,6 +104,39 @@ final readonly class ObservatoryFilters
         );
     }
 
+    /**
+     * Día o minuto que el texto de la lista muestra («11/12/2026», «11/12/2026 15:26»).
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    private static function openedWindow(string $term): ?array
+    {
+        $term = trim($term);
+        $format = null;
+        if (preg_match('/^\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{2}$/', $term) === 1) {
+            $format = '!d/m/Y H:i';
+        } elseif (preg_match('/^\d{1,2}\/\d{1,2}\/\d{4}$/', $term) === 1) {
+            $format = '!d/m/Y';
+        }
+        if ($format === null) {
+            return null;
+        }
+        try {
+            $parsed = CarbonImmutable::createFromFormat($format, $term, (string) config('app.timezone'));
+        } catch (\Throwable) {
+            return null;
+        }
+        $errors = CarbonImmutable::getLastErrors();
+        $clean = $errors === false || (($errors['warning_count'] ?? 0) === 0 && ($errors['error_count'] ?? 0) === 0);
+        if ($parsed instanceof CarbonImmutable && $clean) {
+            $minute = str_contains($format, 'H:i');
+
+            return [$minute ? $parsed->startOfMinute() : $parsed->startOfDay(), $minute ? $parsed->endOfMinute() : $parsed->endOfDay()];
+        }
+
+        return null;
+    }
+
     /** @return array{0: string, 1: string} */
     public static function period(?string $from, ?string $to): array
     {
@@ -150,16 +183,36 @@ final readonly class ObservatoryFilters
         $term = $this->search;
         $folio = preg_match('/^\s*(?:ev[-\s]?)?0*(\d{1,9})\s*$/i', $term, $m) === 1 ? (int) $m[1] : null;
 
-        return $query->where(function (Builder $inner) use ($term, $folio, $withClient): void {
-            $inner->where('title', 'like', '%'.$term.'%')
-                ->orWhereHas('reports', fn (Builder $r) => $r->where('body', 'like', '%'.$term.'%'))
-                ->orWhereHas('installation', fn (Builder $i) => $i->where('name', 'like', '%'.$term.'%')
-                    ->orWhere('dane_code', 'like', '%'.$term.'%'));
+        $like = '%'.$term.'%';
+        $fold = mb_strtolower(strtr($term, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']));
+        $statuses = [];
+        foreach (ObservatoryEventStatus::cases() as $case) {
+            $label = mb_strtolower(strtr($case->label(), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']));
+            if ($fold !== '' && (str_contains($label, $fold) || str_contains($case->value, $fold))) {
+                $statuses[] = $case->value;
+            }
+        }
+        $opened = self::openedWindow($term);
+
+        return $query->where(function (Builder $inner) use ($term, $like, $folio, $withClient, $statuses, $opened): void {
+            $inner->where('title', 'like', $like)
+                ->orWhereHas('reports', fn (Builder $r) => $r->where('body', 'like', $like)
+                    ->orWhere('kind', 'like', $like))
+                ->orWhereHas('installation', fn (Builder $i) => $i->where('name', 'like', $like)
+                    ->orWhere('dane_code', 'like', $like))
+                ->orWhereHas('latestReport.reportType', fn (Builder $t) => $t->where('name', 'like', $like))
+                ->orWhereRaw("DATE_FORMAT(opened_at, '%d/%m/%Y %H:%i') LIKE ?", [$like]);
             if ($withClient) {
-                $inner->orWhereHas('client', fn (Builder $c) => $c->where('name', 'like', '%'.$term.'%'));
+                $inner->orWhereHas('client', fn (Builder $c) => $c->where('name', 'like', $like));
             }
             if ($folio !== null) {
                 $inner->orWhere('id', $folio);
+            }
+            if ($statuses !== []) {
+                $inner->orWhereIn('status', $statuses);
+            }
+            if ($opened !== null) {
+                $inner->orWhereBetween('opened_at', $opened);
             }
         });
     }

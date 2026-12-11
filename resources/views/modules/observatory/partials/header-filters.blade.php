@@ -6,6 +6,13 @@
 <form method="GET" action="{{ $action }}" class="flex flex-wrap items-end gap-2" id="observatory-filter">
     <input type="hidden" name="vista" value="{{ $vista }}">
     @include('modules.company.supervision.partials.period-picker', ['from' => $filters->from, 'to' => $filters->to])
+    @if ($vista === 'eventos')
+        <label class="shrink-0">
+            <span class="block text-xs text-slate-500">Buscar</span>
+            <input type="search" data-obs-list-search placeholder="Folio, sede, estado, fecha…" autocomplete="off"
+                   class="mt-1 h-9 w-56 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-600">
+        </label>
+    @endif
     @include('modules.observatory.partials.filters-panel', [
         'filters' => $filters,
         'filterOptions' => $filterOptions,
@@ -60,6 +67,17 @@
         @keyframes obs-pptx-spin { to { transform: rotate(360deg); } }
     </style>
     <script>
+        document.querySelectorAll('[data-obs-list-search]').forEach((input) => {
+            input.addEventListener('input', () => {
+                window.dispatchEvent(new CustomEvent('observatory-list-search', { detail: input.value }));
+            });
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                }
+            });
+        });
+
         document.querySelectorAll('[data-pptx]').forEach((button) => {
             button.addEventListener('click', async (event) => {
                 event.preventDefault();

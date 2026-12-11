@@ -162,6 +162,7 @@
      @if ($observatoryLiveUrl)
          x-data="opsLivePage"
          data-live-url="{{ $observatoryLiveUrl }}"
+         data-rows-url="{{ $eventRowsUrl ?? '' }}"
          data-trail-url="{{ $observatoryTrailUrl ?? '' }}"
          data-positions-url="{{ $observatoryPositionsUrl ?? '' }}"
          data-show-client="{{ $showClientColumn ? '1' : '0' }}"
@@ -369,6 +370,8 @@
             @endif
         </div>
     @else
+        <p x-show="listQuery" x-cloak class="text-xs text-slate-400"
+           x-text="truncated ? 'Hay más de 1000. Afine el texto.' : (events.length + (events.length === 1 ? ' folio' : ' folios'))"></p>
         <div class="rounded-xl border border-slate-800 overflow-hidden bg-slate-900/80">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-950/60 text-xs uppercase tracking-wide text-slate-500">
@@ -402,7 +405,8 @@
                             </tr>
                         </template>
                         <tr x-show="!events.length">
-                            <td colspan="{{ $showClientColumn ? 7 : 6 }}" class="px-4 py-10 text-center text-sm text-slate-500">Aún no hay reportes.</td>
+                            <td colspan="{{ $showClientColumn ? 7 : 6 }}" class="px-4 py-10 text-center text-sm text-slate-500"
+                                x-text="listQuery ? 'Ningún folio coincide.' : 'Aún no hay reportes.'"></td>
                         </tr>
                     @else
                         @forelse ($events as $event)
@@ -429,7 +433,7 @@
             </table>
         </div>
         @if ($events->hasPages())
-            <div>{{ $events->links() }}</div>
+            <div x-show="!listQuery">{{ $events->links() }}</div>
         @endif
     @endif
     </div>

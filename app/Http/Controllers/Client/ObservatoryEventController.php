@@ -96,6 +96,26 @@ final class ObservatoryEventController extends Controller
         ));
     }
 
+    public function rows(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', ObservatoryEvent::class);
+
+        $clientId = (int) $this->tenantContext->clientId();
+        abort_unless($clientId > 0, 403);
+        $allowed = $this->tenantContext->installationIds();
+        $filters = ObservatoryFilters::fromRequest($request, null, $clientId, $allowed);
+        $siteIds = $filters->siteIds(null, $allowed);
+        $rows = $this->eventsQuery(app(BuildObservatoryBoardService::class), $clientId, $siteIds, $filters)
+            ->limit(PresentObservatoryLiveService::ROW_CAP + 1)
+            ->get();
+
+        return response()->json(app(PresentObservatoryLiveService::class)->capped(
+            $rows,
+            'client.observatory.events.show',
+            false,
+        ));
+    }
+
     public function shiftPositions(Request $request): JsonResponse
     {
         $this->authorize('viewAny', ObservatoryEvent::class);

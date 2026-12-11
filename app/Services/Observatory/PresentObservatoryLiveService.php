@@ -7,9 +7,11 @@ namespace App\Services\Observatory;
 use App\Models\ObservatoryEvent;
 use App\Models\RiskModelParameter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 final class PresentObservatoryLiveService
 {
+    public const ROW_CAP = 1000;
     /**
      * @param  array<string, mixed>  $board
      * @param  array<string, mixed>  $map
@@ -43,18 +45,47 @@ final class PresentObservatoryLiveService
             ],
             'bubbles' => $map['bubbles'] ?? [],
             'shifts' => $map['shifts'] ?? [],
-            'events' => collect($events->items())->map(function (ObservatoryEvent $event) use ($showRoute, $withClient): array {
-                return [
-                    'id' => $event->id,
-                    'folio' => $event->folio(),
-                    'site' => $event->installation?->name,
-                    'client' => $withClient ? $event->client?->name : null,
-                    'type' => $event->kindLabel(),
-                    'status' => $event->statusLabel(),
-                    'opened' => $event->opened_at?->format('d/m/Y H:i'),
-                    'url' => route($showRoute, $event),
-                ];
-            })->values()->all(),
+            'events' => $this->eventRows($events->items(), $showRoute, $withClient),
+        ];
+    }
+
+    /**
+     * @param  iterable<int, ObservatoryEvent>  $events
+     * @return list<array{id: int, folio: string, site: ?string, client: ?string, type: string, status: string, opened: ?string, url: string}>
+     */
+    public function eventRows(iterable $events, string $showRoute, bool $withClient): array
+    {
+        $rows = [];
+        foreach ($events as $event) {
+            if (! $event instanceof ObservatoryEvent) {
+                continue;
+            }
+            $rows[] = [
+                'id' => $event->id,
+                'folio' => $event->folio(),
+                'site' => $event->installation?->name,
+                'client' => $withClient ? $event->client?->name : null,
+                'type' => $event->kindLabel(),
+                'status' => $event->statusLabel(),
+                'opened' => $event->opened_at?->timezone((string) config('app.timezone'))->format('d/m/Y H:i'),
+                'url' => route($showRoute, $event),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  Collection<int, ObservatoryEvent>  $rows
+     * @return array{events: list<array<string, mixed>>, truncated: bool}
+     */
+    public function capped(Collection $rows, string $showRoute, bool $withClient): array
+    {
+        $truncated = $rows->count() > self::ROW_CAP;
+
+        return [
+            'events' => $this->eventRows($truncated ? $rows->take(self::ROW_CAP) : $rows, $showRoute, $withClient),
+            'truncated' => $truncated,
         ];
     }
 

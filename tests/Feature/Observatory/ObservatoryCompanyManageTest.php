@@ -45,6 +45,24 @@ final class ObservatoryCompanyManageTest extends TestCase
             ->get(route('company.observatory.events.index', ['vista' => 'eventos', 'status' => ObservatoryEventStatus::Cerrado->value]))
             ->assertOk()
             ->assertViewHas('events', fn ($events): bool => $this->sitesOf($events) === []);
+
+        $this->actingAs($company)
+            ->get(route('company.observatory.events.index', ['vista' => 'eventos']))
+            ->assertOk()
+            ->assertSee('data-obs-list-search', false);
+
+        $this->actingAs($company)
+            ->getJson(route('company.observatory.events.rows', ['q' => 'Nuevo']))
+            ->assertOk()
+            ->assertJsonPath('truncated', false)
+            ->assertJsonFragment(['site' => 'IE Santa Librada'])
+            ->assertJsonFragment(['site' => 'IE Republica del Peru']);
+
+        $this->actingAs($company)
+            ->getJson(route('company.observatory.events.rows', ['q' => 'Santa Librada']))
+            ->assertOk()
+            ->assertJsonCount(1, 'events')
+            ->assertJsonPath('events.0.site', 'IE Santa Librada');
     }
 
     public function test_company_admin_attends_event(): void

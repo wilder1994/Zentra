@@ -1,6 +1,8 @@
 # Hosting VPS (Zentra)
 
-**Última actualización:** 3 diciembre 2026
+**Última actualización:** 11 diciembre 2026
+
+Corte 11 dic 2026 (buscador de la lista de eventos): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. En Eventos el encabezado es periodo, buscar y filtros. Buscar pide `GET /company/observatory/events/rows.json` (y la de cliente) y pinta coincidencias de todos los folios del periodo sin recargar. Tope 1000.
 
 Corte 3 dic 2026 (contrato de integración del Observatorio): **sin migrate** y sin seeder. Pull de los PHP de la API y de las vistas de manuales + `view:cache`. `GET /api/auth/me` devuelve `api_abilities`. El listado acepta `updated_since` y cada evento trae `contains_minor_media` y `updated_at`. No hay webhook de folios. El usuario `company-admin` sigue sin poder abrir reportes.
 

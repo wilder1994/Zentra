@@ -53,6 +53,12 @@ export function opsLivePage() {
         url: '',
         showClient: false,
         events: [],
+        pageEvents: [],
+        rowsUrl: '',
+        listQuery: '',
+        listTimer: null,
+        listToken: 0,
+        truncated: false,
         shifts: [],
         bubbles: [],
         board: {},
@@ -62,12 +68,17 @@ export function opsLivePage() {
         shiftsKey: '',
         init() {
             this.url = this.$el.dataset.liveUrl || '';
+            this.rowsUrl = this.$el.dataset.rowsUrl || '';
             this.showClient = this.$el.dataset.showClient === '1';
             try {
                 this.events = JSON.parse(this.$el.dataset.events || '[]');
             } catch {
                 this.events = [];
             }
+            this.pageEvents = this.events.slice();
+            window.addEventListener('observatory-list-search', (event) => {
+                this.queueListSearch(String(event.detail || ''));
+            });
             try {
                 this.shifts = JSON.parse(this.$el.dataset.shifts || '[]');
             } catch {
@@ -251,6 +262,49 @@ export function opsLivePage() {
 
             return 'border-indigo-500/40 bg-slate-950/70';
         },
+        queueListSearch(text) {
+            const query = text.trim();
+            this.listQuery = query;
+            clearTimeout(this.listTimer);
+            if (query === '') {
+                this.truncated = false;
+                this.events = this.pageEvents.slice();
+                return;
+            }
+            this.listTimer = setTimeout(() => this.fetchList(query), 250);
+        },
+        async fetchList(query) {
+            if (!this.rowsUrl) {
+                return;
+            }
+            const token = ++this.listToken;
+            const url = new URL(this.rowsUrl, window.location.origin);
+            const current = new URL(window.location.href);
+            ['from', 'to', 'status', 'type', 'comuna', 'installation_id', 'client_id'].forEach((key) => {
+                const value = current.searchParams.get(key);
+                if (value) {
+                    url.searchParams.set(key, value);
+                }
+            });
+            url.searchParams.set('q', query);
+            try {
+                const res = await fetch(url, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+                if (token !== this.listToken || this.listQuery !== query) {
+                    return;
+                }
+                if (!res.ok) {
+                    return;
+                }
+                const data = await res.json();
+                this.events = Array.isArray(data.events) ? data.events : [];
+                this.truncated = Boolean(data.truncated);
+            } catch {
+                // se reintenta al seguir escribiendo
+            }
+        },
         async refresh() {
             if (!this.url) {
                 return;
@@ -269,7 +323,10 @@ export function opsLivePage() {
                     return;
                 }
                 const data = await res.json();
-                this.events = Array.isArray(data.events) ? data.events : this.events;
+                if (this.listQuery === '') {
+                    this.events = Array.isArray(data.events) ? data.events : this.events;
+                    this.pageEvents = this.events.slice();
+                }
                 if (data.board && typeof data.board === 'object') {
                     this.board = { ...this.board, ...data.board };
                 }
