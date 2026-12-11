@@ -416,7 +416,29 @@ html[data-theme="light"] .company-alert-tile {
     border-color: #fb7185;
     box-shadow: 0 0 0 1px #fb7185, 0 0 14px rgb(244 63 94 / 0.45);
 }
-.obs-pin-share { margin-top: 6px; }
+.obs-pin-share {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.obs-pin-share .obs-pin-folios { margin-top: 0; margin-left: auto; }
+button.obs-pin-folios {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+}
+.obs-pin-empty {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ui-muted);
+}
 .ops-obs-toast {
     border-color: #fb7185;
     animation: ops-neon 1.15s ease-in-out infinite;

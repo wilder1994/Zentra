@@ -139,6 +139,12 @@ function pinCard(position, html, onClose, lift) {
             event.stopPropagation();
             onClose();
         });
+        div.querySelector('[data-obs-empty]')?.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const note = div.querySelector('[data-obs-empty-msg]');
+            if (note) note.hidden = false;
+        });
         this.node = div;
         div.style.setProperty('--obs-pin-lift', `${lift}px`);
         this.getPanes().floatPane.appendChild(div);
@@ -890,6 +896,7 @@ export function observatoryMap(cfg) {
                 lat: site.lat,
                 lng: site.lng,
             }, { label: true });
+            const folios = this.foliosControl(site);
             const pending = site.pending;
             const report = pending
                 ? `<article class="zmap-card obs-pin-card obs-pin-card-alert">`
@@ -908,7 +915,7 @@ export function observatoryMap(cfg) {
                 + `<p class="zmap-card-meta">${comuna}</p>`
                 + `<p class="zmap-card-meta">DANE ${dane}</p>`
                 + `<p class="zmap-card-meta">${Number(site.posts_count || 0)} puestos · ${Number(site.guards_count || 0)} guardas</p>`
-                + `<div class="obs-pin-share">${share}</div>`
+                + `<div class="obs-pin-share">${share}${folios}</div>`
                 + `</article>`;
             siteCard = pinCard(marker.getPosition(), html, () => this.closeSiteCards(), pinLift(marker));
             siteCard.setMap(this.map);
@@ -1007,6 +1014,36 @@ export function observatoryMap(cfg) {
             });
             clusterer?.addMarkers(sites);
             this.paintNeon();
+        },
+
+        foliosControl(site) {
+            const rows = this.typeFilter
+                ? (site.report_summary || []).filter((row) => row.slug === this.typeFilter)
+                : null;
+            const count = rows
+                ? rows.reduce((sum, row) => sum + Number(row.count || 0), 0)
+                : Number(site.report_count || 0);
+            if (count > 0) {
+                return `<a class="zmap-card-link obs-pin-folios" href="${this.esc(this.foliosUrl(site))}">Ver folios</a>`;
+            }
+
+            return '<button type="button" class="zmap-card-link obs-pin-folios" data-obs-empty>Ver folios</button>'
+                + '<p class="obs-pin-empty" data-obs-empty-msg hidden>Aún no hay reportes en esta instalación</p>';
+        },
+
+        foliosUrl(site) {
+            const url = new URL(window.location.href);
+            url.pathname = url.pathname.replace(/\/observatory\/events\/\d+$/, '/observatory/events');
+            url.searchParams.set('vista', 'eventos');
+            url.searchParams.set('installation_id', String(site.id));
+            url.searchParams.delete('page');
+            url.searchParams.delete('client_id');
+            url.searchParams.delete('q');
+            if (this.typeFilter) {
+                url.searchParams.set('type', this.typeFilter);
+            }
+
+            return url.toString();
         },
 
         siteSummary(marker) {
