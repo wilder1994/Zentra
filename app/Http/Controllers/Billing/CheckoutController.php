@@ -71,7 +71,7 @@ final class CheckoutController extends Controller
     private function redirectAfterCheckout(CommercialPayment $payment, ?User $user): RedirectResponse
     {
         if ($user?->can('platform.documents.manage')) {
-            return redirect()->route('admin.documents.expedientes.show', $payment->security_company_id);
+            return redirect()->route('company.billing.index');
         }
 
         return redirect()->route('company.billing.index');

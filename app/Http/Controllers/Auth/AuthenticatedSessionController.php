@@ -66,9 +66,7 @@ class AuthenticatedSessionController extends Controller
         if ($user->hasRole('super-admin')) {
             $intended = $request->session()->pull('url.intended', $home);
             if (SupportCompanyContext::isCompanyPanelUrl($intended)) {
-                return redirect()
-                    ->route('admin.dashboard')
-                    ->with('warning', SupportCompanyContext::EXPIRED_FLASH);
+                return redirect()->to('https://wcodex.cloud');
             }
 
             return redirect()->to($intended);

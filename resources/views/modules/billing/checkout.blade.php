@@ -56,11 +56,7 @@
         </div>
 
         <p class="mt-4 text-center">
-            @can('platform.documents.manage')
-                <a href="{{ route('admin.documents.expedientes.show', $company) }}" class="text-xs text-slate-500 hover:text-slate-300">Volver al expediente</a>
-            @else
-                <a href="{{ route('company.billing.index') }}" class="text-xs text-slate-500 hover:text-slate-300">Volver a facturación</a>
-            @endcan
+            <a href="{{ route('company.billing.index') }}" class="text-xs text-slate-500 hover:text-slate-300">Volver a facturación</a>
         </p>
     </div>
 </body>

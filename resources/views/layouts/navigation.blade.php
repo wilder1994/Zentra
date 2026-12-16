@@ -10,8 +10,8 @@
 
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     @role('super-admin')
-                    <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
-                        Panel Plataforma
+                    <x-nav-link href="https://wcodex.cloud" :active="false">
+                        Panel corporativo
                     </x-nav-link>
                     @else
                     @can('company.dashboard')
@@ -82,8 +82,8 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
             @role('super-admin')
-            <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
-                Panel Plataforma
+            <x-responsive-nav-link href="https://wcodex.cloud" :active="false">
+                Panel corporativo
             </x-responsive-nav-link>
             @else
             @can('company.dashboard')

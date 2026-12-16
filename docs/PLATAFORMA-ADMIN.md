@@ -2,7 +2,9 @@
 
 Documentación del panel `/admin`: dashboard operativo, ciclo comercial, archivo de cartera y retención legal de datos.
 
-**Última actualización:** 15 octubre 2026
+**Última actualización:** 16 diciembre 2026
+
+Desde el 16 dic 2026 ese panel ya no se publica en Zentra. `routes/web.php` no carga `modules/admin.php` y `/admin` redirige a [https://wcodex.cloud](https://wcodex.cloud). Lo que sigue describe el módulo que queda en el código, no una ruta activa. Empresas, precios y personal de soporte se administran en el panel corporativo.
 
 ---
 

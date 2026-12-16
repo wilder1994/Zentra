@@ -250,7 +250,7 @@
                                 Panel empresa · súper admin en sesión de soporte · auditado
                             </p>
                         </div>
-                        <form method="POST" action="{{ route('admin.support.exit') }}" class="shrink-0">
+                        <form method="GET" action="https://wcodex.cloud" class="shrink-0">
                             @csrf
                             <x-ui.button type="submit" variant="secondary" size="sm">
                                 Salir al panel plataforma

@@ -27,7 +27,7 @@ final class DashboardController extends Controller
         $companyId = app(ActingCompanyResolver::class)->id($user);
 
         if ($user->hasRole('super-admin') && $companyId === null) {
-            return redirect()->route('admin.dashboard');
+            return redirect()->to('https://wcodex.cloud');
         }
 
         abort_unless($companyId !== null && $companyId > 0, 403, 'Usuario sin empresa de seguridad asignada.');

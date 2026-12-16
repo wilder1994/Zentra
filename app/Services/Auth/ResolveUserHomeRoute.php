@@ -12,7 +12,7 @@ final class ResolveUserHomeRoute
     public function forUser(User $user): string
     {
         if ($user->hasRole('super-admin')) {
-            return route('admin.dashboard');
+            return 'https://wcodex.cloud';
         }
 
         if ($user->hasAnyRole(['company-admin', 'colaborador']) && $user->security_company_id) {

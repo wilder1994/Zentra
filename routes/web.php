@@ -35,8 +35,8 @@ Route::middleware('auth')->group(function () {
 // Módulo Access Control
 require __DIR__.'/modules/access.php';
 
-// Panel plataforma (Súper Admin)
-require __DIR__.'/modules/admin.php';
+// Panel plataforma retirado. Vive en https://wcodex.cloud.
+Route::redirect('/admin', 'https://wcodex.cloud');
 
 // Panel empresa (Fase 0)
 require __DIR__.'/modules/company.php';

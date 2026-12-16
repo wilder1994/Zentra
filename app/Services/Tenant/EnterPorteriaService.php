@@ -49,7 +49,7 @@ final class EnterPorteriaService
     {
         if ($user->hasRole('super-admin')) {
             return redirect()
-                ->route('admin.dashboard')
+                ->route('company.clients.index')
                 ->with('warning', 'No hay clientes activos para operar portería.');
         }
 

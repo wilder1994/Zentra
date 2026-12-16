@@ -21,9 +21,7 @@ final class EnsureCompanyUser
 
         if ($user->hasRole('super-admin')) {
             if (! SupportCompanyContext::isActive() && ! $this->allowsSuperAdminWithoutSupport($request)) {
-                return redirect()
-                    ->route('admin.dashboard')
-                    ->with('warning', SupportCompanyContext::EXPIRED_FLASH);
+                return redirect()->to('https://wcodex.cloud');
             }
 
             return $next($request);

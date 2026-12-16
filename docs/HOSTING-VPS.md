@@ -1,6 +1,12 @@
 # Hosting VPS (Zentra)
 
-**Última actualización:** 11 diciembre 2026
+**Última actualización:** 16 diciembre 2026
+
+Corte 16 dic 2026 (el panel de plataforma sale de Zentra): **sin migrate** y sin seeder. `routes/web.php` ya no carga `modules/admin.php`. `GET /admin` responde 302 a `https://wcodex.cloud`. El súper admin, al entrar o al quedar sin empresa, va a ese panel. El enlace del menú dice «Panel corporativo». La salida de la sesión de soporte y el checkout de facturación vuelven a la empresa o a `wcodex.cloud`, no a rutas `admin.*`. Pull + `route:cache` + `view:cache` + `config:cache` como `wcodex-zentra`. No tocar las bases `arzen` ni `napoles`. No crear un sitio `centra.wcodex.cloud`: el producto sigue en `zentra.wcodex.cloud`.
+
+En la base `zentra` solo queda la empresa 1, SJ SEGURIDAD PRIVADA LTDA (104 clientes, 27.663 documentos de empleados). Las empresas de prueba 2 (Ingeniamos) y 3 (Empresa de Seguridad) se eliminaron el 16 dic 2026 dentro de una transacción. Respaldo del código anterior al corte: `/root/zentra-code-2026-12-16` (sin `storage` ni `node_modules`).
+
+El panel corporativo, la landing pública y el alta de personal viven en `https://wcodex.cloud` (PHP propio de CloudPanel, no este repositorio). Forjatech está en `https://forjatech.wcodex.cloud`. Los planes de supervisión que muestra la landing salen del catálogo ya guardado en `pricing_settings` (Bronce, Plata, Oro y Platino) y se copiaron a la base `wcodex`, sin inventar precios. Manejo de armamento no tiene lista de precios de licencia.
 
 Corte 11 dic 2026 (buscador de la lista de eventos): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. En Eventos el encabezado es periodo, buscar y filtros. Buscar pide `GET /company/observatory/events/rows.json` (y la de cliente) y pinta coincidencias de todos los folios del periodo sin recargar. Tope 1000.
 
