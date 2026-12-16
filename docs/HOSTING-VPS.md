@@ -2,6 +2,8 @@
 
 **Última actualización:** 16 diciembre 2026
 
+Corte 16 dic 2026 (mapa de supervisión en vivo): **sin migrate** y sin seeder. Pull + `view:cache`. Un GPS solo mueve esa moto y no cierra la tarjeta del pin. El suiche Pendientes deja las motos y solo cambia el número de los pines de cobertura.
+
 Corte 16 dic 2026 (el panel de plataforma sale de Zentra): **sin migrate** y sin seeder. `routes/web.php` ya no carga `modules/admin.php`. `GET /admin` responde 302 a `https://wcodex.cloud`. El súper admin, al entrar o al quedar sin empresa, va a ese panel. El enlace del menú dice «Panel corporativo». La salida de la sesión de soporte y el checkout de facturación vuelven a la empresa o a `wcodex.cloud`, no a rutas `admin.*`. Pull + `route:cache` + `view:cache` + `config:cache` como `wcodex-zentra`. No tocar las bases `arzen` ni `napoles`. No crear un sitio `centra.wcodex.cloud`: el producto sigue en `zentra.wcodex.cloud`.
 
 En la base `zentra` solo queda la empresa 1, SJ SEGURIDAD PRIVADA LTDA (104 clientes, 27.663 documentos de empleados). Las empresas de prueba 2 (Ingeniamos) y 3 (Empresa de Seguridad) se eliminaron el 16 dic 2026 dentro de una transacción. Respaldo del código anterior al corte: `/root/zentra-code-2026-12-16` (sin `storage` ni `node_modules`).

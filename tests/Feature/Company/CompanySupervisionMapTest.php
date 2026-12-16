@@ -47,11 +47,14 @@ final class CompanySupervisionMapTest extends TestCase
         $response->assertSee('Apoyo');
         $response->assertSee('Alarma');
         $response->assertSee('Convenciones');
-        $response->assertSee('se actualizan solos cada 10 s');
+        $response->assertSee('La lista y el mapa se actualizan cuando llega un punto.');
         $response->assertSee('Pantalla apagada');
         $response->assertSee('Sin señal');
         $response->assertSee('Satélite');
         $response->assertSee('Terreno');
+        $response->assertSee('Pendientes');
+        $response->assertSee('moveLiveMotos', false);
+        $response->assertDontSee('if (!pendingOnly)', false);
         $response->assertSee('Palmas');
         $response->assertDontSee('Nueve módulos');
         $response->assertDontSee('Hoy');

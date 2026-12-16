@@ -538,6 +538,7 @@
 
                 let googleMap = null;
                 let overlays = [];
+                let liveTrail = null;
                 let selectedLiveShiftId = null;
                 let livePollTimer = null;
                 let liveFitted = false;
@@ -580,11 +581,19 @@
                     return 'sin GPS aún';
                 }
 
+                let rosterHtmlKey = '';
+
                 function renderLiveList(rows) {
                     const list = document.getElementById('supervision-live-list');
                     if (!list) return;
                     const count = document.getElementById('supervision-live-count');
                     if (count) count.textContent = '· ' + rows.length;
+                    const key = String(selectedLiveShiftId) + '\n' + rows.map((row) => [
+                        row.shift_id, row.user, row.online_label, row.online, row.signal, row.status_line,
+                        row.km, row.reviews_count, row.zone_label, row.started_at_label, row.sheet_url, row.zones_url,
+                    ].join('|')).join('\n');
+                    if (key === rosterHtmlKey && list.querySelector('table, p')) return;
+                    rosterHtmlKey = key;
                     if (!rows.length) {
                         list.innerHTML = '<p class="text-sm text-slate-500">Nadie en turno ahora.</p>';
                         return;
@@ -623,6 +632,7 @@
                     zclusterer?.clearMarkers();
                     overlays.forEach((item) => item.setMap(null));
                     overlays = [];
+                    liveTrail = null;
                 }
 
                 function addOverlay(item) {
@@ -1255,26 +1265,7 @@
                         });
                     });
                     if (opts.current && row.end) {
-                        const label = row.online_label || (row.online ? 'En línea' : 'Sin señal');
-                        pins.push({
-                            kind: 'moto',
-                            shift_id: row.shift_id,
-                            lat: row.end.lat,
-                            lng: row.end.lng,
-                            at: row.recorded_at || row.end.at || null,
-                            user: row.user,
-                            signal: row.signal,
-                            online: row.online,
-                            online_label: label,
-                            title: '',
-                            opacity: signalOf(row) === 'no_signal' ? 0.7 : 1,
-                            label: {
-                                text: label,
-                                color: signalColor(row),
-                                fontSize: '11px',
-                                fontWeight: '700',
-                            },
-                        });
+                        pins.push(motoPinFrom(row));
                     }
                     if (opts.flag && row.end) {
                         pins.push({
@@ -1291,13 +1282,14 @@
                     let any = false;
                     const path = (row.path || []).map((p) => ({ lat: p.lat, lng: p.lng }));
                     if (path.length > 1) {
-                        addOverlay(new google.maps.Polyline({
+                        const line = addOverlay(new google.maps.Polyline({
                             map,
                             path,
                             strokeColor: opts.street ? '#3b82f6' : '#f59e0b',
                             strokeOpacity: 0.92,
                             strokeWeight: opts.street ? 5 : 4,
                         }));
+                        if (activeTab === 'live') liveTrail = line;
                         path.forEach((p) => { any = extend(bounds, p) || any; });
                     }
                     return any;
@@ -1338,6 +1330,63 @@
                     });
                 }
 
+                function motoPinFrom(row) {
+                    const label = row.online_label || (row.online ? 'En línea' : 'Sin señal');
+                    return {
+                        kind: 'moto',
+                        shift_id: row.shift_id,
+                        lat: row.end?.lat ?? row.lat,
+                        lng: row.end?.lng ?? row.lng,
+                        at: row.recorded_at || row.end?.at || null,
+                        user: row.user,
+                        signal: row.signal,
+                        online: row.online,
+                        online_label: label,
+                        title: '',
+                        opacity: signalOf(row) === 'no_signal' ? 0.7 : 1,
+                        label: {
+                            text: label,
+                            color: signalColor(row),
+                            fontSize: '11px',
+                            fontWeight: '700',
+                        },
+                    };
+                }
+
+                function extendLivePath(row) {
+                    if (!liveTrail || !Array.isArray(row.path) || row.path.length < 2) return;
+                    liveTrail.setPath(row.path.map((p) => ({ lat: Number(p.lat), lng: Number(p.lng) })));
+                }
+
+                function moveLiveMotos() {
+                    if (!googleMap) return;
+                    if (selectedLiveShiftId !== null) {
+                        const row = live.find((item) => Number(item.shift_id) === Number(selectedLiveShiftId));
+                        if (!row || (row.lat == null && row.end?.lat == null)) return;
+                        slideMoto(motoPinFrom(row));
+                        extendLivePath(row);
+                        return;
+                    }
+                    const seen = new Set();
+                    live.forEach((row) => {
+                        if (row.lat == null && row.end?.lat == null) return;
+                        seen.add(Number(row.shift_id));
+                        slideMoto(motoPinFrom(row));
+                    });
+                    pruneMotos(seen);
+                }
+
+                function pinSetKey(rows, reviewRows, eventRows, cov) {
+                    const ids = (list) => (list || []).map((row) => String(row.id ?? row.shift_id ?? '')).sort().join(',');
+                    const sites = cov
+                        ? (pointsMode === 'installation' ? (cov.installations || []) : (cov.clients || []))
+                        : [];
+                    const coverageKey = cov
+                        ? String(cov.done) + '/' + String(cov.posts) + '/' + sites.map((row) => row.id + ':' + row.done + ':' + row.posts).join(',')
+                        : '';
+                    return ids(rows) + '|' + ids(reviewRows) + '|' + ids(eventRows) + '|' + coverageKey;
+                }
+
                 function drawPins(map, bounds, pins) {
                     let any = false;
                     const seenMotos = new Set();
@@ -1372,13 +1421,11 @@
                         pins.push(...collectReviewPins(selected.shift_id));
                         pins.push(...collectEventPins(selected.shift_id));
                     } else {
-                        if (!pendingOnly) {
-                            live.forEach((row) => {
-                                pins.push(...collectTrailPins(row, { current: true, flag: false }).filter((pin) => pin.kind === 'moto'));
-                            });
-                            pins.push(...collectReviewPins(null));
-                            pins.push(...collectEventPins(null));
-                        }
+                        live.forEach((row) => {
+                            pins.push(...collectTrailPins(row, { current: true, flag: false }).filter((pin) => pin.kind === 'moto'));
+                        });
+                        pins.push(...collectReviewPins(null));
+                        pins.push(...collectEventPins(null));
                         hasPoint = drawCoveragePins(googleMap, bounds, collectCoveragePins()) || hasPoint;
                     }
                     hasPoint = drawPins(googleMap, bounds, pins) || hasPoint;
@@ -1558,39 +1605,62 @@
                     liveFitted = true;
                     clearInterval(livePollTimer);
                     const pollLive = async (force = false) => {
-                        if (!force && (pinSticky || listSticky || pinCard)) return;
                         try {
                             const res = await fetch(liveFeedUrl, { headers: { Accept: 'application/json' } });
                             if (!res.ok) return;
                             const data = await res.json();
                             const previous = live;
-                            live = (data.live || []).map((row) => {
+                            const next = (data.live || []).map((row) => {
                                 const prev = previous.find((item) => Number(item.shift_id) === Number(row.shift_id));
                                 if (prev && Number(selectedLiveShiftId) === Number(row.shift_id) && Array.isArray(prev.path) && prev.path.length) {
                                     return Object.assign({}, row, { path: prev.path });
                                 }
                                 return row;
                             });
-                            reviews = data.reviews || [];
-                            events = data.events || [];
-                            coverage = data.coverage || coverage;
+                            const nextReviews = data.reviews || [];
+                            const nextEvents = data.events || [];
+                            const nextCoverage = data.coverage || coverage;
+                            const changed = pinSetKey(live, reviews, events, coverage) !== pinSetKey(next, nextReviews, nextEvents, nextCoverage);
+                            live = next;
+                            reviews = nextReviews;
+                            events = nextEvents;
+                            coverage = nextCoverage;
+                            if (!changed) {
+                                moveLiveMotos();
+                                renderLiveList(live);
+                                renderCoverageChrome();
+                                return;
+                            }
+                            if (!force && (pinSticky || listSticky || pinCard)) {
+                                moveLiveMotos();
+                                renderLiveList(live);
+                                return;
+                            }
                             paintLive(!liveFitted);
                             liveFitted = true;
                         } catch (e) {}
                     };
                     const applyLivePoint = (point) => {
-                        if (!point || point.lat == null || point.lng == null) return false;
+                        if (!point || point.lat == null || point.lng == null || !googleMap) return false;
                         const row = live.find((item) => Number(item.shift_id) === Number(point.shift_id));
                         if (!row) return false;
                         row.lat = Number(point.lat);
                         row.lng = Number(point.lng);
                         row.recorded_at = point.at || row.recorded_at;
                         row.end = { lat: row.lat, lng: row.lng, at: point.at || null };
-                        if (Number(selectedLiveShiftId) === Number(point.shift_id)) {
+                        const watching = Number(selectedLiveShiftId) === Number(point.shift_id);
+                        if (watching) {
                             row.path = Array.isArray(row.path) ? row.path : [];
-                            row.path.push({ lat: row.lat, lng: row.lng });
+                            const last = row.path[row.path.length - 1];
+                            if (!last || Number(last.lat) !== row.lat || Number(last.lng) !== row.lng) {
+                                row.path.push({ lat: row.lat, lng: row.lng });
+                            }
+                            extendLivePath(row);
                         }
-                        paintLive(false);
+                        if (selectedLiveShiftId === null || watching) {
+                            slideMoto(motoPinFrom(row));
+                        }
+                        renderLiveList(live);
                         return true;
                     };
                     window.addEventListener('ops-surface-changed', (event) => {
