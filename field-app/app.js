@@ -214,6 +214,9 @@ async function api(path, options = {}) {
             || 'No se pudo completar. Intenta de nuevo.';
         const error = new Error(String(text).replace(/\bvalidation\.\w+\b/g, 'Revise los datos e inténtelo de nuevo.'));
         error.status = res.status;
+        if ((res.status === 401 || res.status === 419) && authToken && !/\/login$/.test(path)) {
+            dropSession('La sesión ya no es válida. Vuelva a entrar.');
+        }
         throw error;
     }
     return data;
@@ -574,17 +577,58 @@ function readChecks(prefix) {
 
 const SLOT_ICON = '<svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.9l1.2-1.8A1.5 1.5 0 0 1 9.85 3.5h4.3a1.5 1.5 0 0 1 1.25.7L16.6 6h1.9A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 
-function downscaleImage(file, max = 1600) {
+function jpegSize(file) {
+    return file.slice(0, 262144).arrayBuffer().then((buf) => {
+        const view = new DataView(buf);
+        if (view.byteLength < 4 || view.getUint16(0) !== 0xFFD8) return null;
+        let offset = 2;
+        while (offset + 9 < view.byteLength) {
+            if (view.getUint8(offset) !== 0xFF) {
+                offset += 1;
+                continue;
+            }
+            const marker = view.getUint8(offset + 1);
+            if (marker === 0xC0 || marker === 0xC1 || marker === 0xC2) {
+                return { height: view.getUint16(offset + 5), width: view.getUint16(offset + 7) };
+            }
+            offset += 2 + view.getUint16(offset + 2);
+        }
+        return null;
+    }).catch(() => null);
+}
+
+function canvasBlob(source, width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(source, 0, 0, width, height);
+    return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.86));
+}
+
+/** Baja la foto antes de decodificarla completa, para que la cámara no cierre la app. */
+async function downscaleImage(file, max = 1600) {
+    const size = typeof createImageBitmap === 'function' ? await jpegSize(file) : null;
+    if (size && size.width > 0 && size.height > 0) {
+        const scale = Math.min(1, max / Math.max(size.width, size.height));
+        const width = Math.max(1, Math.round(size.width * scale));
+        const height = Math.max(1, Math.round(size.height * scale));
+        try {
+            const bitmap = await createImageBitmap(file, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' });
+            const blob = await canvasBlob(bitmap, bitmap.width, bitmap.height);
+            bitmap.close?.();
+            if (blob) return blob;
+        } catch (e) {
+            // el navegador no redujo al decodificar
+        }
+    }
     return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
             const scale = Math.min(1, max / Math.max(img.width, img.height));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            const width = Math.max(1, Math.round(img.width * scale));
+            const height = Math.max(1, Math.round(img.height * scale));
             URL.revokeObjectURL(img.src);
-            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.86);
+            canvasBlob(img, width, height).then((blob) => resolve(blob || file));
         };
         img.onerror = () => resolve(file);
         img.src = URL.createObjectURL(file);
@@ -2354,20 +2398,55 @@ async function ensureBattery() {
     }
 }
 
-async function guardNativeGps(send) {
+function dropSession(message) {
+    stopPing();
+    localStorage.removeItem('token');
+    if (typeof ZentraOffline.setUser === 'function') {
+        ZentraOffline.setUser(null);
+    }
+    ZentraOffline.metaSet?.('shift', null);
+    show('login');
+    setStatus(message || 'La sesión ya no es válida. Vuelva a entrar.', false);
+}
+
+async function ensureShiftReady() {
+    if (!isNativeApp()) return;
+    const plug = shiftTrackingPlugin();
+    if (!plug?.ensureReady) {
+        throw new Error('Actualice la APK para abrir el turno.');
+    }
+    const res = await plug.ensureReady();
+    const missing = [];
+    if (!res?.location) missing.push('ubicación precisa');
+    if (res?.background === false) missing.push('ubicación todo el tiempo');
+    if (res?.notifications === false) missing.push('notificaciones');
+    if (!res?.battery) missing.push('batería sin restricción');
+    if (missing.length) {
+        throw new Error(`Para el GPS del turno conceda: ${missing.join(', ')}.`);
+    }
+}
+
+async function guardNativeGps() {
     if (closeQueued) return;
     const plug = shiftTrackingPlugin();
     if (!plug?.status) return;
-    let stale = true;
     try {
         const state = await plug.status();
-        const at = Number(state?.lastFixAt || 0);
-        stale = !state?.running || !at || Date.now() - at > 45000;
-        if (stale) nativePing = await startNativeTracking();
+        if (state?.unauthorized) {
+            dropSession('La sesión ya no es válida. Vuelva a entrar.');
+            return;
+        }
+        if (!state?.running) {
+            nativePing = await startNativeTracking();
+            return;
+        }
+        const at = Number(state.lastFixAt || 0);
+        if ((!at || Date.now() - at > 20000) && plug.rearm) {
+            await plug.rearm();
+        }
     } catch (e) {
-        stale = true;
+        nativePing = await startNativeTracking();
     }
-    if (stale) send(true);
 }
 
 async function startNativeTracking() {
@@ -2431,7 +2510,13 @@ function startPing() {
     };
     const boot = async () => {
         if (isNativeApp()) {
+            try {
+                await ensureShiftReady();
+            } catch (e) {
+                setStatus(e.message, false);
+            }
             nativePing = await startNativeTracking();
+            pingGuard = setInterval(() => guardNativeGps(), 20000);
         }
         if (!nativePing) {
             send(true);
@@ -2440,8 +2525,6 @@ function startPing() {
                 send();
             }, 5000);
         }
-        ensureBattery();
-        pingGuard = setInterval(() => guardNativeGps(send), 20000);
         if (navigator.geolocation?.watchPosition) {
             pingWatchId = navigator.geolocation.watchPosition(
                 (pos) => {
@@ -2513,6 +2596,7 @@ async function afterLogin(data = {}) {
         await Promise.all([loadSites(), loadIntake()]);
         if (!catalog.length) await loadCatalog();
     } catch (e) {
+        if (e.status === 401 || e.status === 419) return;
         if (!ZentraOffline.isOfflineError(e)) {
             setStatus(e.message, false);
             if (!uiRestored) show('login');
@@ -2523,6 +2607,7 @@ async function afterLogin(data = {}) {
     try {
         shift = await loadCurrent();
     } catch (e) {
+        if (e.status === 401 || e.status === 419) return;
         if (!ZentraOffline.isOfflineError(e)) {
             setStatus(e.message, false);
             return;
@@ -2657,6 +2742,7 @@ document.getElementById('btn-start').onclick = () => withBusy(
     document.getElementById('btn-start'),
     'Iniciando turno…',
     async () => {
+        await ensureShiftReady();
         if (!blobs.odo || !blobs.self) throw new Error('Tome foto del odómetro y selfie de inicio.');
         const fd = new FormData();
         fd.append('shift_template_id', document.getElementById('shift-template').value);

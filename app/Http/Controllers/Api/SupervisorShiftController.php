@@ -40,6 +40,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -357,34 +358,56 @@ final class SupervisorShiftController extends Controller
         return response()->json(['location' => $point]);
     }
 
-    /** Lote de GPS guardado en el celular sin red (APK). Cada punto va a su turno según su hora. */
+    /**
+     * Lote de GPS guardado en el celular. Cada punto se guarda o se devuelve en `drop`
+     * para que un rechazo no deje la cola trabada. Un fallo inesperado no entra en `drop`.
+     */
     public function pings(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'points' => ['required', 'array', 'min:1', 'max:300'],
-            'points.*.latitude' => ['required', 'numeric'],
-            'points.*.longitude' => ['required', 'numeric'],
-            'points.*.accuracy' => ['nullable', 'numeric'],
-            'points.*.client_event_id' => ['nullable', 'uuid'],
-            'points.*.screen_on' => ['nullable', 'boolean'],
-            'points.*.source' => ['nullable', 'in:app,apk'],
-            'points.*.recorded_at' => ['nullable', 'date'],
-        ]);
-
+        $raw = $request->input('points');
+        $points = is_array($raw) ? array_slice($raw, 0, 300) : [];
         $user = $request->user();
         $stored = 0;
+        $drop = [];
         $late = [];
         $moved = null;
         $lastPoint = null;
-        foreach ($data['points'] as $row) {
-            $at = SupervisorCaptureTime::parse($row['recorded_at'] ?? null);
-            $shift = $this->shiftService->shiftForCapture($user, $at);
-            if ($shift === null) {
+        $rules = [
+            'latitude' => ['required', 'numeric'],
+            'longitude' => ['required', 'numeric'],
+            'accuracy' => ['nullable', 'numeric'],
+            'client_event_id' => ['nullable', 'uuid'],
+            'screen_on' => ['nullable', 'boolean'],
+            'source' => ['nullable', 'in:app,apk'],
+            'recorded_at' => ['nullable', 'date'],
+        ];
+        foreach ($points as $row) {
+            $eventId = is_array($row) && is_string($row['client_event_id'] ?? null) ? $row['client_event_id'] : null;
+            if (! is_array($row)) {
                 continue;
             }
+            $validator = Validator::make($row, $rules);
+            if ($validator->fails()) {
+                if ($eventId !== null) {
+                    $drop[] = $eventId;
+                }
+                continue;
+            }
+            $data = $validator->validated();
             try {
-                $point = $this->storePing($shift, $row, $at);
+                $at = SupervisorCaptureTime::parse($data['recorded_at'] ?? null);
+                $shift = $this->shiftService->shiftForCapture($user, $at);
+                if ($shift === null) {
+                    if ($eventId !== null) {
+                        $drop[] = $eventId;
+                    }
+                    continue;
+                }
+                $point = $this->storePing($shift, $data, $at);
                 $stored++;
+                if ($eventId !== null) {
+                    $drop[] = $eventId;
+                }
                 if ($point->wasRecentlyCreated) {
                     $moved = $shift;
                     $lastPoint = $point;
@@ -393,7 +416,9 @@ final class SupervisorShiftController extends Controller
                     $late[$shift->id] = $shift;
                 }
             } catch (ValidationException) {
-                continue;
+                if ($eventId !== null) {
+                    $drop[] = $eventId;
+                }
             }
         }
         if ($moved instanceof SupervisorShift && $lastPoint !== null) {
@@ -407,10 +432,11 @@ final class SupervisorShiftController extends Controller
             $this->lateSync->execute($shift);
         }
 
-        $open = $this->shiftService->currentFor($user) !== null;
-        abort_if($stored === 0 && ! $open, 422, 'No hay turno abierto.');
-
-        return response()->json(['stored' => $stored, 'open' => $open]);
+        return response()->json([
+            'stored' => $stored,
+            'open' => $this->shiftService->currentFor($user) !== null,
+            'drop' => array_values(array_unique($drop)),
+        ]);
     }
 
     /** @return array{shift_id: int, lat: float, lng: float, at: ?string} */

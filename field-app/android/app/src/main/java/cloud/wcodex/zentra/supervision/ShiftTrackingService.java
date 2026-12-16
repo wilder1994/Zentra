@@ -58,16 +58,22 @@ public class ShiftTrackingService extends Service implements LocationListener {
         return lastFixAt;
     }
 
+    public static boolean unauthorized() {
+        return unauthorized;
+    }
+
     private static final String CHANNEL = "zentra_shift_gps";
     private static final int NOTICE_ID = 2201;
-    /** Si el último aviso tiene más de esto, se vuelve a pedir el GPS. No se deja de anotar. */
-    private static final long NUDGE_AFTER_MS = 30_000L;
+    /** Sin un arreglo nuevo en este plazo, se vuelve a suscribir el GPS. */
+    private static final long FRESH_MS = 20_000L;
     /** Un punto más viejo que esto no se manda como si el supervisor estuviera ahí ahora. */
     private static final long LIVE_FIX_MS = 45_000L;
     private static final long SAMPLE_MS = 5_000L;
+    private static final long WAKE_MS = 6L * 60L * 60L * 1000L;
     private static final int BATCH = 300;
 
     private static volatile boolean running = false;
+    private static volatile boolean unauthorized = false;
     private static volatile long lastFixAt = 0L;
 
     private LocationManager locationManager;
@@ -79,6 +85,7 @@ public class ShiftTrackingService extends Service implements LocationListener {
     private long lastSentFixTime = 0L;
     private long lastQueuedAt = 0L;
     private long lastNudgeAt = 0L;
+    private long lastRestartAt = 0L;
     private ScheduledExecutorService ticker;
     private String cachedToken = "";
     private String cachedApi = "";
@@ -100,6 +107,7 @@ public class ShiftTrackingService extends Service implements LocationListener {
             stopSelf();
             return;
         }
+        unauthorized = false;
         running = true;
         acquireWake();
         startLocations();
@@ -109,6 +117,10 @@ public class ShiftTrackingService extends Service implements LocationListener {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && "rearm".equals(intent.getAction()) && running) {
+            lastRestartAt = 0L;
+            ensureFreshFix();
+        }
         return START_STICKY;
     }
 
@@ -180,7 +192,8 @@ public class ShiftTrackingService extends Service implements LocationListener {
             fused = LocationServices.getFusedLocationProviderClient(this);
             LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5_000L)
                 .setMinUpdateIntervalMillis(4_000L)
-                .setMaxUpdateDelayMillis(5_000L)
+                .setMaxUpdateDelayMillis(0L)
+                .setMinUpdateDistanceMeters(0f)
                 .build();
             fusedCallback = new LocationCallback() {
                 @Override
@@ -221,7 +234,7 @@ public class ShiftTrackingService extends Service implements LocationListener {
 
     private void nudge() {
         long now = System.currentTimeMillis();
-        if (now - lastNudgeAt < NUDGE_AFTER_MS) {
+        if (now - lastNudgeAt < FRESH_MS) {
             return;
         }
         lastNudgeAt = now;
@@ -257,13 +270,20 @@ public class ShiftTrackingService extends Service implements LocationListener {
     }
 
     private void acquireWake() {
-        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
-        if (power == null || wakeLock != null) {
-            return;
+        try {
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            if (power == null) {
+                return;
+            }
+            if (wakeLock == null) {
+                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zentra:shift-gps");
+                wakeLock.setReferenceCounted(false);
+            }
+            if (!wakeLock.isHeld()) {
+                wakeLock.acquire(WAKE_MS);
+            }
+        } catch (Exception ignored) {
         }
-        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zentra:shift-gps");
-        wakeLock.setReferenceCounted(false);
-        wakeLock.acquire();
     }
 
     private void releaseWake() {
@@ -278,33 +298,49 @@ public class ShiftTrackingService extends Service implements LocationListener {
     }
 
     private void tick() {
-        String token = ShiftTrackingStore.token(this);
-        String apiBase = ShiftTrackingStore.apiBase(this);
-        String user = ShiftTrackingStore.userId(this);
-        if (token.isEmpty() || apiBase.isEmpty()) {
+        try {
+            acquireWake();
+            String token = ShiftTrackingStore.token(this);
+            String apiBase = ShiftTrackingStore.apiBase(this);
+            String user = ShiftTrackingStore.userId(this);
+            if (token.isEmpty() || apiBase.isEmpty()) {
+                return;
+            }
+            cachedToken = token;
+            cachedApi = apiBase;
+            cachedUser = user;
+            queueCurrent(user);
+            flush(apiBase, token, user);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Si el GPS no entrega un arreglo nuevo, se vuelve a pedir. No reenvía el mismo punto. */
+    private void ensureFreshFix() {
+        Location loc = lastFix;
+        boolean stale = loc == null || ageMs(loc) > FRESH_MS;
+        if (!stale) {
             return;
         }
-        cachedToken = token;
-        cachedApi = apiBase;
-        cachedUser = user;
-        queueCurrent(user);
-        flush(apiBase, token, user);
+        long now = System.currentTimeMillis();
+        if (now - lastRestartAt < FRESH_MS) {
+            nudge();
+            return;
+        }
+        lastRestartAt = now;
+        stopLocations();
+        startLocations();
     }
 
     private void queueCurrent(String user) {
         long now = System.currentTimeMillis();
+        ensureFreshFix();
         Location loc = lastFix;
-        if (loc == null || ageMs(loc) > NUDGE_AFTER_MS) {
-            nudge();
-        }
         if (loc == null) {
             return;
         }
         long age = ageMs(loc);
-        boolean live = age <= LIVE_FIX_MS;
-        boolean changed = loc.getTime() != lastSentFixTime;
-        boolean due = now - lastQueuedAt >= SAMPLE_MS;
-        if (!live || (!changed && !due)) {
+        if (age > LIVE_FIX_MS || loc.getTime() == lastSentFixTime || now - lastQueuedAt < SAMPLE_MS) {
             return;
         }
         long at = loc.getTime() > 0 ? loc.getTime() : now;
@@ -371,13 +407,42 @@ public class ShiftTrackingService extends Service implements LocationListener {
             } catch (Exception offline) {
                 return;
             }
+            if (code == 401) {
+                unauthorized = true;
+                ShiftTrackingStore.clear(this);
+                stopSelf();
+                return;
+            }
             if (code < 200 || code >= 300) {
                 return;
             }
-            ShiftPingQueue.remove(this, user, ids);
+            ShiftPingQueue.remove(this, user, dropIds(response, ids));
             if (response == null) {
                 return;
             }
+        }
+    }
+
+    /** Ids que el servidor ya guardó o rechazó. Sin la lista, se quita el lote entero. */
+    private static List<String> dropIds(String response, List<String> sent) {
+        if (response == null || response.isEmpty()) {
+            return sent;
+        }
+        try {
+            JSONArray listed = new JSONObject(response).optJSONArray("drop");
+            if (listed == null) {
+                return sent;
+            }
+            List<String> drop = new ArrayList<>();
+            for (int i = 0; i < listed.length(); i++) {
+                String id = listed.optString(i, "");
+                if (!id.isEmpty()) {
+                    drop.add(id);
+                }
+            }
+            return drop;
+        } catch (Exception ignored) {
+            return sent;
         }
     }
 
@@ -449,7 +514,7 @@ public class ShiftTrackingService extends Service implements LocationListener {
         return new NotificationCompat.Builder(this, CHANNEL)
             .setContentTitle(getString(R.string.shift_tracking_title))
             .setContentText(getString(R.string.shift_tracking_text))
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_shift)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(pending)

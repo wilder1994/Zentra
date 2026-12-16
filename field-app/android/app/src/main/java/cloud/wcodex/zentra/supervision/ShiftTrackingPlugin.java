@@ -29,12 +29,44 @@ import java.util.ArrayList;
             }
         ),
         @Permission(
+            alias = "background",
+            strings = { Manifest.permission.ACCESS_BACKGROUND_LOCATION }
+        ),
+        @Permission(
             alias = "notifications",
             strings = { Manifest.permission.POST_NOTIFICATIONS }
         )
     }
 )
 public class ShiftTrackingPlugin extends Plugin {
+    private boolean askedLocation = false;
+    private boolean askedBackground = false;
+    private boolean askedNotifications = false;
+
+    @PluginMethod
+    public void ensureReady(PluginCall call) {
+        askedLocation = false;
+        askedBackground = false;
+        askedNotifications = false;
+        advanceReady(call);
+    }
+
+    @PermissionCallback
+    private void onReadyPerm(PluginCall call) {
+        advanceReady(call);
+    }
+
+    @PluginMethod
+    public void rearm(PluginCall call) {
+        Intent intent = new Intent(getContext(), ShiftTrackingService.class);
+        intent.setAction("rearm");
+        try {
+            ContextCompat.startForegroundService(getContext(), intent);
+        } catch (Exception ignored) {
+        }
+        call.resolve();
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         String apiBase = call.getString("apiBase");
@@ -50,6 +82,9 @@ public class ShiftTrackingPlugin extends Plugin {
         ArrayList<String> aliases = new ArrayList<>();
         if (!hasLocation()) {
             aliases.add("location");
+        }
+        if (needsBackground()) {
+            aliases.add("background");
         }
         if (needsNotifications()) {
             aliases.add("notifications");
@@ -79,22 +114,15 @@ public class ShiftTrackingPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("running", ShiftTrackingService.isRunning());
         ret.put("lastFixAt", ShiftTrackingService.lastFixAt());
+        ret.put("unauthorized", ShiftTrackingService.unauthorized());
         call.resolve(ret);
     }
 
     @PluginMethod
     public void ensureBattery(PluginCall call) {
-        PowerManager power = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
-        String pkg = getContext().getPackageName();
-        boolean ignoring = power != null && power.isIgnoringBatteryOptimizations(pkg);
+        boolean ignoring = batteryIgnoring();
         if (!ignoring) {
-            try {
-                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                intent.setData(Uri.parse("package:" + pkg));
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(intent);
-            } catch (Exception ignored) {
-            }
+            openBatterySettings();
         }
         JSObject ret = new JSObject();
         ret.put("ignoring", ignoring);
@@ -112,11 +140,19 @@ public class ShiftTrackingPlugin extends Plugin {
 
     private void launchService(PluginCall call) {
         if (!hasLocation()) {
-            call.reject("Se necesita ubicación para el GPS con pantalla apagada.");
+            call.reject("Se necesita ubicación precisa para el GPS del turno.");
+            return;
+        }
+        if (needsBackground()) {
+            call.reject("Se necesita ubicación todo el tiempo para el GPS con la pantalla apagada.");
             return;
         }
         if (needsNotifications()) {
             call.reject("Se necesita el permiso de notificaciones para el turno.");
+            return;
+        }
+        if (!batteryIgnoring()) {
+            call.reject("Deje Zentra fuera del ahorro de batería para que el GPS no se duerma.");
             return;
         }
 
@@ -138,6 +174,76 @@ public class ShiftTrackingPlugin extends Plugin {
                 == PackageManager.PERMISSION_GRANTED
             || ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_COARSE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void advanceReady(PluginCall call) {
+        if (!hasLocation()) {
+            if (askedLocation) {
+                resolveReady(call);
+                return;
+            }
+            askedLocation = true;
+            requestPermissionForAlias("location", call, "onReadyPerm");
+            return;
+        }
+        if (needsBackground()) {
+            if (askedBackground) {
+                resolveReady(call);
+                return;
+            }
+            askedBackground = true;
+            requestPermissionForAlias("background", call, "onReadyPerm");
+            return;
+        }
+        if (needsNotifications()) {
+            if (askedNotifications) {
+                resolveReady(call);
+                return;
+            }
+            askedNotifications = true;
+            requestPermissionForAlias("notifications", call, "onReadyPerm");
+            return;
+        }
+        if (!batteryIgnoring()) {
+            openBatterySettings();
+        }
+        resolveReady(call);
+    }
+
+    private void resolveReady(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("location", hasLocation());
+        ret.put("background", Build.VERSION.SDK_INT < 29 || hasBackground());
+        ret.put("notifications", !needsNotifications());
+        ret.put("battery", batteryIgnoring());
+        call.resolve(ret);
+    }
+
+    private boolean hasBackground() {
+        return ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean needsBackground() {
+        return Build.VERSION.SDK_INT >= 29 && !hasBackground();
+    }
+
+    private boolean batteryIgnoring() {
+        PowerManager power = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
+        return power != null && power.isIgnoringBatteryOptimizations(getContext().getPackageName());
+    }
+
+    private void openBatterySettings() {
+        if (batteryIgnoring()) {
+            return;
+        }
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(Uri.parse("package:" + getContext().getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+        } catch (Exception ignored) {
+        }
     }
 
     private boolean needsNotifications() {

@@ -2,6 +2,8 @@
 
 **Última actualización:** 16 diciembre 2026
 
+Corte 16 dic 2026 (APK Supervisión 2.12): **sin migrate** y sin seeder. Pull + `view:cache` + `route:cache`. Binario `public/downloads/zentra-supervision.apk` (versionCode 22), misma firma que el 2.11: actualiza encima. PWA `/campo` con caché `zentra-sup-v64`. El turno no abre sin ubicación precisa, ubicación todo el tiempo, notificaciones y batería sin restricción. El GPS lo manda solo el servicio: si pasan 20 s sin un arreglo nuevo, lo vuelve a pedir. Un 401 cierra la sesión en el teléfono. `POST /api/supervision/shifts/pings` responde `drop` y ya no deja la cola trabada con un 422. Hay que instalar el APK 2.12: el 2.11 sigue reenviando el mismo punto y se queda sin señal.
+
 Corte 16 dic 2026 (mapa de supervisión en vivo): **sin migrate** y sin seeder. Pull + `view:cache`. Un GPS solo mueve esa moto y no cierra la tarjeta del pin. El suiche Pendientes deja las motos y solo cambia el número de los pines de cobertura.
 
 Corte 16 dic 2026 (el panel de plataforma sale de Zentra): **sin migrate** y sin seeder. `routes/web.php` ya no carga `modules/admin.php`. `GET /admin` responde 302 a `https://wcodex.cloud`. El súper admin, al entrar o al quedar sin empresa, va a ese panel. El enlace del menú dice «Panel corporativo». La salida de la sesión de soporte y el checkout de facturación vuelven a la empresa o a `wcodex.cloud`, no a rutas `admin.*`. Pull + `route:cache` + `view:cache` + `config:cache` como `wcodex-zentra`. No tocar las bases `arzen` ni `napoles`. No crear un sitio `centra.wcodex.cloud`: el producto sigue en `zentra.wcodex.cloud`.
