@@ -2,6 +2,8 @@
 
 **Última actualización:** 17 diciembre 2026
 
+Corte 17 dic 2026 (tarjeta del pin): **sin migrate** y sin seeder. Pull + `view:cache`. Sin `npm run build`. `PIN_H` vuelve a ser el alto de la gota (34 px), así la tarjeta queda 4 px sobre el pin.
+
 Corte 17 dic 2026 (pines sueltos del mapa de supervisión): **sin migrate** y sin seeder. Pull + `view:cache`. Sin `npm run build`: el dibujo va en la vista. Las gotas sueltas llevan margen de 3 y `optimized: false`, igual que el grupo, para que el zoom no las parta. El suiche Pendientes no cambia.
 
 Corte 16 dic 2026 (APK Supervisión 2.12): **sin migrate** y sin seeder. Pull + `view:cache` + `route:cache`. Binario `public/downloads/zentra-supervision.apk` (versionCode 22), misma firma que el 2.11: actualiza encima. PWA `/campo` con caché `zentra-sup-v64`. El turno no abre sin ubicación precisa, ubicación todo el tiempo, notificaciones y batería sin restricción. El GPS lo manda solo el servicio: si pasan 20 s sin un arreglo nuevo, lo vuelve a pedir. Un 401 cierra la sesión en el teléfono. `POST /api/supervision/shifts/pings` responde `drop` y ya no deja la cola trabada con un 422. Hay que instalar el APK 2.12: el 2.11 sigue reenviando el mismo punto y se queda sin señal.

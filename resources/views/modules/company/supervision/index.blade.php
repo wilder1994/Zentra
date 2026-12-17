@@ -470,6 +470,7 @@
                 const PIN_SIZE = 26;
                 const PIN_PAD = 3;
                 const pinScale = (bodyWidth) => bodyWidth / 32;
+                const PIN_H = pinScale(PIN_SIZE) * 42;
                 const dropMarkerIcon = (svg, bodyWidth = PIN_SIZE) => {
                     const scale = pinScale(bodyWidth);
                     const padded = svg.replace('viewBox="0 0 32 42"', 'viewBox="-3 -3 38 48"');

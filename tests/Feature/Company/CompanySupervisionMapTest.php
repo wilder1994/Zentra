@@ -55,6 +55,7 @@ final class CompanySupervisionMapTest extends TestCase
         $response->assertSee('Pendientes');
         $response->assertSee('viewBox="-3 -3 38 48"', false);
         $response->assertSee('optimized: false', false);
+        $response->assertSee('const PIN_H = pinScale(PIN_SIZE) * 42', false);
         $response->assertSee('moveLiveMotos', false);
         $response->assertDontSee('if (!pendingOnly)', false);
         $response->assertSee('Palmas');
