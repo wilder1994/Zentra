@@ -466,14 +466,19 @@
                     return;
                 }
 
-                // Pines en gota 32×42 (punta abajo): se anclan en la punta.
+                // Gota 32×42, punta en (16, 41). El margen de 3 evita que Maps recorte el trazo al hacer zoom.
                 const PIN_SIZE = 26;
-                const PIN_H = PIN_SIZE * 42 / 32;
-                const dropMarkerIcon = (svg, width = PIN_SIZE) => ({
-                    url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
-                    scaledSize: new google.maps.Size(width, width * 42 / 32),
-                    anchor: new google.maps.Point(width / 2, width * 42 / 32 - 1),
-                });
+                const PIN_PAD = 3;
+                const pinScale = (bodyWidth) => bodyWidth / 32;
+                const dropMarkerIcon = (svg, bodyWidth = PIN_SIZE) => {
+                    const scale = pinScale(bodyWidth);
+                    const padded = svg.replace('viewBox="0 0 32 42"', 'viewBox="-3 -3 38 48"');
+                    return {
+                        url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(padded),
+                        scaledSize: new google.maps.Size((32 + PIN_PAD * 2) * scale, (42 + PIN_PAD * 2) * scale),
+                        anchor: new google.maps.Point((16 + PIN_PAD) * scale, (41 + PIN_PAD) * scale),
+                    };
+                };
                 @php
                     $pinSvgs = [];
                     foreach (['start', 'flag', 'review', 'novelty', 'alarm', 'stop', 'support', 'coverage', 'client', 'installation'] as $pinKind) {
@@ -486,14 +491,14 @@
                     if (count > 1) {
                         // Varios eventos en el mismo punto: la gota lleva un globo con el total.
                         const text = count > 99 ? '99+' : String(count);
-                        svg = svg.replace('viewBox="0 0 32 42"', 'viewBox="0 0 38 46"').replace(/<svg([^>]*)>/, '<svg$1><g transform="translate(0 4)">')
+                        svg = svg.replace('viewBox="0 0 32 42"', 'viewBox="-3 -3 44 52"').replace(/<svg([^>]*)>/, '<svg$1><g transform="translate(0 4)">')
                             .replace(/<\/svg>$/, '</g><circle cx="31" cy="7" r="6.5" fill="#0b1220" stroke="#f8fafc" stroke-width="1.2"/>'
                                 + '<text x="31" y="9.8" text-anchor="middle" font-family="system-ui,sans-serif" font-size="' + (text.length > 2 ? 6 : 8) + '" font-weight="700" fill="#ffffff">' + text + '</text></svg>');
-                        const s = PIN_SIZE / 32;
+                        const s = pinScale(PIN_SIZE);
                         return {
                             url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
-                            scaledSize: new google.maps.Size(38 * s, 46 * s),
-                            anchor: new google.maps.Point(16 * s, 44 * s),
+                            scaledSize: new google.maps.Size(44 * s, 52 * s),
+                            anchor: new google.maps.Point(19 * s, 48 * s),
                         };
                     }
                     return dropMarkerIcon(svg);
@@ -757,6 +762,7 @@
                             map: grouped ? null : map,
                             position: { lat: Number(pin.lat), lng: Number(pin.lng) },
                             zIndex: 3,
+                            optimized: false,
                             icon: coverageIcon(pin.row, pin.count),
                         }));
                         bindPinOpen(marker, pin);
@@ -1172,6 +1178,7 @@
                             position: pos,
                             zIndex: 22,
                             title: pin.title,
+                            optimized: false,
                             icon: markerIconFor(face, listed.length),
                             opacity: 1,
                         }));
@@ -1181,7 +1188,7 @@
                     }
                     if (pin.kind === 'client' || pin.kind === 'installation') {
                         const marker = addOverlay(new google.maps.Marker({
-                            map: grouped ? null : map, position: pos, title: pin.title, zIndex: 1, icon: pinIcon(pin.kind),
+                            map: grouped ? null : map, position: pos, title: pin.title, zIndex: 1, optimized: false, icon: pinIcon(pin.kind),
                         }));
                         bindPinOpen(marker, pin);
                         if (grouped) mountPin(marker, pin);
@@ -1195,6 +1202,7 @@
                     const marker = addOverlay(new google.maps.Marker({
                         map: grouped ? null : map,
                         position: pos,
+                        optimized: false,
                         zIndex: pin.kind === 'review' || pin.kind === 'alarm' || pin.kind === 'support' ? 14
                             : (pin.kind === 'moto' ? 5 : 6),
                         title: pin.kind === 'moto' ? '' : (pin.title || ''),
@@ -1307,6 +1315,7 @@
                             map: googleMap,
                             position: next,
                             zIndex: 5,
+                            optimized: false,
                             icon: iconMoto(),
                             opacity: pin.opacity,
                             label: pin.label,
