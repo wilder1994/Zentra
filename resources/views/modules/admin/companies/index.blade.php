@@ -16,8 +16,8 @@
     </x-slot:actions>
 
     <div class="flex flex-col flex-1 min-h-0 gap-3">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5 shrink-0">
-            <div class="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2.5 min-w-0 flex flex-col">
+        <div class="grid grid-cols-2 gap-2.5 shrink-0">
+            <div class="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 min-w-0 flex flex-col">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -26,9 +26,9 @@
                         <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-200">Riesgo comercial</span>
                     </div>
                 </div>
-                <div class="mt-2 grid grid-cols-2 gap-3 items-center relative flex-1">
-                    <div class="flex items-center justify-center min-h-[88px]">
-                        <p class="text-3xl font-bold text-white tabular-nums leading-none">{{ $kpis['companies_risk_total'] }}</p>
+                <div class="mt-1.5 grid grid-cols-2 gap-2 items-center relative flex-1">
+                    <div class="flex items-center justify-center min-h-[52px]">
+                        <p class="text-2xl font-bold text-white tabular-nums leading-none">{{ $kpis['companies_risk_total'] }}</p>
                     </div>
                     <div class="pointer-events-none absolute left-1/2 top-2 bottom-2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-slate-600/70 to-transparent" aria-hidden="true"></div>
                     <div class="min-w-0 space-y-1.5">
@@ -44,16 +44,16 @@
                 </div>
             </div>
 
-            <div class="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2.5 min-w-0 flex flex-col">
+            <div class="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2 min-w-0 flex flex-col">
                 <div class="flex items-center gap-2 min-w-0">
                     <svg class="w-4 h-4 text-violet-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 21V5a1 1 0 011-1h7v17H4zm9 0V9h6a1 1 0 011 1v11h-7z" />
                     </svg>
                     <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-200">Total empresas</span>
                 </div>
-                <div class="mt-2 grid grid-cols-2 gap-3 items-center relative flex-1">
-                    <div class="flex items-center justify-center min-h-[88px]">
-                        <p class="text-3xl font-bold text-white tabular-nums leading-none">{{ $kpis['companies_total'] }}</p>
+                <div class="mt-1.5 grid grid-cols-2 gap-2 items-center relative flex-1">
+                    <div class="flex items-center justify-center min-h-[52px]">
+                        <p class="text-2xl font-bold text-white tabular-nums leading-none">{{ $kpis['companies_total'] }}</p>
                     </div>
                     <div class="pointer-events-none absolute left-1/2 top-2 bottom-2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-slate-600/70 to-transparent" aria-hidden="true"></div>
                     <div class="min-w-0 space-y-1.5">
@@ -64,31 +64,6 @@
                         <div class="rounded-md bg-slate-800 px-2.5 py-1.5">
                             <p class="text-[9px] font-semibold uppercase tracking-wide text-slate-400 leading-none">Archivadas</p>
                             <p class="text-sm font-bold text-slate-100 tabular-nums leading-tight mt-0.5">{{ $kpis['companies_archived'] }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 py-2.5 min-w-0 flex flex-col">
-                <div class="flex items-center gap-2 min-w-0">
-                    <svg class="w-4 h-4 text-cyan-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/>
-                    </svg>
-                    <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-200">Clientes</span>
-                </div>
-                <div class="mt-2 grid grid-cols-2 gap-3 items-center relative flex-1">
-                    <div class="flex items-center justify-center min-h-[88px]">
-                        <p class="text-3xl font-bold text-white tabular-nums leading-none">{{ $kpis['clients_total'] }}</p>
-                    </div>
-                    <div class="pointer-events-none absolute left-1/2 top-2 bottom-2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-slate-600/70 to-transparent" aria-hidden="true"></div>
-                    <div class="min-w-0 space-y-1.5">
-                        <div class="rounded-md bg-cyan-700 px-2.5 py-1.5">
-                            <p class="text-[9px] font-semibold uppercase tracking-wide text-cyan-100/90 leading-none">Activos</p>
-                            <p class="text-sm font-bold text-white tabular-nums leading-tight mt-0.5">{{ $kpis['clients_operational'] }}</p>
-                        </div>
-                        <div class="rounded-md bg-slate-800 px-2.5 py-1.5">
-                            <p class="text-[9px] font-semibold uppercase tracking-wide text-slate-400 leading-none">Archivados</p>
-                            <p class="text-sm font-bold text-slate-100 tabular-nums leading-tight mt-0.5">{{ $kpis['clients_archived'] }}</p>
                         </div>
                     </div>
                 </div>

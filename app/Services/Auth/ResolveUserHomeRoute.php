@@ -6,13 +6,14 @@ namespace App\Services\Auth;
 
 use App\Models\User;
 use App\Support\Auth\GrantableModules;
+use App\Support\Platform\PlatformHome;
 
 final class ResolveUserHomeRoute
 {
     public function forUser(User $user): string
     {
         if ($user->hasRole('super-admin')) {
-            return 'https://wcodex.cloud';
+            return PlatformHome::url();
         }
 
         if ($user->hasAnyRole(['company-admin', 'colaborador']) && $user->security_company_id) {

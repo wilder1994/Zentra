@@ -347,7 +347,7 @@
                 const enter = canEnterCompany && pin.enter_url
                     ? '<form method="POST" action="' + escHtml(pin.enter_url) + '" style="margin:0">'
                         + '<input type="hidden" name="_token" value="' + escHtml(csrfToken) + '">'
-                        + '<button type="submit" class="zmap-card-link" style="margin:0;border:0;background:none;padding:0;cursor:pointer">Entrar como empresa</button></form>'
+                        + '<button type="submit" class="zmap-card-link" style="margin:0;border:0;background:none;padding:0;cursor:pointer">Soporte</button></form>'
                     : '';
                 pinCard.open(
                     '<span class="zmap-card-kind">' + (isCompany ? 'Empresa' : 'Cliente') + '</span>'

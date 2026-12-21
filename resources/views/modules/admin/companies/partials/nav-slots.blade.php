@@ -28,7 +28,7 @@
             @csrf
             <button type="submit"
                     class="admin-enter-btn group inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-500/60 bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 hover:text-emerald-200"
-                    title="Entrar al panel de {{ $company->displayName() }} como soporte">
+                    title="Soporte al panel de {{ $company->displayName() }}">
                 <svg class="h-4 w-4 group-hover:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17" />
                     <path d="M3 21h18" />
@@ -40,7 +40,7 @@
                     <path d="M5 21V5.2a1 1 0 0 1 .76-.97l6-1.5A1 1 0 0 1 13 3.7V21" />
                     <circle cx="10" cy="12.5" r="0.9" fill="currentColor" stroke="none" />
                 </svg>
-                Entrar
+                Soporte
             </button>
         </form>
     @endcan

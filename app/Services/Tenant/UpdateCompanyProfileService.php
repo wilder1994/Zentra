@@ -6,6 +6,7 @@ namespace App\Services\Tenant;
 
 use App\Domain\Geo\GeoAddressData;
 use App\Models\SecurityCompany;
+use App\Services\Wcodex\WcodexBridge;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -42,7 +43,10 @@ final class UpdateCompanyProfileService
             $this->storeLogo($company, $logo);
         }
 
-        return $company->fresh();
+        $fresh = $company->fresh();
+        app(WcodexBridge::class)->syncCompany($fresh);
+
+        return $fresh;
     }
 
     public function assertTaxIdImmutable(SecurityCompany $company, ?string $newTaxId): void

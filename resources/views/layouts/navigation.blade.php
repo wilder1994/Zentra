@@ -10,7 +10,7 @@
 
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     @role('super-admin')
-                    <x-nav-link href="https://wcodex.cloud" :active="false">
+                    <x-nav-link href="{{ \App\Support\Platform\PlatformHome::url() }}" :active="false">
                         Panel corporativo
                     </x-nav-link>
                     @else
@@ -82,7 +82,7 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
             @role('super-admin')
-            <x-responsive-nav-link href="https://wcodex.cloud" :active="false">
+            <x-responsive-nav-link href="{{ \App\Support\Platform\PlatformHome::url() }}" :active="false">
                 Panel corporativo
             </x-responsive-nav-link>
             @else

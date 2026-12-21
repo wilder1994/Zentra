@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Platform\PlatformHome;
 use App\Support\Platform\SupportCompanyContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class EnsureCompanyUser
 
         if ($user->hasRole('super-admin')) {
             if (! SupportCompanyContext::isActive() && ! $this->allowsSuperAdminWithoutSupport($request)) {
-                return redirect()->to('https://wcodex.cloud');
+                return redirect()->to(PlatformHome::url());
             }
 
             return $next($request);

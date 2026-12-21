@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Access\TurnoService;
 use App\Services\Auth\ClaimSingleUserSession;
 use App\Services\Auth\ResolveUserHomeRoute;
+use App\Support\Platform\PlatformHome;
 use App\Support\Platform\SupportCompanyContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ class AuthenticatedSessionController extends Controller
         if ($user->hasRole('super-admin')) {
             $intended = $request->session()->pull('url.intended', $home);
             if (SupportCompanyContext::isCompanyPanelUrl($intended)) {
-                return redirect()->to('https://wcodex.cloud');
+                return redirect()->to(PlatformHome::url());
             }
 
             return redirect()->to($intended);

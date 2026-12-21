@@ -38,6 +38,9 @@
                 padding-inline: 2.5rem;
             }
         }
+        @media (max-width: 1023px) {
+            .panel-sidebar-toggle { display: flex; }
+        }
     </style>
     @stack('styles')
 </head>
@@ -250,7 +253,7 @@
                                 Panel empresa · súper admin en sesión de soporte · auditado
                             </p>
                         </div>
-                        <form method="GET" action="https://wcodex.cloud" class="shrink-0">
+                        <form method="POST" action="{{ route('admin.support.exit') }}" class="shrink-0">
                             @csrf
                             <x-ui.button type="submit" variant="secondary" size="sm">
                                 Salir al panel plataforma
@@ -263,7 +266,6 @@
                 <div class="bg-slate-900/80 border-b border-slate-800 backdrop-blur">
                     <div class="company-shell-rail py-3 flex items-center justify-between gap-4">
                         <div class="flex flex-1 items-center gap-3 min-w-0">
-                            @include('partials.sidebar-hamburger')
                             <div class="min-w-0 flex-1">
                             @isset($header)
                                 {{ $header }}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SecurityCompany;
 use App\Services\Company\CompanyDashboardService;
 use App\Support\Platform\ActingCompanyResolver;
+use App\Support\Platform\PlatformHome;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ final class DashboardController extends Controller
         $companyId = app(ActingCompanyResolver::class)->id($user);
 
         if ($user->hasRole('super-admin') && $companyId === null) {
-            return redirect()->to('https://wcodex.cloud');
+            return redirect()->to(PlatformHome::url());
         }
 
         abort_unless($companyId !== null && $companyId > 0, 403, 'Usuario sin empresa de seguridad asignada.');

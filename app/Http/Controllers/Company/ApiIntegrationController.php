@@ -9,6 +9,7 @@ use App\Http\Controllers\Platform\ApiIntegrationController as PlatformApiIntegra
 use App\Models\ApiIntegrationKey;
 use App\Models\SecurityCompany;
 use App\Services\Platform\ManageApiIntegrationKeysService;
+use App\Services\Wcodex\WcodexBridge;
 use App\Support\Api\ApiAbilities;
 use App\Support\Platform\ActingCompanyResolver;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +28,7 @@ final class ApiIntegrationController extends Controller
     public function __construct(
         private readonly ManageApiIntegrationKeysService $keys,
         private readonly ActingCompanyResolver $company,
+        private readonly WcodexBridge $wcodex,
     ) {}
 
     public function index(Request $request): View
@@ -46,11 +49,39 @@ final class ApiIntegrationController extends Controller
     {
         $company = SecurityCompany::query()->findOrFail($companyId);
 
-        return array_merge(PlatformApiIntegrations::screenData($company, $canManage), [
+        $data = PlatformApiIntegrations::screenData($company, $canManage);
+        if (Schema::hasColumn('api_integration_keys', 'visible_to_company')) {
+            $data['keys'] = $data['keys']->filter(
+                fn (ApiIntegrationKey $key): bool => (bool) ($key->visible_to_company ?? true)
+            )->values();
+        }
+
+        $plain = null;
+        if (Schema::hasTable('api_key_pickups')) {
+            $pickup = \Illuminate\Support\Facades\DB::table('api_key_pickups')
+                ->where('security_company_id', $companyId)
+                ->whereNull('revealed_at')
+                ->orderByDesc('id')
+                ->first();
+            if ($pickup !== null) {
+                $plain = [
+                    'name' => ApiIntegrationKey::query()->whereKey($pickup->api_integration_key_id)->value('name') ?: 'API',
+                    'token' => \Illuminate\Support\Facades\Crypt::decryptString((string) $pickup->token_encrypted),
+                ];
+                \Illuminate\Support\Facades\DB::table('api_key_pickups')->where('id', $pickup->id)->update([
+                    'revealed_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        return array_merge($data, [
             'storeUrl' => route('company.settings.integrations.store'),
             'manualUrl' => fn (string $type): string => route('company.settings.integrations.manual', $type),
             'regenerateUrl' => fn (ApiIntegrationKey $key): string => route('company.settings.integrations.regenerate', $key),
             'revokeUrl' => fn (ApiIntegrationKey $key): string => route('company.settings.integrations.revoke', $key),
+            'requestMode' => true,
+            'pickupPlain' => $plain,
         ]);
     }
 
@@ -81,30 +112,39 @@ final class ApiIntegrationController extends Controller
             'expires_at.after' => 'El vencimiento debe ser una fecha futura.',
         ]);
 
-        try {
-            [$key, $plain] = $this->keys->create($company, $request->user(), [
-                'name' => $validated['name'],
-                'user_mode' => $validated['user_mode'],
-                'user_id' => isset($validated['user_id']) ? (int) $validated['user_id'] : null,
-                'new_user_name' => $validated['new_user_name'] ?? null,
-                'new_user_email' => $validated['new_user_email'] ?? null,
-                'client_ids' => array_map('intval', $validated['client_ids'] ?? []),
-                'abilities' => ApiAbilities::resolve(
-                    array_intersect_key($validated['levels'], array_flip($modules)),
-                    $validated['custom'] ?? [],
-                ),
-                'expires_at' => isset($validated['expires_at']) ? Carbon::parse($validated['expires_at'])->endOfDay() : null,
-            ]);
-        } catch (ValidationException $e) {
+        $abilities = ApiAbilities::resolve(
+            array_intersect_key($validated['levels'], array_flip($modules)),
+            $validated['custom'] ?? [],
+        );
+        if ($abilities === []) {
             return redirect()->route('company.settings.integrations.index')
                 ->withInput()
-                ->withErrors($e->errors())
+                ->withErrors(['abilities' => 'Elige al menos un permiso para la key.'])
+                ->with('integration_modal', 'create');
+        }
+
+        $result = $this->wcodex->requestApi($company, [
+            'name' => $validated['name'],
+            'user_mode' => $validated['user_mode'],
+            'user_id' => isset($validated['user_id']) ? (int) $validated['user_id'] : null,
+            'new_user_name' => $validated['new_user_name'] ?? null,
+            'new_user_email' => $validated['new_user_email'] ?? null,
+            'client_ids' => array_map('intval', $validated['client_ids'] ?? []),
+            'abilities' => $abilities,
+            'expires_at' => isset($validated['expires_at']) ? Carbon::parse($validated['expires_at'])->endOfDay()->toDateTimeString() : null,
+            'requested_by_name' => (string) $request->user()?->name,
+            'requested_by_email' => (string) $request->user()?->email,
+        ]);
+
+        if (empty($result['ok'])) {
+            return redirect()->route('company.settings.integrations.index')
+                ->withInput()
+                ->withErrors(['key' => (string) ($result['error'] ?? 'No se pudo enviar la solicitud a WCodex.')])
                 ->with('integration_modal', 'create');
         }
 
         return redirect()->route('company.settings.integrations.index')
-            ->with('success', 'API key creada.')
-            ->with('api_key_plain', ['name' => $key->name, 'token' => $plain]);
+            ->with('success', 'Solicitud enviada a WCodex. La API se crea y se entrega desde el panel general.');
     }
 
     public function revoke(Request $request, ApiIntegrationKey $key): RedirectResponse

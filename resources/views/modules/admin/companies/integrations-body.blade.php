@@ -2,7 +2,8 @@
     use App\Models\ApiIntegrationKey;
     use App\Support\Api\ApiAbilities;
 
-    $plain = session('api_key_plain');
+    $plain = session('api_key_plain') ?? ($pickupPlain ?? null);
+    $requestMode = $requestMode ?? false;
     $openCreate = session('integration_modal') === 'create' || old('user_mode') !== null;
     $baseUrl = rtrim((string) config('app.url'), '/');
     $levelOptions = [
@@ -50,7 +51,7 @@
                     </button>
                 @endforeach
                 @if ($canManage)
-                    <x-ui.button variant="platform" size="sm" @click="createOpen = true">+ Nueva API key</x-ui.button>
+                    <x-ui.button variant="platform" size="sm" @click="createOpen = true">{{ $requestMode ? 'Solicitar API' : '+ Nueva API key' }}</x-ui.button>
                 @endif
             </div>
         </div>
@@ -202,8 +203,8 @@
                       }">
                     @csrf
                     <div class="border-b border-slate-800 px-5 py-4">
-                        <h3 class="text-base font-semibold text-white">Nueva API key</h3>
-                        <p class="mt-0.5 text-xs text-slate-500">La key actúa como el usuario elegido y solo entra a los endpoints que marques.</p>
+                        <h3 class="text-base font-semibold text-white">{{ $requestMode ? 'Solicitar API' : 'Nueva API key' }}</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">{{ $requestMode ? 'La solicitud llega a WCodex. Allí se crea y se entrega la API.' : 'La key actúa como el usuario elegido y solo entra a los endpoints que marques.' }}</p>
                     </div>
 
                     <div class="flex-1 space-y-5 overflow-y-auto px-5 py-4">
@@ -310,7 +311,7 @@
 
                     <div class="flex justify-end gap-2 border-t border-slate-800 px-5 py-3">
                         <button type="button" class="h-9 rounded-lg px-4 text-sm text-slate-300 hover:text-white" @click="createOpen = false">Cancelar</button>
-                        <button type="submit" class="h-9 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-500">Crear key</button>
+                        <button type="submit" class="h-9 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white hover:bg-violet-500">{{ $requestMode ? 'Enviar solicitud' : 'Crear key' }}</button>
                     </div>
                 </form>
             </div>

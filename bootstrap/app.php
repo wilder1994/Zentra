@@ -46,6 +46,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: [
             SupportCompanyContext::LAST_COMPANY_COOKIE,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'wcodex/*',
+        ]);
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('r', 'r/*')) {
                 return route('resident-app.login');
