@@ -59,7 +59,7 @@ Detectado 28 dic 2026. `database/migrations/2026_12_20_233000_create_api_key_pic
 ## Hecho
 
 ### 28 dic 2026 · Dueño de vehículo, grilla de usuarios y Archivados
-Sin commit aún. Si el dueño del vehículo es Usuario, el campo es un combobox por nombre o cédula y solo lista supervisores. En `/company/users` el buscador filtra la grilla sin desplegable; Filtros recorta por rol; filas compactas. En Registro de vehículos, **Archivados** abre la grilla de vehículos archivados, con el mismo buscador y filtros.
+Commit `4956a4f`. Si el dueño del vehículo es Usuario, el campo es un combobox por nombre o cédula y solo lista supervisores. En `/company/users` el buscador filtra la grilla sin desplegable; Filtros recorta por rol; filas compactas. En Registro de vehículos, **Archivados** abre la grilla de vehículos archivados, con el mismo buscador y filtros. Desplegado en el VPS en `4956a4f`.
 
 ### 28 dic 2026 · Combobox de usuarios
 Commit `d146888`. En `/company/users` el listado trae todos los de la pestaña. El combobox filtra al escribir, sin recargar, por nombre, usuario, correo, cédula, cargo, rol o cliente. Desplegado en el VPS en `7f74d5a`.
