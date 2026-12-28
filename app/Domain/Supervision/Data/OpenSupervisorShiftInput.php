@@ -29,5 +29,6 @@ final readonly class OpenSupervisorShiftInput
         public ?string $type,
         public ?string $soatExpiresAt,
         public ?string $technicalReviewExpiresAt,
+        public ?string $ownerType = null,
     ) {}
 }

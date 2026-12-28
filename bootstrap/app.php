@@ -62,6 +62,9 @@ return Application::configure(basePath: dirname(__DIR__))
             RedirectSettingsHubForms::class,
             \App\Http\Middleware\RedirectExpiredSession::class,
         ]);
+        $middleware->api(prepend: [
+            \App\Http\Middleware\IdentifyRevokedCompanyToken::class,
+        ]);
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'company.service' => EnsureCompanyServiceAccess::class,

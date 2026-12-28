@@ -39,9 +39,6 @@
                 padding-inline: 2.5rem;
             }
         }
-        @media (max-width: 1023px) {
-            .panel-sidebar-toggle { display: flex; }
-        }
     </style>
     @stack('styles')
 </head>
@@ -122,8 +119,12 @@
                 @if (! empty($canMod['supervision']))
                 @can('company.supervision.view')
                 <a href="{{ route('company.supervision.index') }}"
-                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('company.supervision.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('company.supervision.*') && ! request()->routeIs('company.supervision.vehicles.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
                     <span>Supervisión</span>
+                </a>
+                <a href="{{ route('company.supervision.vehicles.index') }}"
+                   class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('company.supervision.vehicles.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
+                    <span>Registro de vehículos</span>
                 </a>
                 @else
                 @if ($canApproveGeo)
@@ -267,6 +268,7 @@
                 <div class="bg-slate-900/80 border-b border-slate-800 backdrop-blur">
                     <div class="company-shell-rail py-3 flex items-center justify-between gap-4">
                         <div class="flex flex-1 items-center gap-3 min-w-0">
+                            @include('partials.sidebar-hamburger')
                             <div class="min-w-0 flex-1">
                             @isset($header)
                                 {{ $header }}

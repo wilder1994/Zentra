@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Supervision\BuildSupervisorHomeMapService;
 use App\Services\Supervision\InstallationGeoRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,11 @@ final class SupervisorGeoController extends Controller
             'installations' => $this->service->installationsFor($request->user(), $request->integer('client_id')),
             'max_accuracy_m' => InstallationGeoRequestService::MAX_ACCURACY_METERS,
         ]);
+    }
+
+    public function map(Request $request, BuildSupervisorHomeMapService $map): JsonResponse
+    {
+        return response()->json($map->execute($request->user()));
     }
 
     public function store(Request $request): JsonResponse

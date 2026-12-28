@@ -62,6 +62,7 @@ final class OpenSupervisorShiftRequest extends FormRequest
             'vehicle.type' => ['nullable', 'string', 'max:40'],
             'vehicle.soat_expires_at' => ['nullable', 'date'],
             'vehicle.technical_review_expires_at' => ['nullable', 'date'],
+            'vehicle.owner_type' => ['required_without:vehicle_id', 'nullable', 'in:company,user'],
             'odometer_photo' => ['required', 'image', 'max:5120'],
             'selfie_photo' => ['required', 'image', 'max:5120'],
             'ppe_checklist' => ['required', 'array'],

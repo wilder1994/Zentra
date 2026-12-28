@@ -63,11 +63,15 @@ final class ManageApiIntegrationKeysService
 
         DB::transaction(function () use ($key, $actor): void {
             $key->token()->delete();
-            $key->forceFill([
+            $payload = [
                 'personal_access_token_id' => null,
                 'revoked_at' => now(),
                 'revoked_by_user_id' => $actor->id,
-            ])->save();
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('api_integration_keys', 'token_encrypted')) {
+                $payload['token_encrypted'] = null;
+            }
+            $key->forceFill($payload)->save();
         });
     }
 
@@ -100,6 +104,9 @@ final class ManageApiIntegrationKeysService
 
         $key->personal_access_token_id = $new->accessToken->getKey();
         $key->token_hint = Str::substr($new->plainTextToken, -4);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('api_integration_keys', 'token_encrypted')) {
+            $key->token_encrypted = $new->plainTextToken;
+        }
         $key->save();
 
         return $new->plainTextToken;

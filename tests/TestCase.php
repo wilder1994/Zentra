@@ -191,6 +191,7 @@ abstract class TestCase extends BaseTestCase
                 'brand' => 'Yamaha',
                 'line' => 'FZ',
                 'model' => '2022',
+                'owner_type' => 'company',
             ],
             'ppe_checklist' => $ppe,
             'vehicle_checklist' => $vehicleCheck,

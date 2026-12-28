@@ -55,6 +55,27 @@ let obsMarker = null;
 let obsPin = null;
 let obsPinSource = null;
 let obsMapsPromise = null;
+const HOME_MAP_STATUS = {
+    pending: { color: '#dc2626', label: 'Pendiente' },
+    partial: { color: '#f59e0b', label: 'Parcial' },
+    done: { color: '#16a34a', label: 'Completa' },
+};
+const HOME_MAP_DARK = [
+    { elementType: 'geometry', stylers: [{ color: '#1b2436' }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: '#cbd5e1' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#0b1220' }] },
+    { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#475569' }] },
+    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#334155' }] },
+    { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#475569' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f2a44' }] },
+];
+const HOME_MAP_LIGHT = [
+    { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+];
+const homeMap = { map: null, data: null, pins: [], me: null, fittedShift: null, fittedMe: false, selected: null, loading: false, failed: false };
 const APP_BUILD = 23;
 let trainingsMonth = [];
 let topicPick = null;
@@ -74,6 +95,7 @@ async function withBusy(btn, busyLabel, fn) {
     try {
         await fn();
     } catch (e) {
+        if (e.status === 401 || e.status === 419) return;
         setStatus(e.message, false);
     } finally {
         btn.dataset.busy = '';
@@ -151,7 +173,7 @@ function offlineReady() {
     return Boolean(window.ZentraOffline && typeof ZentraOffline.setUser === 'function');
 }
 
-function setStatus(text, ok = true) {
+function setStatus(text, ok = true, duration = 2800) {
     statusEl.textContent = text;
     statusEl.className = ok ? 'ok' : 'err';
     const wrap = document.getElementById('feedback');
@@ -160,7 +182,7 @@ function setStatus(text, ok = true) {
     box.textContent = String(text);
     wrap.className = ok ? 'ok show' : 'err show';
     clearTimeout(setStatus.timer);
-    setStatus.timer = setTimeout(() => wrap.classList.remove('show'), 2800);
+    setStatus.timer = setTimeout(() => wrap.classList.remove('show'), duration);
 }
 
 function show(id) {
@@ -168,6 +190,7 @@ function show(id) {
         document.getElementById(key)?.classList.toggle('hidden', key !== id);
     });
     if (id === 'close-shift') rememberScreen('close-shift');
+    syncOpsMenuButton();
 }
 
 /** Pantalla en la que quedó el supervisor; al volver a la app se reabre ahí. */
@@ -206,16 +229,21 @@ async function api(path, options = {}) {
             429: 'Demasiados intentos. Espere un momento.',
             500: 'Error del servidor. Intenta de nuevo.',
         };
-        const text = parts.join(' ')
+        const raw = parts.join(' ')
             || data.message
             || data.login?.[0]
             || data.email?.[0]
             || httpHint[res.status]
             || 'No se pudo completar. Intenta de nuevo.';
+        const text = (res.status === 401 || res.status === 419) && /unauthenticated/i.test(String(raw))
+            ? 'La sesión ya no es válida. Vuelva a entrar.'
+            : raw;
         const error = new Error(String(text).replace(/\bvalidation\.\w+\b/g, 'Revise los datos e inténtelo de nuevo.'));
         error.status = res.status;
+        error.reason = data.reason || null;
         if ((res.status === 401 || res.status === 419) && authToken && !/\/login$/.test(path)) {
-            dropSession('La sesión ya no es válida. Vuelva a entrar.');
+            await persistPendingWork();
+            dropSession(sessionEndedMessage(data));
         }
         throw error;
     }
@@ -517,6 +545,7 @@ async function geo() {
         navigator.geolocation.getCurrentPosition(
             (pos) => {
                 lastGeo = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, accuracy: pos.coords.accuracy, timestamp: pos.timestamp };
+                placeHomeMe();
                 resolve(lastGeo);
             },
             () => resolve(lastGeo),
@@ -540,6 +569,7 @@ function geoFresh(timeout = 12000) {
                     accuracy: pos.coords.accuracy,
                     timestamp: pos.timestamp || Date.now(),
                 };
+                placeHomeMe();
                 resolve({ ...lastGeo, fresh: true });
             },
             () => resolve(staleGeo()),
@@ -702,7 +732,12 @@ function renderIntake() {
         <div class="row">
             <div><label>SOAT</label><input id="v-soat" type="date"></div>
             <div><label>Tecnomecánica</label><input id="v-tm" type="date"></div>
-        </div>`;
+        </div>
+        <label>Dueño del vehículo</label>
+        <select id="v-owner">
+            <option value="company">Empresa</option>
+            <option value="user">Usuario</option>
+        </select>`;
     const form = document.getElementById('vehicle-form');
     const applyVehicle = () => {
         const id = select.value;
@@ -710,9 +745,96 @@ function renderIntake() {
         form.classList.toggle('hidden', Boolean(id));
         document.getElementById('last-km').textContent = found ? `Último cierre: ${found.last_km} km` : '';
         if (found) document.getElementById('km-start').value = found.last_km;
+        renderVehicleDocs(found);
+        warnVehicleDocuments(found);
     };
     select.onchange = applyVehicle;
     applyVehicle();
+}
+
+function vehicleDocumentState(vehicle) {
+    return vehicle?.documents || { blocked: false, alert: false, message: null };
+}
+
+function warnVehicleDocuments(vehicle) {
+    const state = vehicleDocumentState(vehicle);
+    if (!vehicle || !state.message) return;
+    setStatus(state.message, false, 3500);
+}
+
+function renderVehicleDocs(vehicle) {
+    const box = document.getElementById('vehicle-docs');
+    if (!box) return;
+    if (!vehicle) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+    }
+    box.classList.remove('hidden');
+    const state = vehicleDocumentState(vehicle);
+    const blockedNote = state.blocked ? `<p class="hint err" id="vehicle-blocked">${state.message}</p>` : '';
+    box.innerHTML = `
+        ${blockedNote}
+        <p class="hint">Actualice SOAT y tecnomecánica, y suba el PDF si el documento cambió.</p>
+        <div class="row">
+            <div><label for="edit-soat">SOAT</label><input id="edit-soat" type="date" value="${vehicle.soat_expires_at || ''}"></div>
+            <div><label for="edit-tm">Tecnomecánica</label><input id="edit-tm" type="date" value="${vehicle.technical_review_expires_at || ''}"></div>
+        </div>
+        ${vehiclePdfPicker('pdf-soat', 'PDF SOAT', vehicle.has_soat_pdf)}
+        ${vehiclePdfPicker('pdf-tm', 'PDF tecnomecánica', vehicle.has_technical_review_pdf)}
+        <button type="button" class="secondary" id="btn-save-vehicle-docs">Guardar documentos</button>`;
+    box.querySelectorAll('[data-pdf-pick]').forEach((btn) => {
+        const input = document.getElementById(btn.dataset.pdfPick);
+        btn.onclick = () => input.click();
+        input.onchange = () => {
+            const file = input.files?.[0];
+            btn.textContent = file ? file.name : 'Elegir PDF';
+        };
+    });
+    document.getElementById('btn-save-vehicle-docs').onclick = () => saveVehicleDocuments(vehicle.id);
+}
+
+function vehiclePdfPicker(id, label, loaded) {
+    return `<label for="${id}">${label}${loaded ? ' · cargado' : ''}</label>
+        <input id="${id}" type="file" accept="application/pdf" class="hidden">
+        <button type="button" class="ghost" data-pdf-pick="${id}" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block">${loaded ? 'Reemplazar PDF' : 'Elegir PDF'}</button>`;
+}
+
+async function saveVehicleDocuments(vehicleId) {
+    const btn = document.getElementById('btn-save-vehicle-docs');
+    await withBusy(btn, 'Guardando documentos…', async () => {
+        await api(`/supervision/vehicles/${vehicleId}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                soat_expires_at: document.getElementById('edit-soat').value || null,
+                technical_review_expires_at: document.getElementById('edit-tm').value || null,
+            }),
+        });
+        const soat = document.getElementById('pdf-soat').files?.[0];
+        const tm = document.getElementById('pdf-tm').files?.[0];
+        if (soat) {
+            const fd = new FormData();
+            fd.append('kind', 'soat');
+            fd.append('pdf', soat);
+            if (document.getElementById('edit-soat').value) fd.append('expires_at', document.getElementById('edit-soat').value);
+            await api(`/supervision/vehicles/${vehicleId}/documents`, { method: 'POST', body: fd });
+        }
+        if (tm) {
+            const fd = new FormData();
+            fd.append('kind', 'technical_review');
+            fd.append('pdf', tm);
+            if (document.getElementById('edit-tm').value) fd.append('expires_at', document.getElementById('edit-tm').value);
+            await api(`/supervision/vehicles/${vehicleId}/documents`, { method: 'POST', body: fd });
+        }
+        await loadIntake();
+        const select = document.getElementById('fleet-vehicle');
+        select.value = String(vehicleId);
+        const found = (intake.vehicles || []).find((v) => String(v.id) === String(vehicleId));
+        document.getElementById('vehicle-form').classList.toggle('hidden', Boolean(found));
+        document.getElementById('last-km').textContent = found ? `Último cierre: ${found.last_km} km` : '';
+        renderVehicleDocs(found);
+        setStatus('Documentos del vehículo actualizados.');
+    });
 }
 
 function renderHub() {
@@ -785,6 +907,7 @@ function showOpsHome() {
     hideGeoCard();
     rememberScreen('home');
     scheduleSessionSave();
+    loadHomeMap();
 }
 
 function showReview() {
@@ -893,16 +1016,70 @@ async function saveCloseDraft() {
 async function restoreCloseDraft() {
     if (!offlineReady()) return;
     const draft = await ZentraOffline.metaGet('closeDraft').catch(() => null);
-    if (!draft) return;
-    if (draft.km) document.getElementById('km-end').value = draft.km;
-    [['odoEnd', 'snap-odo-end', draft.odometer], ['selfEnd', 'snap-self-end', draft.selfie]].forEach(([key, imgId, blob]) => {
-        if (!blob) return;
-        blobs[key] = blob;
-        const img = document.getElementById(imgId);
-        img.src = URL.createObjectURL(blob);
-        img.classList.remove('hidden');
+    if (draft) {
+        if (draft.km) document.getElementById('km-end').value = draft.km;
+        [['odoEnd', 'snap-odo-end', draft.odometer], ['selfEnd', 'snap-self-end', draft.selfie]].forEach(([key, imgId, blob]) => {
+            if (!blob) return;
+            blobs[key] = blob;
+            const img = document.getElementById(imgId);
+            img.src = URL.createObjectURL(blob);
+            img.classList.remove('hidden');
+        });
+    }
+    await restoreServerCloseDraft();
+    if (draft || blobs.odoEnd || blobs.selfEnd || document.getElementById('km-end').value) {
+        setStatus('Se recuperó el cierre de turno que estabas llenando.');
+    }
+}
+
+async function syncCloseDraft() {
+    if (!token() || !navigator.onLine) return;
+    const km = document.getElementById('km-end')?.value;
+    if (!km && !blobs.odoEnd && !blobs.selfEnd) return;
+    const fd = new FormData();
+    if (km) fd.append('km_end', km);
+    if (blobs.odoEnd) fd.append('odometer_photo', blobs.odoEnd, 'odometer-end.jpg');
+    if (blobs.selfEnd) fd.append('selfie_photo', blobs.selfEnd, 'selfie-end.jpg');
+    try {
+        await api('/supervision/shifts/close-draft', { method: 'POST', body: fd });
+    } catch (e) {
+        // sin red o sesión cerrada: queda el borrador del teléfono
+    }
+}
+
+async function restoreServerCloseDraft() {
+    if (!token()) return;
+    try {
+        const data = await api('/supervision/shifts/current');
+        const draft = data.close_draft;
+        if (!draft) return;
+        if (draft.km_end != null && !document.getElementById('km-end').value) {
+            document.getElementById('km-end').value = String(draft.km_end);
+        }
+        if (draft.has_odometer && !blobs.odoEnd) {
+            await pullCloseDraftPhoto('odometer', 'odoEnd', 'snap-odo-end');
+        }
+        if (draft.has_selfie && !blobs.selfEnd) {
+            await pullCloseDraftPhoto('selfie', 'selfEnd', 'snap-self-end');
+        }
+        await saveCloseDraft();
+    } catch (e) {
+        // el borrador del teléfono sigue valiendo
+    }
+}
+
+async function pullCloseDraftPhoto(kind, blobKey, imgId) {
+    const res = await fetch(`${apiBase()}/supervision/shifts/close-draft/${kind}`, {
+        headers: { Authorization: `Bearer ${token()}`, Accept: 'image/*' },
     });
-    setStatus('Se recuperó el cierre de turno que estabas llenando.');
+    if (!res.ok) return;
+    const blob = await res.blob();
+    if (!blob.size) return;
+    blobs[blobKey] = blob;
+    const img = document.getElementById(imgId);
+    if (!img) return;
+    img.src = URL.createObjectURL(blob);
+    img.classList.remove('hidden');
 }
 
 async function clearCloseDraft() {
@@ -1361,7 +1538,7 @@ function scheduleSessionSave() {
     sessionSaveTimer = setTimeout(() => {
         saveReviewSession();
         saveObsDraft();
-        saveCloseDraft();
+        saveCloseDraft().then(() => syncCloseDraft()).catch(() => {});
     }, 400);
 }
 
@@ -2234,6 +2411,14 @@ function enterOps() {
     showOpsHome();
 }
 
+async function resumeOpsUi() {
+    show('ops');
+    await restoreUi();
+    if (visible('close-shift')) return;
+    if (visible('review-card') || visible('module-card') || visible('observatory-card') || visible('sheets-card')) return;
+    showOpsHome();
+}
+
 async function loadCatalog() {
     try {
         const data = await api(`/supervision/catalog?app_build=${APP_BUILD}`);
@@ -2336,7 +2521,10 @@ function applyShift(shift) {
     Object.entries(meta).forEach(([id, value]) => {
         document.getElementById(id).textContent = value || '—';
     });
-    document.getElementById('km-end').value = shift.km_start || '';
+    const kmEnd = document.getElementById('km-end');
+    if (!visible('close-shift') || !kmEnd.value) {
+        kmEnd.value = shift.km_start || '';
+    }
     renderHub();
     startPing();
     return shift;
@@ -2398,13 +2586,28 @@ async function ensureBattery() {
     }
 }
 
+function sessionEndedMessage(data) {
+    if (data?.reason === 'company_suspended') {
+        const message = String(data.message || '').trim();
+        if (message && !/unauthenticated/i.test(message)) return message;
+        return 'Su empresa fue reactivada. Inicie sesión de nuevo.';
+    }
+    return 'La sesión ya no es válida. Vuelva a entrar.';
+}
+
+async function persistPendingWork() {
+    try { await saveCloseDraft(); } catch (e) { /* el borrador local no debe impedir salir */ }
+    try { await saveReviewSession(); } catch (e) { /* igual con la revista en curso */ }
+    try { await saveObsDraft(); } catch (e) { /* igual con el observatorio */ }
+    if (visible('close-shift')) rememberScreen('close-shift');
+}
+
 function dropSession(message) {
     stopPing();
     localStorage.removeItem('token');
     if (typeof ZentraOffline.setUser === 'function') {
         ZentraOffline.setUser(null);
     }
-    ZentraOffline.metaSet?.('shift', null);
     show('login');
     setStatus(message || 'La sesión ya no es válida. Vuelva a entrar.', false);
 }
@@ -2433,7 +2636,11 @@ async function guardNativeGps() {
     try {
         const state = await plug.status();
         if (state?.unauthorized) {
-            dropSession('La sesión ya no es válida. Vuelva a entrar.');
+            await persistPendingWork();
+            dropSession(sessionEndedMessage({
+                reason: state.unauthorizedReason,
+                message: state.unauthorizedMessage,
+            }));
             return;
         }
         if (!state?.running) {
@@ -2534,6 +2741,7 @@ function startPing() {
                         accuracy: pos.coords.accuracy,
                         timestamp: pos.timestamp,
                     };
+                    placeHomeMe();
                     if (!nativePing) send();
                 },
                 () => {},
@@ -2588,8 +2796,7 @@ async function afterLogin(data = {}) {
     if (cachedShift && catalog.length) {
         // Entrar de una vez con lo del teléfono; el servidor se consulta por detrás.
         applyShift(cachedShift);
-        enterOps();
-        await restoreUi();
+        await resumeOpsUi();
         uiRestored = true;
     }
     try {
@@ -2619,10 +2826,10 @@ async function afterLogin(data = {}) {
     flushOutbox();
     if (shift) {
         if (!uiRestored) {
-            enterOps();
-            await restoreUi();
+            await resumeOpsUi();
         } else {
             renderHub();
+            if (visible('close-shift')) await restoreCloseDraft();
         }
         return;
     }
@@ -2661,10 +2868,283 @@ bindCameras();
     const home = document.getElementById('ops-home');
     const card = document.getElementById('sup-card');
     if (!home || !card) return;
-    const sync = () => card.classList.toggle('hidden', home.classList.contains('hidden'));
+    const sync = () => {
+        card.classList.toggle('hidden', home.classList.contains('hidden'));
+        syncOpsMenuButton();
+    };
     new MutationObserver(sync).observe(home, { attributes: true, attributeFilter: ['class'] });
     sync();
 })();
+function setOpsMenu(open) {
+    const menu = document.getElementById('ops-menu');
+    if (!menu) return;
+    menu.classList.toggle('hidden', !open);
+    document.body.classList.toggle('menu-open', open);
+    document.getElementById('btn-menu')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function syncOpsMenuButton() {
+    const btn = document.getElementById('btn-menu');
+    if (!btn) return;
+    const on = visible('ops') && visible('ops-home');
+    btn.classList.toggle('hidden', !on);
+    if (!on) {
+        setOpsMenu(false);
+        setMapPanel('home-map-help', false);
+    }
+}
+
+function homeMapStyles() {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? HOME_MAP_LIGHT : HOME_MAP_DARK;
+}
+
+function applyHomeMapTheme() {
+    homeMap.map?.setOptions({ styles: homeMapStyles() });
+}
+
+function homeMapEmpty(text) {
+    const box = document.getElementById('home-map-empty');
+    box.textContent = text || '';
+    box.classList.toggle('hidden', !text);
+}
+
+function setMapPanel(id, open) {
+    document.getElementById(id)?.classList.toggle('hidden', !open);
+    if (id === 'home-map-help') {
+        document.getElementById('btn-map-help').setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.classList.toggle('help-open', open);
+    }
+    if (id === 'home-map-detail' && !open) homeMap.selected = null;
+}
+
+function homePinIcon(site) {
+    const status = HOME_MAP_STATUS[site.status] || HOME_MAP_STATUS.pending;
+    const pending = Math.max(0, site.posts - site.done);
+    const ink = site.status === 'partial' ? '#1c1917' : '#ffffff';
+    const glyph = pending > 0
+        ? `<text x="16" y="20.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${pending > 9 ? 11 : 13}" font-weight="700" fill="${ink}">${pending}</text>`
+        : '<path d="M10.5 16.5l3.8 3.8 7.2-8" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 41C16 41 29 27.6 29 16A13 13 0 0 0 3 16C3 27.6 16 41 16 41Z" fill="${status.color}" stroke="#0b1220" stroke-width="1.8" stroke-linejoin="round"/>${glyph}</svg>`;
+    return {
+        url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+        scaledSize: new google.maps.Size(32, 42),
+        anchor: new google.maps.Point(16, 41),
+    };
+}
+
+function homeMeIcon() {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#2563eb" fill-opacity=".28"/><circle cx="18" cy="18" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="3"/></svg>';
+    return {
+        url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+        scaledSize: new google.maps.Size(36, 36),
+        anchor: new google.maps.Point(18, 18),
+    };
+}
+
+function homeMePosition() {
+    if (lastGeo?.latitude != null && lastGeo?.longitude != null) {
+        return { lat: Number(lastGeo.latitude), lng: Number(lastGeo.longitude) };
+    }
+    const last = homeMap.data?.last_location;
+    return last?.lat != null && last?.lng != null ? { lat: Number(last.lat), lng: Number(last.lng) } : null;
+}
+
+function placeHomeMe() {
+    if (!homeMap.map) return;
+    const pos = homeMePosition();
+    if (!pos) return;
+    if (!homeMap.me) {
+        homeMap.me = new google.maps.Marker({
+            map: homeMap.map,
+            position: pos,
+            icon: homeMeIcon(),
+            title: 'Mi ubicación',
+            zIndex: 10,
+            clickable: false,
+            optimized: false,
+        });
+    } else {
+        homeMap.me.setPosition(pos);
+    }
+    if (!homeMap.fittedMe && homeMap.fittedShift != null) fitHomeMap();
+}
+
+function openHomeSite(site) {
+    const status = HOME_MAP_STATUS[site.status] || HOME_MAP_STATUS.pending;
+    const pending = Math.max(0, site.posts - site.done);
+    const list = site.pending || [];
+    const items = list.slice(0, 8).map((name) => `<li>${esc(name)}</li>`).join('')
+        + (list.length > 8 ? `<li class="map-panel-meta">y ${list.length - 8} más</li>` : '');
+    const meta = `${site.client ? `${site.client} · ` : ''}${site.posts} ${site.posts === 1 ? 'puesto' : 'puestos'}`;
+    const route = `https://www.google.com/maps/dir/?api=1&destination=${Number(site.lat)},${Number(site.lng)}`;
+    document.getElementById('home-map-detail').innerHTML = `
+        <div class="map-panel-bar" style="background:${status.color}"></div>
+        <div class="map-panel-body">
+            <div class="map-panel-head">
+                <span class="map-panel-kind">Instalación</span>
+                <button type="button" class="map-panel-close" data-map-close="home-map-detail" aria-label="Cerrar detalle">×</button>
+            </div>
+            <p class="map-panel-title">${esc(site.name)}</p>
+            <p class="map-panel-meta">${esc(meta)}</p>
+            ${site.address ? `<p class="map-panel-meta">${esc(site.address)}</p>` : ''}
+            <span class="map-status" data-status="${esc(site.status)}">${status.label}</span>
+            <p><span class="ok">${site.done} revisados</span><span class="map-panel-meta"> · </span><span class="${pending > 0 ? 'err' : 'ok'}">${pending} pendientes</span></p>
+            ${items ? `<p class="map-panel-meta" style="margin-top:.45rem">Puestos sin revista hoy:</p><ul>${items}</ul>` : ''}
+            <a class="map-route" href="${esc(route)}" target="_blank" rel="noopener">Mostrar ruta</a>
+        </div>`;
+    homeMap.selected = site.id;
+    setMapPanel('home-map-help', false);
+    setMapPanel('home-map-detail', true);
+}
+
+function fitHomeMap() {
+    const sites = homeMap.data?.installations || [];
+    const me = homeMePosition();
+    homeMap.fittedMe = Boolean(me);
+    if (!sites.length) {
+        if (me) {
+            homeMap.map.setCenter(me);
+            homeMap.map.setZoom(15);
+        }
+        return;
+    }
+    const points = sites.map((site) => ({ lat: Number(site.lat), lng: Number(site.lng) }));
+    const near = me && points.some((p) => Math.abs(p.lat - me.lat) < .15 && Math.abs(p.lng - me.lng) < .15);
+    if (near) points.push(me);
+    if (points.length === 1) {
+        homeMap.map.setCenter(points[0]);
+        homeMap.map.setZoom(15);
+        return;
+    }
+    const bounds = new google.maps.LatLngBounds();
+    points.forEach((p) => bounds.extend(p));
+    homeMap.map.fitBounds(bounds, 56);
+    google.maps.event.addListenerOnce(homeMap.map, 'idle', () => {
+        if ((homeMap.map.getZoom() || 0) > 16) homeMap.map.setZoom(16);
+    });
+}
+
+function renderHomeMapChrome(data) {
+    document.getElementById('home-map-title').textContent = data.zone ? `Instalaciones · ${data.zone}` : 'Instalaciones de la zona';
+    document.getElementById('home-map-count').textContent = data.posts ? `${data.done}/${data.posts} puestos` : '';
+    document.getElementById('home-map-window').textContent = data.window_label ? `Día operativo ${data.window_label}.` : '';
+    const missing = document.getElementById('home-map-missing');
+    const n = Number(data.missing_location || 0);
+    missing.textContent = n ? `${n} ${n === 1 ? 'instalación sin ubicación' : 'instalaciones sin ubicación'}. Use Georreferencia para fijarla.` : '';
+    missing.classList.toggle('hidden', !n);
+}
+
+async function drawHomeMap(data) {
+    homeMap.data = data;
+    renderHomeMapChrome(data);
+    if (homeMap.failed) return;
+    const sites = data.installations || [];
+    if (data.google_maps?.api_key) obsMapsKey = data.google_maps.api_key;
+    try {
+        await loadGoogleMaps();
+    } catch {
+        homeMapEmpty(sites.length ? 'No se pudo cargar el mapa. Revise la conexión.' : 'No hay instalaciones con ubicación en esta zona.');
+        return;
+    }
+    const center = data.google_maps?.center || { lat: 4.57, lng: -74.29 };
+    if (!homeMap.map) {
+        homeMap.map = new google.maps.Map(document.getElementById('home-map'), {
+            center: { lat: Number(center.lat), lng: Number(center.lng) },
+            zoom: 13,
+            disableDefaultUI: true,
+            clickableIcons: false,
+            gestureHandling: 'greedy',
+            styles: homeMapStyles(),
+        });
+        homeMap.map.addListener('click', () => setMapPanel('home-map-detail', false));
+    }
+    homeMapEmpty('');
+    homeMap.pins.forEach((pin) => pin.setMap(null));
+    homeMap.pins = sites.map((site) => {
+        const pin = new google.maps.Marker({
+            map: homeMap.map,
+            position: { lat: Number(site.lat), lng: Number(site.lng) },
+            icon: homePinIcon(site),
+            title: `${site.name} · ${(HOME_MAP_STATUS[site.status] || HOME_MAP_STATUS.pending).label}`,
+            zIndex: 5,
+            optimized: false,
+        });
+        pin.addListener('click', () => openHomeSite(site));
+        return pin;
+    });
+    placeHomeMe();
+    if (homeMap.fittedShift !== data.shift_id) {
+        homeMap.fittedShift = data.shift_id;
+        fitHomeMap();
+    } else if (!homeMap.fittedMe && homeMap.me) {
+        fitHomeMap();
+    }
+    if (homeMap.selected != null) {
+        const current = sites.find((site) => site.id === homeMap.selected);
+        if (current) openHomeSite(current); else setMapPanel('home-map-detail', false);
+    }
+    if (!sites.length) document.getElementById('home-map-count').textContent = 'Sin instalaciones';
+}
+
+window.gm_authFailure = () => {
+    homeMap.failed = true;
+    homeMapEmpty('El mapa no está habilitado para este dominio.');
+};
+
+async function loadHomeMap() {
+    if (homeMap.loading || !token()) return;
+    homeMap.loading = true;
+    try {
+        let data;
+        try {
+            data = await api('/supervision/geo/map');
+            if (offlineReady()) ZentraOffline.metaSet('homeMap', data).catch(() => {});
+        } catch (e) {
+            data = offlineReady() ? await ZentraOffline.metaGet('homeMap').catch(() => null) : null;
+            if (!data) {
+                if (!homeMap.map) homeMapEmpty(e.message || 'No se pudo cargar el mapa.');
+                return;
+            }
+        }
+        await drawHomeMap(data);
+        if (!lastGeo) geo();
+    } finally {
+        homeMap.loading = false;
+    }
+}
+
+document.getElementById('btn-menu').onclick = () => setOpsMenu(true);
+document.querySelectorAll('[data-menu-close]').forEach((el) => { el.onclick = () => setOpsMenu(false); });
+document.getElementById('ops-menu-list').addEventListener('click', (ev) => {
+    if (ev.target.closest('button')) setOpsMenu(false);
+});
+document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    setOpsMenu(false);
+    setMapPanel('home-map-help', false);
+    setMapPanel('home-map-detail', false);
+});
+document.getElementById('btn-map-help').onclick = () => {
+    setMapPanel('home-map-detail', false);
+    setMapPanel('home-map-help', true);
+};
+document.getElementById('btn-map-locate').onclick = async () => {
+    if (!homeMap.map) return;
+    if (!homeMePosition()) await geo();
+    const pos = homeMePosition();
+    if (!pos) {
+        setStatus('Aún no hay ubicación GPS.', false);
+        return;
+    }
+    placeHomeMe();
+    homeMap.map.panTo(pos);
+    if ((homeMap.map.getZoom() || 0) < 15) homeMap.map.setZoom(15);
+};
+document.getElementById('ops-home').addEventListener('click', (ev) => {
+    const close = ev.target.closest('[data-map-close]');
+    if (close) setMapPanel(close.dataset.mapClose, false);
+});
+
 bindReviewUi();
 bindObsPhotoGrid();
 bindDraftAutosave();
@@ -2742,6 +3222,12 @@ document.getElementById('btn-start').onclick = () => withBusy(
     document.getElementById('btn-start'),
     'Iniciando turno…',
     async () => {
+        const selectedId = document.getElementById('fleet-vehicle').value;
+        if (selectedId) {
+            const selected = (intake.vehicles || []).find((v) => String(v.id) === String(selectedId));
+            const state = vehicleDocumentState(selected);
+            if (state.blocked) throw new Error(state.message || 'Los documentos de este vehículo están vencidos. Actualice la fecha o comuníquese con el administrador.');
+        }
         await ensureShiftReady();
         if (!blobs.odo || !blobs.self) throw new Error('Tome foto del odómetro y selfie de inicio.');
         const fd = new FormData();
@@ -2751,14 +3237,16 @@ document.getElementById('btn-start').onclick = () => withBusy(
         fd.append('ppe_checklist', JSON.stringify(readChecks('ppe')));
         fd.append('vehicle_checklist', JSON.stringify(readChecks('vcheck')));
         const vehicleId = document.getElementById('fleet-vehicle').value;
-        if (vehicleId) fd.append('vehicle_id', vehicleId);
-        else {
+        if (vehicleId) {
+            fd.append('vehicle_id', vehicleId);
+        } else {
             fd.append('vehicle[plate]', document.getElementById('v-plate').value);
             fd.append('vehicle[brand]', document.getElementById('v-brand').value);
             fd.append('vehicle[line]', document.getElementById('v-line').value);
             fd.append('vehicle[model]', document.getElementById('v-model').value);
             fd.append('vehicle[soat_expires_at]', document.getElementById('v-soat').value);
             fd.append('vehicle[technical_review_expires_at]', document.getElementById('v-tm').value);
+            fd.append('vehicle[owner_type]', document.getElementById('v-owner')?.value || 'user');
         }
         if (!navigator.onLine) throw new Error('Abrir turno necesita internet. Conéctese y vuelva a intentar.');
         fd.append('odometer_photo', blobs.odo, 'odometer.jpg');
@@ -2772,9 +3260,8 @@ document.getElementById('btn-start').onclick = () => withBusy(
         }
         try { await refreshOfflinePack(); } catch (e) { /* el turno ya abrió */ }
         await loadCurrent();
-        enterOps();
-        setStatus('Turno iniciado. Clientes y catálogo en el teléfono.');
-        await restoreUi();
+        setStatus('Turno iniciado.');
+        await resumeOpsUi();
     },
 );
 
@@ -3328,9 +3815,9 @@ document.getElementById('btn-panic').onclick = async () => {
                 note,
             }),
         });
-        statusEl.textContent = 'Pánico enviado a la empresa.';
+        setStatus('Pánico enviado a la empresa.');
     } catch (err) {
-        statusEl.textContent = err.message || 'No se pudo enviar el pánico.';
+        setStatus(err.message || 'No se pudo enviar el pánico.', false);
     }
 };
 document.getElementById('btn-obs-back').onclick = showOpsHome;
@@ -3669,4 +4156,5 @@ document.getElementById('btn-theme')?.addEventListener('click', () => {
     try { localStorage.setItem('zentra-theme', next); } catch (e) {}
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', next === 'light' ? '#eaf4f1' : '#0b1220');
+    applyHomeMapTheme();
 });

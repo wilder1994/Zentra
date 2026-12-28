@@ -4,7 +4,7 @@ Zentra es la fuente de verdad. La PWA (`field-app/` y el host `zentra_supervisio
 
 No choca con: minuta de portería (`/access/supervision`), `SupervisorReview`, `PlatformDocument`, zonas/vehículos de Accesos, `locations` (accesos) ni correspondencia.
 
-**Última actualización:** 13 septiembre 2026
+**Última actualización:** 27 diciembre 2026
 
 Árbol del cliente (instalación → puesto): [`CLIENTES-Y-ESTRUCTURA.md`](CLIENTES-Y-ESTRUCTURA.md). La app **no** usa puntos de Accesos como puesto.
 
@@ -35,11 +35,17 @@ Si Zonas/Turnos/Modalidades/Preoperacional están vacíos, se siembran defaults 
 
 Flota: `supervisor_fleet_vehicles` (placa/marca la primera vez). **No** es `vehicles` de Accesos.
 
+**Dueño y documentos del vehículo (27 dic 2026):** `owner_type` = `company` (de la empresa) o `user` (de un supervisor), con `owner_id`. Al abrir turno el supervisor solo ve los de la empresa y los suyos. Panel `/company/supervision/vehiculos` («Registro de vehículos», `company.supervision.view`): alta y edición con vencimiento de SOAT y tecnomecánica. Aviso desde 30 días antes; vencido bloquea la apertura del turno con 422. En el panel, cambiar una fecha exige adjuntar el PDF (`supervisor_fleet_vehicle_documents`, `storage/app/supervision/{empresa}/fleet/{vehículo}`).
+
 ---
 
 ## App de campo
 
-PWA en `field-app/` (copia `public/campo/` y Laragon `Zentra_Supervision`). Caché SW `zentra-sup-v64`; en cada versión subir también `?v=` de `app.js` y `offline.js` en `index.html` (si no, el navegador sirve el JS viejo de su caché HTTP con el HTML nuevo). Hosting: `https://zentra.wcodex.cloud/campo`. APK Android v2.12 (versionCode 22, Capacitor, firma release `CN=W Codex`) en `field-app/android/`; el binario se publica en `public/downloads/zentra-supervision.apk`. Ícono: PNG del launcher en `res/mipmap-*`. El 2.12 actualiza encima del 2.11 y del 2.10 (misma firma). El 2.9 y anteriores iban con la firma de prueba: hay que desinstalarlos una vez. Selfie de inicio en el círculo de perfil.
+PWA en `field-app/` (copia `public/campo/` y Laragon `Zentra_Supervision`). Caché SW `zentra-sup-v72`; en cada versión subir también `?v=` de `app.js` y `offline.js` en `index.html` (si no, el navegador sirve el JS viejo de su caché HTTP con el HTML nuevo). Hosting: `https://zentra.wcodex.cloud/campo`. APK Android v2.12 (versionCode 22, Capacitor, firma release `CN=W Codex`) en `field-app/android/`; el binario se publica en `public/downloads/zentra-supervision.apk`. Ícono: PNG del launcher en `res/mipmap-*`. El 2.12 actualiza encima del 2.11 y del 2.10 (misma firma). El 2.9 y anteriores iban con la firma de prueba: hay que desinstalarlos una vez. Selfie de inicio en el círculo de perfil.
+
+**Inicio del supervisor (27 dic 2026):** encabezado con margen para la muesca y menú ☰ que abre los módulos. Debajo, la tarjeta del turno y un mapa de alto fijo con las instalaciones de las zonas del turno (`GET /api/supervision/geo/map`, `BuildSupervisorHomeMapService`). Pines: rojo pendiente, naranja parcial, verde completa; punto azul = ubicación del supervisor. Tocar un pin muestra el detalle y **Mostrar ruta** (Google Maps). Pestaña vertical **Ayuda** en el borde derecho. La clave del mapa llega del servidor (`GOOGLE_MAPS_API_KEY`). Temas claro y oscuro con contraste corregido.
+
+**Suspensión y reactivación (27 dic 2026):** al suspender una empresa se guarda el hash de sus tokens en `revoked_api_tokens`. La API responde 401 con `reason: company_suspended`; si ya fue reactivada, «Su empresa fue reactivada. Inicie sesión de nuevo.». La app conserva lo pendiente y el borrador de cierre (`supervisor_shift_close_drafts`) sobrevive al nuevo ingreso.
 
 **Horario del turno (21 oct 2026):** el fin programado es la franja de la plantilla que contiene la hora de apertura; se puede abrir hasta **2 h antes** del inicio (relevo anticipado). Fuera de su franja la plantilla no se abre y el mensaje dice cuál corresponde («Ahora corresponde Noche (18:00 – 06:00)»). El cierre automático (fin + 30 min, cada 5 min) nunca pone fin antes del inicio. Antes, un Noche abierto a las 17:30 o un Día abierto después de las 18:00 nacían vencidos y el sistema los cerraba a los pocos minutos.
 
@@ -54,7 +60,7 @@ Login: **usuario** (`nombre.apellido.####`, igual que el resto de usuarios de em
 Fotos: no se enciende la cámara al abrir. **Trasera** / **Frontal** o **Tomar foto** piden `getUserMedia` (hace falta HTTPS o localhost). Tras capturar se apaga. Galería solo si no hay contexto seguro.
 
 1. Login (`POST /api/supervision/login`) → rito de **apertura**: turno y zona del catálogo, EPP/vehículo plegables, km + foto odómetro + selfie (cámara, no galería).
-2. Hub: ficha de perfil + **Cerrar**. Entradas: **Revista**, **Alarmas**, **Apoyos**, **Documentos**, **Observatorio**, **Georreferencia**, **Mis fichas**. Ping GPS cada **5 s**. Cada ping manda `screen_on`. El mapa: **En línea** (GPS &lt; 90 s y pantalla encendida), **Pantalla apagada** (GPS &lt; 90 s y pantalla off) o **Sin señal** (más de 90 s sin GPS). **APK 2.12:** el turno no abre sin ubicación precisa, ubicación todo el tiempo, notificaciones y batería sin restricción. El GPS lo manda solo el servicio en primer plano (notificación “Turno de supervisión activo”). Si pasan 20 s sin un arreglo nuevo, vuelve a pedir el GPS y no reenvía el mismo punto. Un 401 cierra la sesión en el teléfono. La PWA de respaldo manda el ping cada 5 s mientras la página está visible; al bloquear el teléfono el JS se pausa.
+2. Hub: ficha de perfil + **Cerrar** y mapa de la zona. En el menú ☰: **Revista**, **Alarmas**, **Apoyos**, **Documentos**, **Observatorio**, **Georreferencia**, **Mis fichas**. Ping GPS cada **5 s**. Cada ping manda `screen_on`. El mapa: **En línea** (GPS &lt; 90 s y pantalla encendida), **Pantalla apagada** (GPS &lt; 90 s y pantalla off) o **Sin señal** (más de 90 s sin GPS). **APK 2.12:** el turno no abre sin ubicación precisa, ubicación todo el tiempo, notificaciones y batería sin restricción. El GPS lo manda solo el servicio en primer plano (notificación “Turno de supervisión activo”). Si pasan 20 s sin un arreglo nuevo, vuelve a pedir el GPS y no reenvía el mismo punto. Un 401 cierra la sesión en el teléfono. La PWA de respaldo manda el ping cada 5 s mientras la página está visible; al bloquear el teléfono el JS se pausa.
 3. **Revista** (al clic): cliente, puesto, vigilante, foto. Los módulos del puesto (inventario, libros de control, etc.) se registran en borrador. **Guardar revista** (abajo) envía GPS + foto + módulos juntos. El GPS debe estar a **≤ 80 m** del pin del puesto o, si no tiene pin, de la **instalación**. Crear o editar el puesto no pide GPS; un pin lejos de la instalación se anota y no bloquea el alta. Mientras envía: botón bloqueado y texto *Guardando revista…* (mismo candado en Entrar, iniciar/cerrar turno y Registrar). Un `client_event_id` por intento: el API no duplica. Si cancela, no queda nada.
 4. Alarmas y apoyos: cada uno abre su formulario (cliente + GPS obligatorios). Apoyos pide **«¿El apoyo fue por una novedad?»** (sin/con novedad); solo «con novedad» cuenta como novedad (apps viejas sin la casilla siguen contando como novedad). Documentos: sin cliente ni GPS.
 5. Cierre: km final + odómetro + selfie → sesión cerrada.

@@ -30,6 +30,7 @@ use App\Services\Ops\NotifyOpsSurface;
 use App\Services\Company\RecordSupervisorFieldLogService;
 use App\Services\Company\RecordSupervisorProReviewService;
 use App\Services\Company\RefreshLateSyncedShiftService;
+use App\Services\Company\SaveSupervisorShiftCloseDraftService;
 use App\Services\Company\SeedSupervisorIntakeDefaultsService;
 use App\Services\Ops\TriggerPanicService;
 use App\Support\Auth\LoginUsernameRules;
@@ -60,6 +61,7 @@ final class SupervisorShiftController extends Controller
         private readonly TriggerPanicService $panic,
         private readonly BindSupervisorDevice $deviceBinding,
         private readonly RefreshLateSyncedShiftService $lateSync,
+        private readonly SaveSupervisorShiftCloseDraftService $closeDrafts,
     ) {}
 
     public function login(Request $request): JsonResponse
@@ -194,6 +196,46 @@ final class SupervisorShiftController extends Controller
             ],
             'current_review' => $latestReview !== null ? $this->reviewPayload($latestReview) : null,
             'activity' => $shift !== null ? $this->logService->activityFor($shift) : null,
+            'close_draft' => $this->closeDrafts->payload($shift),
+        ]);
+    }
+
+    public function saveCloseDraft(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'km_end' => ['nullable', 'integer', 'min:0'],
+            'odometer_photo' => ['nullable', 'image', 'max:5120'],
+            'selfie_photo' => ['nullable', 'image', 'max:5120'],
+        ]);
+
+        $draft = $this->closeDrafts->execute($request->user(), [
+            'km_end' => array_key_exists('km_end', $data) ? ($data['km_end'] !== null ? (int) $data['km_end'] : null) : null,
+            'odometer_photo' => $request->file('odometer_photo'),
+            'selfie_photo' => $request->file('selfie_photo'),
+        ]);
+
+        return response()->json([
+            'close_draft' => [
+                'km_end' => $draft->km_end,
+                'has_odometer' => is_string($draft->odometer_path) && $draft->odometer_path !== '',
+                'has_selfie' => is_string($draft->selfie_path) && $draft->selfie_path !== '',
+            ],
+        ]);
+    }
+
+    public function closeDraftPhoto(Request $request, string $kind): BinaryFileResponse
+    {
+        $shift = $this->shiftService->currentFor($request->user());
+        abort_if($shift === null, 404);
+        $draft = \App\Models\SupervisorShiftCloseDraft::query()
+            ->where('supervisor_shift_id', $shift->id)
+            ->where('user_id', $request->user()->id)
+            ->first();
+        $path = $kind === 'selfie' ? $draft?->selfie_path : $draft?->odometer_path;
+        abort_if(! is_string($path) || $path === '' || ! Storage::disk('local')->exists($path), 404);
+
+        return response()->file(Storage::disk('local')->path($path), [
+            'Cache-Control' => 'private, max-age=60',
         ]);
     }
 
@@ -251,8 +293,9 @@ final class SupervisorShiftController extends Controller
         $companyId = (int) $request->user()->security_company_id;
         $this->intakeDefaults->execute($companyId);
 
-        $vehicles = SupervisorFleetVehicle::query()
-            ->where('security_company_id', $companyId)
+        $vehicles = app(\App\Services\Company\SupervisorFleetVehicleAccess::class)
+            ->visibleToSupervisor($request->user())
+            ->with('documents')
             ->orderBy('plate')
             ->get();
 
@@ -280,17 +323,26 @@ final class SupervisorShiftController extends Controller
             ])->values()->all(),
             'ppe' => $this->checklistList($companyId, SupervisorChecklistKind::Ppe),
             'vehicle_check' => $this->checklistList($companyId, SupervisorChecklistKind::Vehicle),
-            'vehicles' => $vehicles->map(fn (SupervisorFleetVehicle $vehicle) => [
-                'id' => $vehicle->id,
-                'plate' => $vehicle->plate,
-                'label' => $vehicle->displayName(),
-                'brand' => $vehicle->brand,
-                'line' => $vehicle->line,
-                'model' => $vehicle->model,
-                'soat_expires_at' => $vehicle->soat_expires_at?->toDateString(),
-                'technical_review_expires_at' => $vehicle->technical_review_expires_at?->toDateString(),
-                'last_km' => $vehicle->last_km,
-            ])->values()->all(),
+            'vehicles' => $vehicles->map(function (SupervisorFleetVehicle $vehicle) {
+                $status = \App\Support\Supervision\SupervisorFleetDocumentStatus::forVehicle($vehicle);
+                $docs = $vehicle->documents->keyBy(fn ($doc) => $doc->kind->value);
+
+                return [
+                    'id' => $vehicle->id,
+                    'plate' => $vehicle->plate,
+                    'label' => $vehicle->displayName(),
+                    'brand' => $vehicle->brand,
+                    'line' => $vehicle->line,
+                    'model' => $vehicle->model,
+                    'owner_type' => $vehicle->owner_type->value,
+                    'soat_expires_at' => $vehicle->soat_expires_at?->toDateString(),
+                    'technical_review_expires_at' => $vehicle->technical_review_expires_at?->toDateString(),
+                    'has_soat_pdf' => filled($docs->get('soat')?->pdf_path),
+                    'has_technical_review_pdf' => filled($docs->get('technical_review')?->pdf_path),
+                    'last_km' => $vehicle->last_km,
+                    'documents' => $status,
+                ];
+            })->values()->all(),
             'first_vehicle' => $vehicles->isEmpty(),
         ]);
     }
@@ -298,27 +350,35 @@ final class SupervisorShiftController extends Controller
     public function open(OpenSupervisorShiftRequest $request): JsonResponse
     {
         $vehicle = $request->input('vehicle', []);
-        $shift = $this->openShift->execute(
-            $request->user(),
-            new OpenSupervisorShiftInput(
-                shiftTemplateId: (int) $request->validated('shift_template_id'),
-                zoneId: (int) $request->validated('zone_id'),
-                kmStart: (int) $request->validated('km_start'),
-                ppeChecklist: $request->validated('ppe_checklist'),
-                vehicleChecklist: $request->validated('vehicle_checklist'),
-                odometerPhoto: $request->file('odometer_photo'),
-                selfiePhoto: $request->file('selfie_photo'),
-                vehicleId: $request->validated('vehicle_id') !== null ? (int) $request->validated('vehicle_id') : null,
-                plate: $vehicle['plate'] ?? null,
-                brand: $vehicle['brand'] ?? null,
-                line: $vehicle['line'] ?? null,
-                model: $vehicle['model'] ?? null,
-                color: $vehicle['color'] ?? null,
-                type: $vehicle['type'] ?? null,
-                soatExpiresAt: $vehicle['soat_expires_at'] ?? null,
-                technicalReviewExpiresAt: $vehicle['technical_review_expires_at'] ?? null,
-            ),
-        );
+        try {
+            $shift = $this->openShift->execute(
+                $request->user(),
+                new OpenSupervisorShiftInput(
+                    shiftTemplateId: (int) $request->validated('shift_template_id'),
+                    zoneId: (int) $request->validated('zone_id'),
+                    kmStart: (int) $request->validated('km_start'),
+                    ppeChecklist: $request->validated('ppe_checklist'),
+                    vehicleChecklist: $request->validated('vehicle_checklist'),
+                    odometerPhoto: $request->file('odometer_photo'),
+                    selfiePhoto: $request->file('selfie_photo'),
+                    vehicleId: $request->validated('vehicle_id') !== null ? (int) $request->validated('vehicle_id') : null,
+                    plate: $vehicle['plate'] ?? null,
+                    brand: $vehicle['brand'] ?? null,
+                    line: $vehicle['line'] ?? null,
+                    model: $vehicle['model'] ?? null,
+                    color: $vehicle['color'] ?? null,
+                    type: $vehicle['type'] ?? null,
+                    soatExpiresAt: $vehicle['soat_expires_at'] ?? null,
+                    technicalReviewExpiresAt: $vehicle['technical_review_expires_at'] ?? null,
+                    ownerType: $vehicle['owner_type'] ?? null,
+                ),
+            );
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Revise los datos e inténtelo de nuevo.',
+                'errors' => $e->errors(),
+            ], 422);
+        }
 
         return response()->json(['shift' => $shift], 201);
     }
@@ -475,6 +535,8 @@ final class SupervisorShiftController extends Controller
                 ->where('close_client_event_id', $eventId)
                 ->first();
             if ($replay !== null) {
+                $this->closeDrafts->forget($replay);
+
                 return response()->json(['shift' => $replay]);
             }
         }
@@ -506,13 +568,16 @@ final class SupervisorShiftController extends Controller
             }
             abort_if($systemClosed === null, 422, 'No hay turno abierto.');
 
-            return response()->json(['shift' => $this->closeShift->attachToSystemClosed(
+            $attached = $this->closeShift->attachToSystemClosed(
                 $systemClosed,
                 (int) $request->validated('km_end'),
                 $request->file('odometer_photo'),
                 $request->file('selfie_photo'),
                 is_string($eventId) && $eventId !== '' ? $eventId : null,
-            )]);
+            );
+            $this->closeDrafts->forget($attached);
+
+            return response()->json(['shift' => $attached]);
         }
 
         $closed = $this->closeShift->execute(
@@ -522,6 +587,7 @@ final class SupervisorShiftController extends Controller
             $request->file('selfie_photo'),
             is_string($eventId) && $eventId !== '' ? $eventId : null,
         );
+        $this->closeDrafts->forget($closed);
 
         return response()->json(['shift' => $closed]);
     }

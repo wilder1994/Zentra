@@ -45,13 +45,7 @@ Definido 18 oct 2026. Código listo (`BuildShiftRouteMapService`).
 - 18 oct: el usuario activó **Maps Static API**. Falta ver una ficha de turno con el mapa en producción (turno con GPS).
 - Si la clave está restringida por sitio web, incluir el dominio de `APP_URL` (la petición sale del servidor con ese `Referer`); si es por IP, `82.25.66.93`.
 
-### 7. App de campo en tema claro: textos ilegibles
-Definido 18 oct 2026 (visto en producción). Código: `field-app/index.html` (CSS).
-
-- En tema claro, `input, select, textarea, button` tienen `color: #fff` fijo: el valor de las listas y campos (p. ej. «Día», «Norte») sale blanco sobre fondo claro. El botón «Tema» casi no se ve y los subtítulos de los botones del menú tienen poco contraste.
-- Arreglo: usar `var(--ink)` en tema claro para campos y `.theme-btn`; revisar contraste de `.entry span`. Requiere PWA nueva y la APK siguiente (la 2.7 del 21 oct no lo incluye).
-
-### 8. Recorte de planilla PILA pesa 1,14 MB por empleado
+### 7. Recorte de planilla PILA pesa 1,14 MB por empleado
 Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 - Causa: el recorte copia el xlsx original completo; la imagen de fondo `xl/media/image1.png` (1,1 MB) se repite en cada empleado. SJ: 1.065 recortes ≈ 1,15 GB.
@@ -59,7 +53,21 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 - Después: comando para regenerar o adelgazar los recortes existentes.
 - Detalle: [`EMPLEADOS-Y-CARGOS.md`](EMPLEADOS-Y-CARGOS.md) (Parafiscales).
 
+### 8. Desplegar el corte del 27 dic y compilar APK nuevo
+Definido 27 dic 2026. Ver `HOSTING-VPS.md`.
+
+- Confirmar la migración `2026_12_27_224000`: agrega columnas a `supervisor_fleet_vehicles` y rellena `owner_id` en los vehículos existentes. Sin ella el código no abre turnos.
+- Revisar vehículos con SOAT o tecnomecánica vencidos antes de activar el bloqueo.
+- Compilar el APK siguiente (`field-app/android/app/build.gradle`, `versionCode` 23 o mayor) y verificar que `GOOGLE_MAPS_API_KEY` del VPS permita `https://zentra.wcodex.cloud/*` y `https://localhost/*`.
+
 ## Hecho
+
+### 27 dic 2026 · Sesión tras suspensión, flota de vehículos e inicio del supervisor
+Commit de este corte en `main`.
+- Suspensión: `revoked_api_tokens` y 401 con motivo; borrador de cierre conservado.
+- Vehículos: dueño empresa o usuario, selección filtrada, registro en `/company/supervision/vehiculos`, aviso a 30 días, bloqueo 422 si está vencido y PDF obligatorio al cambiar fechas en el panel.
+- App de campo: menú ☰, tarjeta del turno, mapa de la zona con pines de color, ubicación del supervisor, detalle con **Mostrar ruta** y pestaña **Ayuda**.
+- Contraste en tema claro y oscuro (`field-app/index.html`). PWA `zentra-sup-v72`.
 
 ### 3 dic 2026 · Contrato de la API para un sistema nuevo
 `GET /api/auth/me` devuelve `api_abilities`. El listado filtra con `updated_since` y ya trae `contains_minor_media`. El alta responde número de reporte y folio. No hay webhook de folios. Manuales, `OBSERVATORIO.md`, Swagger y este corte de hosting quedaron con ese contrato.

@@ -26,6 +26,7 @@ final class ApiIntegrationKey extends Model
         'name',
         'abilities',
         'token_hint',
+        'token_encrypted',
         'visible_to_company',
         'last_used_at',
         'expires_at',
@@ -35,10 +36,15 @@ final class ApiIntegrationKey extends Model
         'created_by_user_id',
     ];
 
+    protected $hidden = [
+        'token_encrypted',
+    ];
+
     protected function casts(): array
     {
         return [
             'abilities' => 'array',
+            'token_encrypted' => 'encrypted',
             'visible_to_company' => 'boolean',
             'last_used_at' => 'datetime',
             'expires_at' => 'datetime',

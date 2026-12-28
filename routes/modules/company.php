@@ -33,6 +33,7 @@ use App\Http\Controllers\Company\InstallationProfileController;
 use App\Http\Controllers\Company\StructureTypeController;
 use App\Http\Controllers\Company\SupervisionFieldSheetController;
 use App\Http\Controllers\Company\SupervisionMapController;
+use App\Http\Controllers\Company\SupervisorFleetVehicleController;
 use App\Http\Controllers\Company\SupervisionShiftZoneController;
 use App\Http\Controllers\Company\SupervisorTrainingTopicController;
 use App\Http\Controllers\Company\SupervisorUniformItemController;
@@ -372,6 +373,22 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
         Route::get('/supervision', [SupervisionMapController::class, 'index'])
             ->middleware('permission:company.supervision.view')
             ->name('supervision.index');
+        Route::get('/supervision/vehiculos', [SupervisorFleetVehicleController::class, 'index'])
+            ->middleware('permission:company.supervision.view')
+            ->name('supervision.vehicles.index');
+        Route::post('/supervision/vehiculos', [SupervisorFleetVehicleController::class, 'store'])
+            ->middleware('permission:company.supervision.view')
+            ->name('supervision.vehicles.store');
+        Route::put('/supervision/vehiculos/{vehicle}', [SupervisorFleetVehicleController::class, 'update'])
+            ->middleware('permission:company.supervision.view')
+            ->name('supervision.vehicles.update');
+        Route::post('/supervision/vehiculos/{vehicle}/documentos', [SupervisorFleetVehicleController::class, 'storeDocument'])
+            ->middleware('permission:company.supervision.view')
+            ->name('supervision.vehicles.documents.store');
+        Route::get('/supervision/vehiculos/{vehicle}/documentos/{kind}', [SupervisorFleetVehicleController::class, 'showDocument'])
+            ->middleware('permission:company.supervision.view')
+            ->whereIn('kind', ['soat', 'technical_review'])
+            ->name('supervision.vehicles.documents.show');
         Route::get('/supervision/live.json', [SupervisionMapController::class, 'liveFeed'])
             ->middleware('permission:company.supervision.view')
             ->name('supervision.live-feed');

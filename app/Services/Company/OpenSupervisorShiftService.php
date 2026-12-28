@@ -27,6 +27,8 @@ final class OpenSupervisorShiftService
         private readonly SeedSupervisorIntakeDefaultsService $defaults,
         private readonly ManageSupervisorShiftService $shifts,
         private readonly ResolveSupervisorShiftDeadlineService $deadlines,
+        private readonly SaveSupervisorFleetVehicleService $fleetVehicles,
+        private readonly SupervisorFleetVehicleAccess $fleetAccess,
     ) {}
 
     public function execute(User $user, OpenSupervisorShiftInput $input): SupervisorShift
@@ -175,6 +177,8 @@ final class OpenSupervisorShiftService
                 ]);
             }
 
+            $this->fleetVehicles->assertUsableForShift($user, $vehicle);
+
             return $vehicle;
         }
 
@@ -185,28 +189,37 @@ final class OpenSupervisorShiftService
             ]);
         }
 
+        $ownerType = $input->ownerType ?: 'user';
         $existing = SupervisorFleetVehicle::query()
             ->where('security_company_id', $companyId)
             ->where('plate', $plate)
             ->first();
 
         if ($existing !== null) {
+            if (! $this->fleetAccess->supervisorCanUse($user, $existing)) {
+                throw ValidationException::withMessages([
+                    'vehicle' => 'Esa placa pertenece a otro usuario.',
+                ]);
+            }
+            $this->fleetVehicles->assertUsableForShift($user, $existing);
+
             return $existing;
         }
 
-        return SupervisorFleetVehicle::query()->create([
-            'security_company_id' => $companyId,
-            'registered_by_user_id' => $user->id,
+        $vehicle = $this->fleetVehicles->create($user, $companyId, [
             'plate' => $plate,
             'brand' => $input->brand,
             'line' => $input->line,
             'model' => $input->model,
             'color' => $input->color,
             'type' => $input->type,
+            'owner_type' => $ownerType,
             'soat_expires_at' => $input->soatExpiresAt,
             'technical_review_expires_at' => $input->technicalReviewExpiresAt,
-            'last_km' => 0,
         ]);
+        $this->fleetVehicles->assertUsableForShift($user, $vehicle);
+
+        return $vehicle;
     }
 
     /**

@@ -81,7 +81,79 @@ final class InternalApiKeyController extends Controller
             ]);
         }
 
-        return response()->json(['ok' => true, 'hint' => $key->fresh()->token_hint]);
+        return response()->json([
+            'ok' => true,
+            'hint' => $key->fresh()->token_hint,
+            'token' => $plain,
+            'key_id' => $key->id,
+        ]);
+    }
+
+    public function view(Request $request): JsonResponse
+    {
+        $this->assertSigned($request);
+        $key = ApiIntegrationKey::query()
+            ->where('security_company_id', (int) $request->input('company_id'))
+            ->whereKey((int) $request->input('key_id'))
+            ->firstOrFail();
+
+        if ($key->isRevoked()) {
+            return response()->json(['ok' => false, 'error' => 'La key está revocada.'], 422);
+        }
+
+        $plain = Schema::hasColumn('api_integration_keys', 'token_encrypted')
+            ? (string) ($key->token_encrypted ?? '')
+            : '';
+        if ($plain === '') {
+            return response()->json([
+                'ok' => false,
+                'error' => 'La key completa no quedó guardada. Regenérela para copiarla de nuevo.',
+            ], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'name' => $key->name,
+            'hint' => $key->token_hint,
+            'token' => $plain,
+        ]);
+    }
+
+    public function regenerate(Request $request): JsonResponse
+    {
+        $this->assertSigned($request);
+        $key = ApiIntegrationKey::query()
+            ->where('security_company_id', (int) $request->input('company_id'))
+            ->whereKey((int) $request->input('key_id'))
+            ->firstOrFail();
+
+        try {
+            $plain = $this->keys->regenerate($key);
+        } catch (ValidationException $e) {
+            return response()->json(['ok' => false, 'error' => collect($e->errors())->flatten()->first()], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'key_id' => $key->id,
+            'hint' => $key->fresh()->token_hint,
+            'token' => $plain,
+            'name' => $key->name,
+        ]);
+    }
+
+    public function revoke(Request $request): JsonResponse
+    {
+        $this->assertSigned($request);
+        $key = ApiIntegrationKey::query()
+            ->where('security_company_id', (int) $request->input('company_id'))
+            ->whereKey((int) $request->input('key_id'))
+            ->firstOrFail();
+        $actor = User::query()->where('security_company_id', $key->security_company_id)->orderBy('id')->first()
+            ?? User::query()->orderBy('id')->firstOrFail();
+        $this->keys->revoke($key, $actor);
+
+        return response()->json(['ok' => true]);
     }
 
     private function assertSigned(Request $request): void

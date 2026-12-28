@@ -115,6 +115,8 @@ public class ShiftTrackingPlugin extends Plugin {
         ret.put("running", ShiftTrackingService.isRunning());
         ret.put("lastFixAt", ShiftTrackingService.lastFixAt());
         ret.put("unauthorized", ShiftTrackingService.unauthorized());
+        ret.put("unauthorizedReason", ShiftTrackingService.unauthorizedReason());
+        ret.put("unauthorizedMessage", ShiftTrackingService.unauthorizedMessage());
         call.resolve(ret);
     }
 

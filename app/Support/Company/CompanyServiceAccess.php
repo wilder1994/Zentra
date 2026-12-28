@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Company;
 
+use App\Models\RevokedApiToken;
 use App\Models\SecurityCompany;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
 
 final class CompanyServiceAccess
 {
@@ -45,7 +47,23 @@ final class CompanyServiceAccess
     {
         User::query()
             ->where('security_company_id', $companyId)
-            ->each(static function (User $user): void {
+            ->each(static function (User $user) use ($companyId): void {
+                $user->tokens()
+                    ->where('is_integration', false)
+                    ->get()
+                    ->each(static function (PersonalAccessToken $token) use ($user, $companyId): void {
+                        RevokedApiToken::query()->updateOrCreate(
+                            ['token_hash' => $token->token],
+                            [
+                                'token_id' => $token->id,
+                                'user_id' => $user->id,
+                                'security_company_id' => $companyId,
+                                'reason' => RevokedApiToken::REASON_COMPANY_SUSPENDED,
+                                'revoked_at' => now(),
+                            ],
+                        );
+                    });
+
                 $user->tokens()->where('is_integration', false)->delete();
             });
     }

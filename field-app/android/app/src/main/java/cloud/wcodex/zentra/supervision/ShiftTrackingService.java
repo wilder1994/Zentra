@@ -62,6 +62,14 @@ public class ShiftTrackingService extends Service implements LocationListener {
         return unauthorized;
     }
 
+    public static String unauthorizedReason() {
+        return unauthorizedReason;
+    }
+
+    public static String unauthorizedMessage() {
+        return unauthorizedMessage;
+    }
+
     private static final String CHANNEL = "zentra_shift_gps";
     private static final int NOTICE_ID = 2201;
     /** Sin un arreglo nuevo en este plazo, se vuelve a suscribir el GPS. */
@@ -74,6 +82,8 @@ public class ShiftTrackingService extends Service implements LocationListener {
 
     private static volatile boolean running = false;
     private static volatile boolean unauthorized = false;
+    private static volatile String unauthorizedReason = "";
+    private static volatile String unauthorizedMessage = "";
     private static volatile long lastFixAt = 0L;
 
     private LocationManager locationManager;
@@ -108,6 +118,8 @@ public class ShiftTrackingService extends Service implements LocationListener {
             return;
         }
         unauthorized = false;
+        unauthorizedReason = "";
+        unauthorizedMessage = "";
         running = true;
         acquireWake();
         startLocations();
@@ -409,6 +421,8 @@ public class ShiftTrackingService extends Service implements LocationListener {
             }
             if (code == 401) {
                 unauthorized = true;
+                unauthorizedReason = reasonOf(response);
+                unauthorizedMessage = messageOf(response);
                 ShiftTrackingStore.clear(this);
                 stopSelf();
                 return;
@@ -420,6 +434,28 @@ public class ShiftTrackingService extends Service implements LocationListener {
             if (response == null) {
                 return;
             }
+        }
+    }
+
+    private static String reasonOf(String response) {
+        if (response == null || response.isEmpty()) {
+            return "";
+        }
+        try {
+            return new JSONObject(response).optString("reason", "");
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private static String messageOf(String response) {
+        if (response == null || response.isEmpty()) {
+            return "";
+        }
+        try {
+            return new JSONObject(response).optString("message", "");
+        } catch (Exception ignored) {
+            return "";
         }
     }
 
