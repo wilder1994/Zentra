@@ -61,6 +61,9 @@ Definido 28 dic 2026. El código del panel ya puede publicarse sin esas columnas
 
 ## Hecho
 
+### 28 dic 2026 · Filtros de vehículos: fechas, modelo y cilindraje
+Commit `60fcaa2`. El modal Filtros recorta también modelo, cilindraje y periodo de SOAT o tecnomecánica, con el mismo día o rango de Supervisión. La PWA `zentra-sup-v73` pide cilindraje al registrar el vehículo. En el VPS el cilindraje se guarda cuando esté aplicada `2026_12_28_084000`. El APK 2.13 publicado sigue el contenido anterior a esa caché.
+
 ### 28 dic 2026 · Grilla de vehículos: buscador, filtros y scroll
 Commit `c45deac`. En `/company/supervision/vehiculos` el buscador filtra al escribir sin recargar. Filtros en la misma fila que Volver y Alta. Filas compactas, orden por gravedad, bordes rectos y scroll interno según el alto de la pantalla.
 
