@@ -56,7 +56,7 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 ## Hecho
 
 ### 28 dic 2026 · Contraste del tema claro en Riesgos
-En `/company/ajustes/riesgos`, tema claro: los códigos de Umbrales, Guardar y Eliminar del catálogo, y el título Comunas/Veredas quedan en tinta oscura sobre la tabla clara. El tema oscuro conserva los tonos claros.
+En `/company/ajustes/riesgos`, tema claro: los códigos de Umbrales, Guardar y Eliminar del catálogo, y el título Comunas/Veredas quedan en tinta oscura sobre la tabla clara. El tema oscuro conserva los tonos claros. Commit `78f2787`.
 
 ### 28 dic 2026 · Documentos, filas compactas y contraste de temas
 En `/company/documents/{empleado}`, **Eliminar** sale junto a Ver y Descargar para quien tiene Documentos en Gestionar, sin tope de horas. El aviso es «Este archivo se eliminará de la base de datos y no se podrá recuperar.» Al aceptar se borra el archivo del disco y el registro; Parafiscales igual. El panel cliente sigue sin Eliminar. El listado, las filas del expediente y la grilla de usuarios quedan al mismo alto que el registro de vehículos. En tema claro, las tarjetas de Ajustes, el modal de tipos del expediente, las carpetas de Documentos y la barra de la carpeta conservan texto legible. El subtítulo de la grilla de vehículos en claro también. Commit `dac99d2`.

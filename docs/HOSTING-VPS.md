@@ -2,7 +2,7 @@
 
 **Última actualización:** 28 diciembre 2026
 
-Corte 28 dic 2026 (contraste del tema claro en Riesgos): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS. En `/company/ajustes/riesgos` el tema claro deja legibles los códigos de Umbrales, Guardar y Eliminar del catálogo, y Comunas/Veredas. El tema oscuro no cambia.
+Corte 28 dic 2026 (contraste del tema claro en Riesgos, `78f2787`): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS. En `/company/ajustes/riesgos` el tema claro deja legibles los códigos de Umbrales, Guardar y Eliminar del catálogo, y Comunas/Veredas. El tema oscuro no cambia.
 
 Corte 28 dic 2026 (Documentos sin tope de 12 h, filas compactas y contraste de temas, `dac99d2`): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. En `/company/documents/{empleado}` **Eliminar** ya no espera 12 horas; borra el archivo y el registro. El panel cliente sigue sin Eliminar. El listado de Documentos, las filas del expediente y la grilla de usuarios quedan al alto del registro de vehículos. En tema claro, Ajustes, el modal de carpetas y Documentos conservan texto legible sobre las superficies que siguen oscuras.
 
