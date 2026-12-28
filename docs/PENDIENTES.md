@@ -56,25 +56,22 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 ### 8. Migración `api_key_pickups` sin aplicar en el VPS
 Detectado 28 dic 2026. `database/migrations/2026_12_20_233000_create_api_key_pickups_table.php` crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. Falta confirmar si se aplica.
 
-### 9. Registro de vehículos: migraciones sin aplicar en el VPS
-Definido 28 dic 2026. En el VPS faltan `2026_12_28_084000_supervisor_fleet_vehicle_registry_status.php` (`displacement_cc`, `is_active`, `archived_at`) y `2026_12_28_130000_company_fleet_module_grants.php` (módulo Registro de vehículos en la matriz). Sin `is_active` y `archived_at`, Gestionar solo muestra Historial y Editar. Sin la migración de grants, el panel de vehículos responde 403 a quien no sea súper admin. Código en `d146888`.
-
 ## Hecho
 
 ### 28 dic 2026 · Combobox de usuarios
-Commit `d146888`. En `/company/users` el listado trae todos los de la pestaña. El combobox filtra al escribir, sin recargar, por nombre, usuario, correo, cédula, cargo, rol o cliente.
+Commit `d146888`. En `/company/users` el listado trae todos los de la pestaña. El combobox filtra al escribir, sin recargar, por nombre, usuario, correo, cédula, cargo, rol o cliente. Desplegado en el VPS en `7f74d5a`.
 
 ### 28 dic 2026 · Registro de vehículos en la matriz y menú Gestionar
-Commit `d146888`. El módulo Registro de vehículos aparece en la matriz, aparte de Supervisión. Ver abre la grilla; Gestionar muestra Alta, Editar, Desactivar y Archivar cuando existen `is_active` y `archived_at`. En el VPS siguen pendientes `2026_12_28_084000` y `2026_12_28_130000`.
+Commit `d146888`. El módulo Registro de vehículos aparece en la matriz, aparte de Supervisión. Ver abre la grilla; Gestionar muestra Alta, Editar, Desactivar y Archivar. En el VPS quedaron aplicadas `2026_12_28_084000` y `2026_12_28_130000`. Corte `7f74d5a`.
 
 ### 28 dic 2026 · Filtros de vehículos: fechas, modelo y cilindraje
-Commit `60fcaa2`. El modal Filtros recorta también modelo, cilindraje y periodo de SOAT o tecnomecánica, con el mismo día o rango de Supervisión. La PWA `zentra-sup-v73` pide cilindraje al registrar el vehículo. En el VPS el cilindraje se guarda cuando esté aplicada `2026_12_28_084000` (ver Abierto 9). El APK 2.13 publicado sigue el contenido anterior a esa caché.
+Commit `60fcaa2`. El modal Filtros recorta también modelo, cilindraje y periodo de SOAT o tecnomecánica, con el mismo día o rango de Supervisión. La PWA `zentra-sup-v73` pide cilindraje al registrar el vehículo. En el VPS `2026_12_28_084000` ya está aplicada. El APK 2.13 publicado sigue el contenido anterior a esa caché.
 
 ### 28 dic 2026 · Grilla de vehículos: buscador, filtros y scroll
 Commit `c45deac`. En `/company/supervision/vehiculos` el buscador filtra al escribir sin recargar. Filtros en la misma fila que Volver y Alta. Filas compactas, orden por gravedad, bordes rectos y scroll interno según el alto de la pantalla.
 
 ### 28 dic 2026 · Registro de vehículos, soporte y menú de plataforma
-Commit `71e7196`. Panel `/company/supervision/vehiculos` con Volver, KPIs, grilla, Gestionar, historial y Ayuda. El súper admin en sesión de soporte puede gestionar la flota de la empresa activa. En `/admin` la hamburguesa abre el menú por debajo de 1024 px. La migración de estado del vehículo queda en Abiertos 9.
+Commit `71e7196`. Panel `/company/supervision/vehiculos` con Volver, KPIs, grilla, Gestionar, historial y Ayuda. El súper admin en sesión de soporte puede gestionar la flota de la empresa activa. En `/admin` la hamburguesa abre el menú por debajo de 1024 px. La migración de estado del vehículo quedó aplicada en el VPS el 28 dic (`7f74d5a`).
 
 ### 28 dic 2026 · Despliegue del corte del 27 dic y APK 2.13
 `89a850d` desplegado en el VPS con sus tres migraciones aditivas. APK 2.13 (versionCode 23) con el mismo contenido que la PWA `zentra-sup-v72`.
