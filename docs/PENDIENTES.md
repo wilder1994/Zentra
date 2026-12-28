@@ -53,10 +53,10 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 - Después: comando para regenerar o adelgazar los recortes existentes.
 - Detalle: [`EMPLEADOS-Y-CARGOS.md`](EMPLEADOS-Y-CARGOS.md) (Parafiscales).
 
-### 8. Migración `api_key_pickups` sin aplicar en el VPS
-Detectado 28 dic 2026. `database/migrations/2026_12_20_233000_create_api_key_pickups_table.php` crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. Falta confirmar si se aplica.
-
 ## Hecho
+
+### 28 dic 2026 · Migración `api_key_pickups` en el VPS
+`2026_12_20_233000_create_api_key_pickups_table` quedó aplicada en la base `zentra` del VPS (batch 53). Crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. En local ya estaba aplicada.
 
 ### 28 dic 2026 · Dueño de vehículo, grilla de usuarios y Archivados
 Commit `4956a4f`. Si el dueño del vehículo es Usuario, el campo es un combobox por nombre o cédula y solo lista supervisores. En `/company/users` el buscador filtra la grilla sin desplegable; Filtros recorta por rol; filas compactas. En Registro de vehículos, **Archivados** abre la grilla de vehículos archivados, con el mismo buscador y filtros. Desplegado en el VPS en `4956a4f`.

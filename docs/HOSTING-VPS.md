@@ -2,7 +2,9 @@
 
 **Última actualización:** 28 diciembre 2026
 
-Corte 28 dic 2026 (dueño de vehículo, grilla de usuarios y Archivados, `4956a4f`): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. Si el dueño del vehículo es Usuario, el campo es un combobox por nombre o cédula y solo lista supervisores. En `/company/users` el buscador filtra la grilla sin desplegable; Filtros recorta por rol; filas compactas. En `/company/supervision/vehiculos` **Archivados** abre la grilla de vehículos archivados, con el mismo buscador y filtros. Sigue pendiente `2026_12_20_233000_create_api_key_pickups_table`.
+Corte 28 dic 2026 (migración `api_key_pickups`): **con migrate**, sin seeder. `migrate --force --path` de `2026_12_20_233000_create_api_key_pickups_table` en la base `zentra`. Crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. Batch 53.
+
+Corte 28 dic 2026 (dueño de vehículo, grilla de usuarios y Archivados, `4956a4f`): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. Si el dueño del vehículo es Usuario, el campo es un combobox por nombre o cédula y solo lista supervisores. En `/company/users` el buscador filtra la grilla sin desplegable; Filtros recorta por rol; filas compactas. En `/company/supervision/vehiculos` **Archivados** abre la grilla de vehículos archivados, con el mismo buscador y filtros.
 
 Corte 28 dic 2026 (matriz de vehículos y combobox de usuarios, `d146888`, desplegado `7f74d5a`): **con migrate**, sin seeder. Pull + `npm ci && npm run build` en el VPS + `migrate --force --path` de `2026_12_28_084000` y `2026_12_28_130000` + `config:cache` + `route:cache` + `view:cache`. `084000` agrega `displacement_cc`, `is_active` y `archived_at`. `130000` crea `company.fleet.view` / `company.fleet.manage` y copia a Registro de vehículos los grants de Supervisión. En `/company/users` el combobox filtra al escribir por cualquier valor y lista todos los de la pestaña. Sigue pendiente `2026_12_20_233000_create_api_key_pickups_table`.
 
