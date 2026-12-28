@@ -35,12 +35,7 @@ Route::middleware('auth')->group(function () {
 // Módulo Access Control
 require __DIR__.'/modules/access.php';
 
-if (config('wcodex.keep_zentra_admin')) {
-    require __DIR__.'/modules/admin.php';
-} else {
-    // Panel plataforma retirado. Vive en WCodex.
-    Route::redirect('/admin', rtrim((string) config('wcodex.panel_url', 'https://wcodex.cloud'), '/').'/index.php?p=dashboard');
-}
+require __DIR__.'/modules/admin.php';
 
 // Panel empresa (Fase 0)
 require __DIR__.'/modules/company.php';

@@ -157,7 +157,21 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN'),
+    'domain' => (static function (): ?string {
+        $domain = env('SESSION_DOMAIN');
+        if (! is_string($domain)) {
+            return null;
+        }
+        $domain = trim($domain);
+        if ($domain === '' || strcasecmp($domain, 'null') === 0) {
+            return null;
+        }
+        if (strtolower(ltrim($domain, '.')) === 'wcodex.cloud') {
+            return null;
+        }
+
+        return $domain;
+    })(),
 
     /*
     |--------------------------------------------------------------------------

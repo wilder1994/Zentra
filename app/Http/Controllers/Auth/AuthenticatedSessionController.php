@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Access\TurnoService;
 use App\Services\Auth\ClaimSingleUserSession;
 use App\Services\Auth\ResolveUserHomeRoute;
+use App\Support\Auth\SameHostUrl;
 use App\Support\Platform\PlatformHome;
 use App\Support\Platform\SupportCompanyContext;
 use Illuminate\Http\RedirectResponse;
@@ -65,7 +66,10 @@ class AuthenticatedSessionController extends Controller
         $home = $this->resolveUserHomeRoute->forUser($user);
 
         if ($user->hasRole('super-admin')) {
-            $intended = $request->session()->pull('url.intended', $home);
+            $intended = SameHostUrl::resolve(
+                $request->session()->pull('url.intended', $home),
+                $home
+            );
             if (SupportCompanyContext::isCompanyPanelUrl($intended)) {
                 return redirect()->to(PlatformHome::url());
             }
@@ -82,7 +86,12 @@ class AuthenticatedSessionController extends Controller
                 ->with('success', 'Inicia tu turno para operar la portería.');
         }
 
-        return redirect()->intended($home);
+        $intended = SameHostUrl::resolve(
+            $request->session()->pull('url.intended', $home),
+            $home
+        );
+
+        return redirect()->to($intended);
     }
 
     public function destroy(Request $request): RedirectResponse

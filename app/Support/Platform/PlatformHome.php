@@ -8,10 +8,6 @@ final class PlatformHome
 {
     public static function url(): string
     {
-        if (config('wcodex.keep_zentra_admin')) {
-            return route('admin.dashboard');
-        }
-
-        return 'https://wcodex.cloud';
+        return route('admin.dashboard');
     }
 }
