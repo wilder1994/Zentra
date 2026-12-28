@@ -34,7 +34,7 @@ final class CompanyEmployeeTest extends TestCase
         $this->actingAs($admin)->get(route('company.settings.logo'))->assertNotFound();
     }
 
-    public function test_http_419_on_settings_redirects_back_with_flash(): void
+    public function test_http_419_on_settings_redirects_to_login(): void
     {
         $this->seedWithPilot();
         $admin = $this->companyAdmin();
@@ -48,8 +48,8 @@ final class CompanyEmployeeTest extends TestCase
         $response = $this->app[ExceptionHandler::class]
             ->render($request, new HttpException(419, 'CSRF token mismatch.'));
 
-        $this->assertTrue($response->isRedirect(route('company.settings.edit')));
-        $this->assertSame('La página expiró. Recarga e intenta guardar de nuevo.', session('error'));
+        $this->assertTrue($response->isRedirect(route('login')));
+        $this->assertSame('Tu sesión expiró. Vuelve a iniciar sesión.', session('status'));
     }
 
     public function test_employees_module_has_no_ajustes_tabs(): void

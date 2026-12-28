@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#0f172a">
     <meta name="color-scheme" content="dark">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.session-watch-resident')
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>{{ $title ?? 'Zentra' }}</title>

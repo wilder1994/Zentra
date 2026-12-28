@@ -22,6 +22,7 @@ Route::prefix('r')->name('resident-app.')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
     Route::middleware('auth:resident')->group(function (): void {
+        Route::get('/session/ping', fn () => response()->noContent())->name('session.ping');
         Route::get('/', HomeController::class)->name('home');
         Route::get('/unidad', UnitController::class)->name('unit');
         Route::get('/autorizar', [AuthorizationController::class, 'index'])->name('authorizations');

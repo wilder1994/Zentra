@@ -60,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureSupervisorUsesFieldApp::class,
             EnsureSingleSession::class,
             RedirectSettingsHubForms::class,
+            \App\Http\Middleware\RedirectExpiredSession::class,
         ]);
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
@@ -86,17 +87,14 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $redirectExpiredPage = function (Request $request) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'La sesión expiró. Recarga la página e intenta de nuevo.'], 419);
+            if (\App\Support\Auth\ExpiredSession::wantsJson($request)) {
+                return response()->json(['message' => 'La sesión expiró. Inicia sesión nuevamente.'], 419);
             }
 
-            if ($request->user()) {
-                return redirect()
-                    ->back()
-                    ->with('error', 'La página expiró. Recarga e intenta guardar de nuevo.');
-            }
+            \App\Support\Auth\ExpiredSession::rememberIntended($request);
 
-            return redirect()->route('login')
+            return redirect()
+                ->guest(\App\Support\Auth\ExpiredSession::loginUrl($request))
                 ->with('status', 'Tu sesión expiró. Vuelve a iniciar sesión.');
         };
 
