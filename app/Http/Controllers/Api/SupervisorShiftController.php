@@ -368,6 +368,7 @@ final class SupervisorShiftController extends Controller
                     model: $vehicle['model'] ?? null,
                     color: $vehicle['color'] ?? null,
                     type: $vehicle['type'] ?? null,
+                    displacementCc: isset($vehicle['displacement_cc']) && $vehicle['displacement_cc'] !== '' ? (int) $vehicle['displacement_cc'] : null,
                     soatExpiresAt: $vehicle['soat_expires_at'] ?? null,
                     technicalReviewExpiresAt: $vehicle['technical_review_expires_at'] ?? null,
                     ownerType: $vehicle['owner_type'] ?? null,

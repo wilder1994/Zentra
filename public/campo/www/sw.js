@@ -1,4 +1,4 @@
-const CACHE = 'zentra-sup-v72';
+const CACHE = 'zentra-sup-v73';
 const PRECACHE = ['./', './index.html', './offline.js', './app.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {

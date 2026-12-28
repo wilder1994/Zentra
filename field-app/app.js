@@ -729,6 +729,7 @@ function renderIntake() {
             <div><label>Línea</label><input id="v-line"></div>
             <div><label>Modelo</label><input id="v-model"></div>
         </div>
+        <label>Cilindraje</label><input id="v-cc" type="number" min="1" max="10000" inputmode="numeric">
         <div class="row">
             <div><label>SOAT</label><input id="v-soat" type="date"></div>
             <div><label>Tecnomecánica</label><input id="v-tm" type="date"></div>
@@ -3240,10 +3241,13 @@ document.getElementById('btn-start').onclick = () => withBusy(
         if (vehicleId) {
             fd.append('vehicle_id', vehicleId);
         } else {
+            const cc = document.getElementById('v-cc').value;
+            if (!cc) throw new Error('Indique el cilindraje del vehículo.');
             fd.append('vehicle[plate]', document.getElementById('v-plate').value);
             fd.append('vehicle[brand]', document.getElementById('v-brand').value);
             fd.append('vehicle[line]', document.getElementById('v-line').value);
             fd.append('vehicle[model]', document.getElementById('v-model').value);
+            fd.append('vehicle[displacement_cc]', document.getElementById('v-cc').value);
             fd.append('vehicle[soat_expires_at]', document.getElementById('v-soat').value);
             fd.append('vehicle[technical_review_expires_at]', document.getElementById('v-tm').value);
             fd.append('vehicle[owner_type]', document.getElementById('v-owner')?.value || 'user');

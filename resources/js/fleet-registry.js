@@ -6,9 +6,17 @@ export function fleetRegistry() {
         type: '',
         owner: '',
         state: '',
+        model: '',
+        cc: '',
+        from: '',
+        to: '',
         draftType: '',
         draftOwner: '',
         draftState: '',
+        draftModel: '',
+        draftCc: '',
+        draftFrom: '',
+        draftTo: '',
         visible: 0,
         total: 0,
         menu: null,
@@ -67,10 +75,18 @@ export function fleetRegistry() {
             let visible = 0;
             this.$root.querySelectorAll('[data-fleet-row]').forEach((row) => {
                 const haystack = this.fold(row.getAttribute('data-search') || '');
+                const model = this.fold(row.getAttribute('data-model') || '');
+                const cc = String(row.getAttribute('data-cc') || '');
+                const soat = row.getAttribute('data-soat') || '';
+                const review = row.getAttribute('data-review') || '';
+                const inRange = (value) => value !== '' && value >= this.from && value <= this.to;
                 const ok = tokens.every((token) => haystack.includes(token))
                     && (this.type === '' || row.getAttribute('data-type') === this.type)
                     && (this.owner === '' || row.getAttribute('data-owner') === this.owner)
-                    && (this.state === '' || row.getAttribute('data-state') === this.state);
+                    && (this.state === '' || row.getAttribute('data-state') === this.state)
+                    && (this.model === '' || model.includes(this.fold(this.model)))
+                    && (this.cc === '' || cc === String(this.cc).trim())
+                    && (this.from === '' || inRange(soat) || inRange(review));
                 row.classList.toggle('hidden', ! ok);
                 if (ok) {
                     visible += 1;
@@ -82,20 +98,34 @@ export function fleetRegistry() {
         },
 
         get filterCount() {
-            return [this.type, this.owner, this.state].filter((value) => value !== '').length;
+            return [this.type, this.owner, this.state, this.model, this.cc, this.from].filter((value) => value !== '').length;
         },
 
         showFilters() {
             this.draftType = this.type;
             this.draftOwner = this.owner;
             this.draftState = this.state;
+            this.draftModel = this.model;
+            this.draftCc = this.cc;
+            this.draftFrom = this.from;
+            this.draftTo = this.to;
             this.filtersOpen = true;
+            this.$dispatch('fleet-period-sync', { from: this.from, to: this.to });
+        },
+
+        setDraftPeriod(detail) {
+            this.draftFrom = detail?.from || '';
+            this.draftTo = detail?.to || detail?.from || '';
         },
 
         applyFilters() {
             this.type = this.draftType;
             this.owner = this.draftOwner;
             this.state = this.draftState;
+            this.model = this.draftModel.trim();
+            this.cc = String(this.draftCc ?? '').trim();
+            this.from = this.draftFrom;
+            this.to = this.draftTo || this.draftFrom;
             this.filtersOpen = false;
             this.apply();
         },
@@ -104,6 +134,11 @@ export function fleetRegistry() {
             this.draftType = '';
             this.draftOwner = '';
             this.draftState = '';
+            this.draftModel = '';
+            this.draftCc = '';
+            this.draftFrom = '';
+            this.draftTo = '';
+            this.$dispatch('fleet-period-reset');
         },
 
         fit() {

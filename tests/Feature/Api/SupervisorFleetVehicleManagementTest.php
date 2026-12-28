@@ -172,7 +172,33 @@ final class SupervisorFleetVehicleManagementTest extends TestCase
             ->assertSee('Alta de vehículo')
             ->assertSee('Filtros')
             ->assertSee('Buscar placa, dueño, fecha, estado')
+            ->assertSee('Modelo')
+            ->assertSee('Cilindraje')
+            ->assertSee('Periodo')
             ->assertSeeInOrder(['ADM001', 'ZZZ999']);
+    }
+
+    public function test_first_shift_vehicle_stores_displacement(): void
+    {
+        $this->seedWithPilot();
+        $token = $this->loginCompanySupervisor();
+        $payload = $this->supervisorShiftOpenPayload([
+            'vehicle' => [
+                'plate' => 'CC150A',
+                'brand' => 'Yamaha',
+                'line' => 'FZ',
+                'model' => '2024',
+                'displacement_cc' => 150,
+                'owner_type' => 'user',
+            ],
+        ]);
+        unset($payload['vehicle_id']);
+
+        $this->withToken($token)
+            ->post('/api/supervision/shifts/open', $payload)
+            ->assertCreated();
+
+        $this->assertSame(150, (int) SupervisorFleetVehicle::query()->where('plate', 'CC150A')->value('displacement_cc'));
     }
 
     public function test_vehicle_expiry_dates_require_pdf_evidence(): void

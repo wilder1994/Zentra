@@ -213,6 +213,7 @@ final class OpenSupervisorShiftService
             'model' => $input->model,
             'color' => $input->color,
             'type' => $input->type,
+            'displacement_cc' => $input->displacementCc,
             'owner_type' => $ownerType,
             'soat_expires_at' => $input->soatExpiresAt,
             'technical_review_expires_at' => $input->technicalReviewExpiresAt,

@@ -13,13 +13,17 @@ export const lastDay = (y, m) => new Date(y, m + 1, 0).getDate();
 export function supervisionPeriodPicker(config) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const optional = Boolean(config.optional);
     const start = parse(config.from) || today;
 
     return {
         open: false,
-        from: config.from || iso(today),
-        to: config.to || config.from || iso(today),
-        range: (config.from || '') !== (config.to || config.from || ''),
+        optional,
+        submitForm: config.submit !== false,
+        layer: Number(config.layer || 50),
+        from: config.from || (optional ? '' : iso(today)),
+        to: config.to || config.from || (optional ? '' : iso(today)),
+        range: (config.from || '') !== (config.to || config.from || '') && Boolean(config.from),
         draftFrom: '',
         draftTo: '',
         picking: false,
@@ -50,7 +54,7 @@ export function supervisionPeriodPicker(config) {
             const a = parse(this.from);
             const b = parse(this.to);
             if (!a || !b) {
-                return 'Periodo';
+                return this.optional ? 'Todas' : 'Periodo';
             }
             const sameYear = a.getFullYear() === b.getFullYear();
             if (iso(a) === iso(b)) {
@@ -191,15 +195,33 @@ export function supervisionPeriodPicker(config) {
             this.apply();
         },
 
+        clear() {
+            this.draftFrom = '';
+            this.draftTo = '';
+            this.from = '';
+            this.to = '';
+            this.range = false;
+            this.picking = false;
+            this.open = false;
+            this.$dispatch('period-change', { from: '', to: '' });
+        },
+
         apply() {
             if (!this.draftFrom) {
+                if (this.optional) {
+                    this.clear();
+                }
+
                 return;
             }
             this.from = this.draftFrom;
             this.to = this.draftTo || this.draftFrom;
             this.range = this.from !== this.to;
             this.open = false;
-            this.$nextTick(() => this.form?.submit());
+            this.$dispatch('period-change', { from: this.from, to: this.to });
+            if (this.submitForm) {
+                this.$nextTick(() => this.form?.submit());
+            }
         },
     };
 }

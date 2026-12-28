@@ -1,4 +1,16 @@
-<div x-data="supervisionPeriodPicker({ from: @js($from), to: @js($to) })" class="shrink-0">
+@php
+    $periodOptional = (bool) ($periodOptional ?? false);
+    $periodSubmit = (bool) ($periodSubmit ?? true);
+    $periodLayer = (int) ($periodLayer ?? 50);
+@endphp
+<div
+    x-data="supervisionPeriodPicker({ from: @js($from), to: @js($to), optional: @js($periodOptional), submit: @js($periodSubmit), layer: @js($periodLayer) })"
+    class="shrink-0"
+    @if ($periodOptional)
+        @fleet-period-reset.window="clear()"
+        @fleet-period-sync.window="from = $event.detail.from || ''; to = $event.detail.to || ''; range = Boolean(from) && from !== to"
+    @endif
+>
     <input type="hidden" name="from" value="{{ $from }}" :value="from">
     <input type="hidden" name="to" value="{{ $to }}" :value="to">
     <span class="block text-xs text-slate-500">Periodo</span>
@@ -12,7 +24,7 @@
     </button>
 
     <template x-teleport="body">
-        <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-24 sm:items-center sm:pt-4"
+        <div x-show="open" x-cloak class="fixed inset-0 flex items-start justify-center p-4 pt-24 sm:items-center sm:pt-4" :style="'z-index:' + layer"
              @keydown.escape.window="close()">
             <div class="absolute inset-0 bg-slate-950/70" @click="close()"></div>
             <div class="relative w-full rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-2xl"
@@ -38,14 +50,16 @@
                     </button>
                     <div class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2">
                         <label class="sr-only" for="supervision-period-month">Mes</label>
-                        <select id="supervision-period-month" x-model.number="viewMonth"
+                        <select id="supervision-period-month" @change="viewMonth = Number($event.target.value)"
+                                x-effect="monthNames.length; $nextTick(() => { $el.value = String(viewMonth) })"
                                 class="h-9 max-w-[9.5rem] rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400/40">
-                            <template x-for="(name, idx) in monthNames" :key="idx">
-                                <option :value="idx" x-text="name"></option>
-                            </template>
+                            @foreach (['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'] as $monthIndex => $monthName)
+                                <option value="{{ $monthIndex }}">{{ $monthName }}</option>
+                            @endforeach
                         </select>
                         <label class="sr-only" for="supervision-period-year">Año</label>
-                        <select id="supervision-period-year" x-model.number="viewYear"
+                        <select id="supervision-period-year" @change="viewYear = Number($event.target.value)"
+                                x-effect="yearOptions.length; $nextTick(() => { $el.value = String(viewYear) })"
                                 class="h-9 w-[5.5rem] rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400/40">
                             <template x-for="y in yearOptions" :key="y">
                                 <option :value="y" x-text="y"></option>
@@ -76,6 +90,7 @@
                 </div>
 
                 <div class="mt-4 flex justify-end gap-2">
+                    <button type="button" x-show="optional" @click="clear()" class="h-9 rounded-lg px-3 text-sm text-slate-300 hover:bg-slate-800">Quitar</button>
                     <button type="button" @click="close()" class="h-9 rounded-lg px-3 text-sm text-slate-300 hover:bg-slate-800">Cancelar</button>
                     <button type="button" @click="apply()" class="h-9 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300">Aplicar</button>
                 </div>

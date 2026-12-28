@@ -8,6 +8,7 @@ use App\Enums\SupervisorChecklistKind;
 use App\Models\SupervisorChecklistItem;
 use App\Services\Company\SeedSupervisorIntakeDefaultsService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 final class OpenSupervisorShiftRequest extends FormRequest
@@ -60,6 +61,13 @@ final class OpenSupervisorShiftRequest extends FormRequest
             'vehicle.model' => ['nullable', 'string', 'max:40'],
             'vehicle.color' => ['nullable', 'string', 'max:40'],
             'vehicle.type' => ['nullable', 'string', 'max:40'],
+            'vehicle.displacement_cc' => [
+                Rule::requiredIf(fn (): bool => ! $this->filled('vehicle_id') && Schema::hasColumn('supervisor_fleet_vehicles', 'displacement_cc')),
+                'nullable',
+                'integer',
+                'min:1',
+                'max:10000',
+            ],
             'vehicle.soat_expires_at' => ['nullable', 'date'],
             'vehicle.technical_review_expires_at' => ['nullable', 'date'],
             'vehicle.owner_type' => ['required_without:vehicle_id', 'nullable', 'in:company,user'],

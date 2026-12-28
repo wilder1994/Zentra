@@ -206,6 +206,10 @@
                             data-type="{{ $vehicle->typeKey() }}"
                             data-owner="{{ $vehicle->owner_type?->value ?? 'company' }}"
                             data-state="{{ $stateKey }}"
+                            data-model="{{ $vehicle->model }}"
+                            data-cc="{{ $vehicle->displacement_cc }}"
+                            data-soat="{{ $vehicle->soat_expires_at?->toDateString() }}"
+                            data-review="{{ $vehicle->technical_review_expires_at?->toDateString() }}"
                         >
                             <td class="font-medium text-white">
                                 {{ $vehicle->plate }}
@@ -278,9 +282,9 @@
 
         <div x-show="filtersOpen" x-cloak class="fixed inset-0 z-[85] flex items-start justify-center p-4 pt-24 sm:items-center sm:pt-4" @keydown.escape.window="filtersOpen = false">
             <div class="absolute inset-0 bg-slate-950/70" @click="filtersOpen = false"></div>
-            <div class="relative w-full max-w-[22rem] rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+            <div class="relative w-full max-w-[26rem] rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-2xl" @period-change.window="setDraftPeriod($event.detail)">
                 <p class="text-sm font-semibold text-white">Filtros</p>
-                <div class="mt-3 grid grid-cols-1 gap-3">
+                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label class="block">
                         <span class="text-xs text-slate-500">Tipo</span>
                         <select x-model="draftType" class="{{ $selectClass }}">
@@ -309,6 +313,24 @@
                             <option value="archived">Archivado</option>
                         </select>
                     </label>
+                    <label class="block">
+                        <span class="text-xs text-slate-500">Modelo</span>
+                        <input type="text" x-model="draftModel" class="{{ $selectClass }}" placeholder="Todos">
+                    </label>
+                    <label class="block">
+                        <span class="text-xs text-slate-500">Cilindraje</span>
+                        <input type="number" min="1" max="10000" x-model="draftCc" class="{{ $selectClass }}" placeholder="Todos">
+                    </label>
+                    <div class="sm:col-span-2" @fleet-period-reset.window="$dispatch('period-reset')">
+                        @include('modules.company.supervision.partials.period-picker', [
+                            'from' => '',
+                            'to' => '',
+                            'periodOptional' => true,
+                            'periodSubmit' => false,
+                            'periodLayer' => 90,
+                        ])
+                        <p class="mt-1 text-[11px] text-slate-500">El periodo aplica a SOAT y tecnomecánica.</p>
+                    </div>
                 </div>
                 <div class="mt-4 flex justify-end gap-2">
                     <button type="button" class="h-9 rounded-lg bg-slate-800 px-3 text-xs font-semibold text-slate-300" @click="clearFilters()">Limpiar</button>
@@ -392,7 +414,7 @@
                 </div>
                 <ul class="mt-3 list-disc space-y-2 pl-4 text-xs text-slate-300">
                     <li>El buscador filtra al escribir por cualquier valor de la grilla.</li>
-                    <li>Filtros recorta por tipo, dueño y estado.</li>
+                    <li>Filtros recorta por tipo, dueño, estado, modelo, cilindraje y periodo de SOAT o tecnomecánica.</li>
                     <li>Los indicadores cuentan la flota que no está archivada.</li>
                     <li>Carros y motos salen del tipo registrado. Sin tipo no suma en esas dos cifras.</li>
                     <li>La fila se pinta según el estado y la grilla pone primero lo más grave.</li>

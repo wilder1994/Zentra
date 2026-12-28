@@ -27,6 +27,7 @@ final readonly class OpenSupervisorShiftInput
         public ?string $model,
         public ?string $color,
         public ?string $type,
+        public ?int $displacementCc,
         public ?string $soatExpiresAt,
         public ?string $technicalReviewExpiresAt,
         public ?string $ownerType = null,
