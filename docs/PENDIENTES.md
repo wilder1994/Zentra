@@ -56,7 +56,7 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 ## Hecho
 
 ### 28 dic 2026 · Documentos, filas compactas y contraste de temas
-En `/company/documents/{empleado}`, **Eliminar** sale junto a Ver y Descargar para quien tiene Documentos en Gestionar, sin tope de horas. El aviso es «Este archivo se eliminará de la base de datos y no se podrá recuperar.» Al aceptar se borra el archivo del disco y el registro; Parafiscales igual. El panel cliente sigue sin Eliminar. El listado, las filas del expediente y la grilla de usuarios quedan al mismo alto que el registro de vehículos. En tema claro, las tarjetas de Ajustes, el modal de tipos del expediente, las carpetas de Documentos y la barra de la carpeta conservan texto legible. El subtítulo de la grilla de vehículos en claro también. Local, sin commit.
+En `/company/documents/{empleado}`, **Eliminar** sale junto a Ver y Descargar para quien tiene Documentos en Gestionar, sin tope de horas. El aviso es «Este archivo se eliminará de la base de datos y no se podrá recuperar.» Al aceptar se borra el archivo del disco y el registro; Parafiscales igual. El panel cliente sigue sin Eliminar. El listado, las filas del expediente y la grilla de usuarios quedan al mismo alto que el registro de vehículos. En tema claro, las tarjetas de Ajustes, el modal de tipos del expediente, las carpetas de Documentos y la barra de la carpeta conservan texto legible. El subtítulo de la grilla de vehículos en claro también. Commit `dac99d2`.
 
 ### 28 dic 2026 · Migración `api_key_pickups` en el VPS
 `2026_12_20_233000_create_api_key_pickups_table` quedó aplicada en la base `zentra` del VPS (batch 53). Crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. En local ya estaba aplicada.

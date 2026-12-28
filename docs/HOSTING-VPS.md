@@ -2,7 +2,7 @@
 
 **Última actualización:** 28 diciembre 2026
 
-Corte 28 dic 2026 (Documentos sin tope de 12 h, filas compactas y contraste de temas): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. En `/company/documents/{empleado}` **Eliminar** ya no espera 12 horas; borra el archivo y el registro. El panel cliente sigue sin Eliminar. El listado de Documentos, las filas del expediente y la grilla de usuarios quedan al alto del registro de vehículos. En tema claro, Ajustes, el modal de carpetas y Documentos conservan texto legible sobre las superficies que siguen oscuras.
+Corte 28 dic 2026 (Documentos sin tope de 12 h, filas compactas y contraste de temas, `dac99d2`): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. En `/company/documents/{empleado}` **Eliminar** ya no espera 12 horas; borra el archivo y el registro. El panel cliente sigue sin Eliminar. El listado de Documentos, las filas del expediente y la grilla de usuarios quedan al alto del registro de vehículos. En tema claro, Ajustes, el modal de carpetas y Documentos conservan texto legible sobre las superficies que siguen oscuras.
 
 Corte 28 dic 2026 (migración `api_key_pickups`): **con migrate**, sin seeder. `migrate --force --path` de `2026_12_20_233000_create_api_key_pickups_table` en la base `zentra`. Crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. Batch 53.
 
