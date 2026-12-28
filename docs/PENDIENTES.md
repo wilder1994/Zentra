@@ -62,7 +62,7 @@ Definido 28 dic 2026. El código del panel ya puede publicarse sin esas columnas
 ## Hecho
 
 ### 28 dic 2026 · Registro de vehículos, soporte y menú de plataforma
-Panel `/company/supervision/vehiculos` con Volver, KPIs, grilla, Gestionar, historial y Ayuda. El súper admin en sesión de soporte puede gestionar la flota de la empresa activa. En `/admin` la hamburguesa abre el menú por debajo de 1024 px. La migración de estado del vehículo queda en Abiertos 9.
+Commit `71e7196`. Panel `/company/supervision/vehiculos` con Volver, KPIs, grilla, Gestionar, historial y Ayuda. El súper admin en sesión de soporte puede gestionar la flota de la empresa activa. En `/admin` la hamburguesa abre el menú por debajo de 1024 px. La migración de estado del vehículo queda en Abiertos 9.
 
 ### 28 dic 2026 · Despliegue del corte del 27 dic y APK 2.13
 `89a850d` desplegado en el VPS con sus tres migraciones aditivas. APK 2.13 (versionCode 23) con el mismo contenido que la PWA `zentra-sup-v72`.
