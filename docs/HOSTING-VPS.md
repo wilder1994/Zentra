@@ -1,13 +1,15 @@
 # Hosting VPS (Zentra)
 
-**Última actualización:** 27 diciembre 2026
+**Última actualización:** 28 diciembre 2026
+
+Corte 28 dic 2026 (APK Supervisión 2.13): **sin migrate**. Pull. Binario `public/downloads/zentra-supervision.apk` (versionCode 23), misma firma que el 2.12 y mismo contenido que la PWA `zentra-sup-v72`. El commit `89a850d` se desplegó el 28 dic con sus tres migraciones (`migrate --force --path` de cada una). Respaldo selectivo en `/root/zentra-deploy-2026-12-28`. Sigue pendiente `2026_12_20_233000_create_api_key_pickups_table`, que ya estaba sin aplicar.
 
 Corte 27 dic 2026 (sesión tras suspensión, flota de vehículos e inicio del supervisor con mapa): **con migrate**, sin seeder. Pull + `npm ci && npm run build` en el VPS (panel de vehículos) + `migrate --force` + `config:cache` + `route:cache` + `view:cache` + `queue:restart`.
 - `2026_12_27_150000`: agrega `api_integration_keys.token_encrypted` (nullable). El código tolera su ausencia.
 - `2026_12_27_221800`: tablas nuevas `revoked_api_tokens` y `supervisor_shift_close_drafts`. Obligatoria: `IdentifyRevokedCompanyToken` consulta `revoked_api_tokens` en cada petición API con token.
 - `2026_12_27_224000`: agrega `owner_type` y `owner_id` a `supervisor_fleet_vehicles`, rellena `owner_id = security_company_id` en los vehículos existentes y crea `supervisor_fleet_vehicle_documents`. Obligatoria: `/api/supervision/intake` filtra por esas columnas.
 - Antes de desplegar, revisar SOAT y tecnomecánica vencidos: un vehículo vencido ya no abre turno (422).
-- PWA `/campo` con caché `zentra-sup-v72`. El APK publicado sigue en 2.12; hace falta compilar uno nuevo (`versionCode` 23 o mayor, `npm run sync`, `assembleRelease`) para que los teléfonos reciban estos cambios.
+- PWA `/campo` con caché `zentra-sup-v72`. Los teléfonos reciben estos cambios con el APK 2.13.
 - Mapa de inicio: `GET /api/supervision/geo/map` entrega la clave de `GOOGLE_MAPS_API_KEY` (la misma de Observatorio y Supervisión). Si la clave está restringida por sitios web, permitir `https://zentra.wcodex.cloud/*` (PWA) y `https://localhost/*` (APK de Capacitor).
 - **No** correr `php artisan test` en el VPS: con `config:cache` los tests usan la base de producción y `RefreshDatabase` la recrea.
 

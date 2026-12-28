@@ -53,17 +53,16 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 - Después: comando para regenerar o adelgazar los recortes existentes.
 - Detalle: [`EMPLEADOS-Y-CARGOS.md`](EMPLEADOS-Y-CARGOS.md) (Parafiscales).
 
-### 8. Desplegar el corte del 27 dic y compilar APK nuevo
-Definido 27 dic 2026. Ver `HOSTING-VPS.md`.
-
-- Confirmar la migración `2026_12_27_224000`: agrega columnas a `supervisor_fleet_vehicles` y rellena `owner_id` en los vehículos existentes. Sin ella el código no abre turnos.
-- Revisar vehículos con SOAT o tecnomecánica vencidos antes de activar el bloqueo.
-- Compilar el APK siguiente (`field-app/android/app/build.gradle`, `versionCode` 23 o mayor) y verificar que `GOOGLE_MAPS_API_KEY` del VPS permita `https://zentra.wcodex.cloud/*` y `https://localhost/*`.
+### 8. Migración `api_key_pickups` sin aplicar en el VPS
+Detectado 28 dic 2026. `database/migrations/2026_12_20_233000_create_api_key_pickups_table.php` crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. Falta confirmar si se aplica.
 
 ## Hecho
 
+### 28 dic 2026 · Despliegue del corte del 27 dic y APK 2.13
+`89a850d` desplegado en el VPS con sus tres migraciones aditivas. APK 2.13 (versionCode 23) con el mismo contenido que la PWA `zentra-sup-v72`.
+
 ### 27 dic 2026 · Sesión tras suspensión, flota de vehículos e inicio del supervisor
-Commit de este corte en `main`.
+Commit `89a850d`.
 - Suspensión: `revoked_api_tokens` y 401 con motivo; borrador de cierre conservado.
 - Vehículos: dueño empresa o usuario, selección filtrada, registro en `/company/supervision/vehiculos`, aviso a 30 días, bloqueo 422 si está vencido y PDF obligatorio al cambiar fechas en el panel.
 - App de campo: menú ☰, tarjeta del turno, mapa de la zona con pines de color, ubicación del supervisor, detalle con **Mostrar ruta** y pestaña **Ayuda**.
