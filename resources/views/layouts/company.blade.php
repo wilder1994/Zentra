@@ -122,18 +122,19 @@
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('company.supervision.*') && ! request()->routeIs('company.supervision.vehicles.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
                     <span>Supervisión</span>
                 </a>
+                @endcan
+                @can('company.fleet.view')
                 <a href="{{ route('company.supervision.vehicles.index') }}"
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('company.supervision.vehicles.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
                     <span>Registro de vehículos</span>
                 </a>
-                @else
-                @if ($canApproveGeo)
+                @endcan
+                @if (! auth()->user()?->can('company.supervision.view') && $canApproveGeo)
                 <a href="{{ route('company.supervision.geo.index') }}"
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('company.supervision.geo.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800' }}">
                     <span>Georreferenciaciones</span>
                 </a>
                 @endif
-                @endcan
                 @endif
                 @if (! empty($canMod['panics']))
                 @can('ops.panic.attend')

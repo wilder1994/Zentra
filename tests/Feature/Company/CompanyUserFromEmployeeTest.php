@@ -224,6 +224,33 @@ final class CompanyUserFromEmployeeTest extends TestCase
         $this->assertTrue($user->fresh()->is_active);
     }
 
+    public function test_index_lists_every_active_user_with_live_combobox(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->companyAdmin();
+
+        for ($i = 1; $i <= 16; $i++) {
+            $user = User::query()->create([
+                'name' => 'Usuario Extra '.$i,
+                'username' => 'extra.user.'.str_pad((string) $i, 4, '0', STR_PAD_LEFT),
+                'email' => 'extra'.$i.'@sj-seguridad.test',
+                'password' => 'Clave123!',
+                'security_company_id' => $admin->security_company_id,
+                'is_active' => true,
+                'must_change_password' => false,
+            ]);
+            $user->assignRole('supervisor');
+        }
+
+        $this->actingAs($admin)
+            ->get(route('company.users.index', ['status' => 'active']))
+            ->assertOk()
+            ->assertSee('extra.user.0001', false)
+            ->assertSee('extra.user.0016', false)
+            ->assertSee('role="combobox"', false)
+            ->assertSee('Buscar nombre, usuario, rol, cliente', false);
+    }
+
     public function test_cannot_deactivate_own_user(): void
     {
         $this->seedWithPilot();

@@ -7,6 +7,8 @@ namespace App\Repositories;
 use App\Models\User;
 use App\Services\Auth\UserScopeResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 final class UserRepository
 {
@@ -20,6 +22,20 @@ final class UserRepository
         ?string $search = null,
         ?string $status = null,
     ): LengthAwarePaginator {
+        return $this->scopedListQuery($actor, $search, $status)
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /** @return Collection<int, User> */
+    public function listScoped(User $actor, ?string $status = null): Collection
+    {
+        return $this->scopedListQuery($actor, null, $status)->get();
+    }
+
+    /** @return Builder<User> */
+    private function scopedListQuery(User $actor, ?string $search, ?string $status): Builder
+    {
         $query = $this->scopeResolver->scopedQuery($actor)
             ->with(['roles', 'securityCompany', 'clients'])
             ->orderBy('name');
@@ -38,7 +54,7 @@ final class UserRepository
             });
         }
 
-        return $query->paginate($perPage)->withQueryString();
+        return $query;
     }
 
     public function paginateClientPanel(

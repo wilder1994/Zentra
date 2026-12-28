@@ -50,12 +50,7 @@ final class UserController extends Controller
             $status = 'active';
         }
 
-        $users = $this->userRepository->paginateScoped(
-            $request->user(),
-            15,
-            $search !== '' ? $search : null,
-            $status,
-        );
+        $users = $this->userRepository->listScoped($request->user(), $status);
 
         return view('modules.company.users.index', compact('users', 'search', 'status'));
     }

@@ -34,9 +34,10 @@ final class SupervisorFleetVehicleController extends Controller
 
     public function index(Request $request): View
     {
-        abort_unless($request->user()?->can('company.supervision.view'), 403);
+        abort_unless($request->user()?->can('company.fleet.view'), 403);
         $companyId = app(ActingCompanyResolver::class)->requireId($request->user());
-        $hasRegistry = Schema::hasColumn('supervisor_fleet_vehicles', 'displacement_cc');
+        $hasRegistry = Schema::hasColumn('supervisor_fleet_vehicles', 'is_active')
+            && Schema::hasColumn('supervisor_fleet_vehicles', 'archived_at');
 
         $vehicles = SupervisorFleetVehicle::query()
             ->where('security_company_id', $companyId)
@@ -84,13 +85,14 @@ final class SupervisorFleetVehicleController extends Controller
             'owners' => $owners,
             'ownerTypes' => SupervisorFleetOwnerType::cases(),
             'canAssignOwner' => $this->access->canAssignOwner($request->user()),
+            'canManage' => $request->user()?->can('company.fleet.manage') ?? false,
             'hasRegistry' => $hasRegistry,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless($request->user()?->can('company.supervision.view'), 403);
+        abort_unless($request->user()?->can('company.fleet.manage'), 403);
         $companyId = app(ActingCompanyResolver::class)->requireId($request->user());
         $data = $this->validated($request, true);
         $data = $this->ownerPayload($request, $data, true);
@@ -112,7 +114,7 @@ final class SupervisorFleetVehicleController extends Controller
 
     public function history(Request $request, SupervisorFleetVehicle $vehicle): View
     {
-        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+        abort_unless($this->access->adminCanView($request->user(), $vehicle), 403);
 
         $shifts = SupervisorShift::query()
             ->where('supervisor_fleet_vehicle_id', $vehicle->id)
@@ -216,7 +218,7 @@ final class SupervisorFleetVehicleController extends Controller
 
     public function showDocument(Request $request, SupervisorFleetVehicle $vehicle, string $kind): BinaryFileResponse
     {
-        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+        abort_unless($this->access->adminCanView($request->user(), $vehicle), 403);
         $documentKind = SupervisorFleetDocumentKind::tryFrom($kind);
         abort_if($documentKind === null, 404);
         $document = $vehicle->documents()->where('kind', $documentKind)->first();

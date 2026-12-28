@@ -14,7 +14,7 @@ final class SupervisorFleetVehicleAccessTest extends TestCase
 {
     public function test_support_admin_can_manage_only_vehicles_of_the_active_support_company(): void
     {
-        $admin = $this->userWithSupervisionAccess(superAdmin: true);
+        $admin = $this->userWithFleetAccess(superAdmin: true);
         $access = app(SupervisorFleetVehicleAccess::class);
         $vehicle = new SupervisorFleetVehicle(['security_company_id' => 12]);
 
@@ -24,12 +24,12 @@ final class SupervisorFleetVehicleAccessTest extends TestCase
 
         $this->assertTrue($access->adminCanManage($admin, $vehicle));
         $this->assertFalse($access->adminCanManage($admin, new SupervisorFleetVehicle(['security_company_id' => 13])));
-        $this->assertFalse($access->adminCanManage($this->userWithSupervisionAccess(superAdmin: true, allowed: false), $vehicle));
+        $this->assertFalse($access->adminCanManage($this->userWithFleetAccess(superAdmin: true, allowed: false), $vehicle));
     }
 
     public function test_company_admin_remains_scoped_to_their_own_company(): void
     {
-        $admin = $this->userWithSupervisionAccess(superAdmin: false);
+        $admin = $this->userWithFleetAccess(superAdmin: false);
         $admin->security_company_id = 12;
 
         session()->put(SupportCompanyContext::SESSION_KEY, 13);
@@ -40,11 +40,11 @@ final class SupervisorFleetVehicleAccessTest extends TestCase
         $this->assertFalse($access->adminCanManage($admin, new SupervisorFleetVehicle(['security_company_id' => 13])));
     }
 
-    private function userWithSupervisionAccess(bool $superAdmin, bool $allowed = true): User
+    private function userWithFleetAccess(bool $superAdmin, bool $allowed = true): User
     {
         $user = $this->getMockBuilder(User::class)->onlyMethods(['hasRole', 'can'])->getMock();
         $user->method('hasRole')->with('super-admin')->willReturn($superAdmin);
-        $user->method('can')->with('company.supervision.view')->willReturn($allowed);
+        $user->method('can')->willReturn($allowed);
 
         return $user;
     }

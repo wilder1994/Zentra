@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Enums\BloodGroup;
 use App\Enums\SupervisorFleetOwnerType;
+use App\Models\CompanyCollaboratorType;
+use App\Models\CompanyJobTitle;
+use App\Models\Employee;
 use App\Models\SupervisorFleetVehicle;
 use App\Models\SupervisorFleetVehicleDocument;
 use App\Models\User;
+use App\Services\Company\GrantEmployeeAccessService;
+use App\Services\User\ParseAccessGrants;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -175,7 +181,96 @@ final class SupervisorFleetVehicleManagementTest extends TestCase
             ->assertSee('Modelo')
             ->assertSee('Cilindraje')
             ->assertSee('Periodo')
+            ->assertSee('Desactivar')
+            ->assertSee('Archivar')
             ->assertSeeInOrder(['ADM001', 'ZZZ999']);
+
+        $this->actingAs($admin)
+            ->get(route('company.users.create'))
+            ->assertOk()
+            ->assertSee('Registro de vehículos');
+    }
+
+    public function test_fleet_view_cannot_mutate_and_supervision_alone_cannot_open_registry(): void
+    {
+        $this->seedWithPilot();
+        $admin = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+        $viewer = $this->collaboratorWithFleet($admin, 'view');
+        $mapOnly = $this->collaboratorWithFleet($admin, null);
+
+        SupervisorFleetVehicle::query()->create([
+            'security_company_id' => $admin->security_company_id,
+            'plate' => 'VER001',
+            'brand' => 'Yamaha',
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('company.supervision.vehicles.index'))
+            ->assertOk()
+            ->assertSee('VER001')
+            ->assertDontSee('Alta de vehículo');
+
+        $this->actingAs($viewer)
+            ->post(route('company.supervision.vehicles.store'), [
+                'plate' => 'NEW001',
+                'brand' => 'Honda',
+                'owner_type' => 'company',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($mapOnly)
+            ->get(route('company.supervision.vehicles.index'))
+            ->assertForbidden();
+    }
+
+    private function collaboratorWithFleet(User $admin, ?string $fleetLevel): User
+    {
+        $companyId = (int) $admin->security_company_id;
+        $document = '1098'.random_int(100000, 999999);
+        $title = CompanyJobTitle::query()->firstOrCreate(
+            ['security_company_id' => $companyId, 'name' => 'Analista'],
+            ['is_active' => true, 'sort_order' => 20],
+        );
+        $type = CompanyCollaboratorType::query()->firstOrCreate(
+            ['security_company_id' => $companyId, 'name' => 'OPERATIVO'],
+            ['is_active' => true, 'sort_order' => 10],
+        );
+        $employee = Employee::query()->create([
+            'security_company_id' => $companyId,
+            'job_title_id' => $title->id,
+            'collaborator_type_id' => $type->id,
+            'document_type' => 'CC',
+            'document_number' => $document,
+            'last_name_paternal' => 'Flota',
+            'last_name_maternal' => '',
+            'first_names' => $fleetLevel ?? 'Mapa',
+            'sex' => 'mujer',
+            'birth_date' => '1990-01-01',
+            'email' => $document.'@sj-seguridad.test',
+            'nationality' => 'COLOMBIANA',
+            'blood_group' => BloodGroup::OPositive,
+            'is_active' => true,
+        ]);
+        $grants = ['supervision' => 'view'];
+        if ($fleetLevel !== null) {
+            $grants['fleet'] = $fleetLevel;
+        }
+        $user = app(GrantEmployeeAccessService::class)->execute(
+            $employee,
+            $admin,
+            'colaborador',
+            'Clave1234!',
+            [],
+            'ana.flota.'.substr($document, -4),
+            $title->name,
+            app(ParseAccessGrants::class)->fromInput(
+                ['company' => $grants],
+                $companyId,
+            ),
+        );
+        $user->update(['must_change_password' => false]);
+
+        return $user;
     }
 
     public function test_first_shift_vehicle_stores_displacement(): void

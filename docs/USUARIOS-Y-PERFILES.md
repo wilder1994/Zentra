@@ -35,7 +35,7 @@ Oficios (no son un collage):
 
 Panel `/company/users`. **Crear y editar usan el mismo formulario** (`modules/company/users/partials/form.blade.php`). No se da acceso desde la ficha de Empleados.
 
-**Listado:** pestañas **Activos | Desactivados** en el header (`x-slot:headerTabs`, igual que Ajustes). Sin título ni texto en el cuerpo. Misma fila: Buscar + **+ Nuevo usuario**.
+**Listado:** pestañas **Activos | Desactivados** en el header (`x-slot:headerTabs`, igual que Ajustes). Sin título ni texto en el cuerpo. Misma fila: combobox de búsqueda + **+ Nuevo usuario**. El listado trae todos los usuarios de la pestaña. El combobox filtra al escribir, sin recargar, por nombre, usuario, correo, cédula, cargo, rol o cliente. Elegir una coincidencia abre la ficha.
 
 **Formulario:**
 
@@ -188,7 +188,7 @@ Roles que requieren asignación a cliente (`client_ids`): `client-admin`, `clien
 
 Tabla: `user_module_grants` (`scope` company/client/installation, `module`, `level` view/manage). Sync: `SyncCollaboratorAccessService`. Catálogo: `GrantableModules`.
 
-**Empresa:** Clientes, Instalaciones, Observatorio, Supervisión, Empleados, Documentos, Usuarios, Ajustes.
+**Empresa:** Clientes, Instalaciones, Observatorio, Supervisión, Registro de vehículos, Empleados, Documentos, Usuarios, Ajustes.
 
 **Cliente / instalación:** Observatorio, Censo.
 
@@ -241,6 +241,7 @@ Reglas:
 | `ops.panic.attend` | Atender pánicos: módulo, ficha y botón Atender. Independiente de Supervisión y de Observatorio |
 | `company.devices.approve` | Cambio de dispositivo: alerta y Aceptar/Rechazar cuando un supervisor entra desde otro celular (vence en 10 min). El admin de empresa siempre puede |
 | `company.geo.approve` | Georreferenciaciones: alerta abajo a la derecha y Aprobar/Rechazar la ubicación que envía un supervisor para una instalación. Módulo «Aprobar georreferenciaciones» en la matriz. El admin de empresa siempre puede |
+| `company.fleet.view` / `company.fleet.manage` | Registro de vehículos: Ver abre grilla, historial y PDF. Gestionar da de alta, edita, desactiva, archiva y elimina. Módulo propio en la matriz, aparte de Supervisión |
 | `ops.sig.view` | Resumen / tablero SIG (panel cliente) |
 | `company.settings.view` / `company.settings.manage` | Ajustes (cargos, tipos, catálogos) |
 | `client.users.manage` | Ver/editar administradores del cliente. **No** crear. |
@@ -336,7 +337,8 @@ Usado en: signup paso 1, **Mis datos** (`/company/settings`), perfil/alta admin 
 | CRUD usuarios | `ManageScopedUserService` |
 | Grants colaborador | `ParseAccessGrants`, `SyncCollaboratorAccessService`, `GrantableModules` |
 | Roles / labels | `AssignableRoles` (`forCompanyActor` recorta `company-admin` al colaborador) |
-| Listado paginado | `UserRepository::paginateScoped()` |
+| Listado empresa | `UserRepository::listScoped()` (todas las filas de la pestaña; el combobox filtra en el navegador) |
+| Listado plataforma | `UserRepository::paginateScoped()` |
 
 Vistas empresa (crear = editar): `modules/company/users/partials/form.blade.php`. Foto: `x-client.member-photo-picker` (`name=avatar`). Cliente: `modules/client/users/partials/form.blade.php` (solo externos). Plataforma: `modules/shared/managed-user-form.blade.php`. Perfil: `modules/shared/company-profile-form.blade.php`. Asignación de instalaciones: `ClientUserInstallationAssignment`.
 

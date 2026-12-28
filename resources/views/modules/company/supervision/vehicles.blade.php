@@ -75,7 +75,7 @@
         x-on:keydown.escape.window="createOpen = false; editOpen = false; historyOpen = false; helpOpen = false; confirmOpen = false; filtersOpen = false; menu = null"
     >
         <div class="flex items-center gap-2">
-            <a href="{{ route('company.supervision.index') }}" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 hover:bg-slate-800">Volver</a>
+            <a href="{{ auth()->user()?->can('company.supervision.view') ? route('company.supervision.index') : route('company.dashboard') }}" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 hover:bg-slate-800">Volver</a>
             <input
                 type="search"
                 x-model="q"
@@ -98,10 +98,12 @@
                     x-text="filterCount"
                 ></span>
             </button>
+            @if ($canManage)
             <button type="button" class="inline-flex h-9 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-500 sm:px-4" @click="openCreate()">
                 <span class="sm:hidden">Alta</span>
                 <span class="hidden sm:inline">Alta de vehículo</span>
             </button>
+            @endif
         </div>
 
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
@@ -177,7 +179,8 @@
                                 'archived' => $archived,
                                 'active' => (bool) ($vehicle->is_active ?? true),
                                 'has_registry' => (bool) $hasRegistry,
-                                'can_delete' => (int) $vehicle->shifts_count === 0,
+                                'can_manage' => (bool) $canManage,
+                                'can_delete' => (bool) $canManage && (int) $vehicle->shifts_count === 0,
                                 'deactivate_url' => route('company.supervision.vehicles.deactivate', $vehicle),
                                 'activate_url' => route('company.supervision.vehicles.activate', $vehicle),
                                 'archive_url' => route('company.supervision.vehicles.archive', $vehicle),
@@ -257,7 +260,7 @@
                 @click.outside="if (! $event.target.closest('[data-fleet-manage]')) menu = null"
             >
                 <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="openHistory(menu.history_url)">Historial</button>
-                <template x-if="menu && ! menu.archived">
+                <template x-if="menu && menu.can_manage && ! menu.archived">
                     <div>
                         <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="openEdit(menu.edit)">Editar</button>
                         <template x-if="menu.has_registry && menu.active">
@@ -271,7 +274,7 @@
                         </template>
                     </div>
                 </template>
-                <template x-if="menu && menu.archived && menu.has_registry">
+                <template x-if="menu && menu.can_manage && menu.archived && menu.has_registry">
                     <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-emerald-300 hover:bg-slate-800" @click="ask('Desarchivar vehículo', 'El vehículo vuelve a la flota y queda activo.', menu.restore_url)">Desarchivar</button>
                 </template>
                 <template x-if="menu && menu.can_delete">
@@ -339,6 +342,7 @@
             </div>
         </div>
 
+        @if ($canManage)
         <div x-show="createOpen" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" @click.self="createOpen = false">
             <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-xl" @click.outside="createOpen = false">
                 <div class="mb-3 flex items-center justify-between">
@@ -374,6 +378,7 @@
                 </form>
             </div>
         </div>
+        @endif
 
         <div x-show="historyOpen" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true">
             <div class="max-h-[85vh] w-full max-w-lg overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-xl" @click.outside="historyOpen = false">
@@ -421,7 +426,7 @@
                     <li>Si hay más filas de las que caben en la pantalla, la grilla hace scroll interno.</li>
                     <li>Desactivar deja el vehículo fuera del alta de turno. Archivar lo saca de la flota y conserva los turnos.</li>
                     <li>Eliminar solo aparece si el vehículo no tiene turnos.</li>
-                    <li>El dueño, empresa o usuario, solo lo cambia un administrador o quien tenga Supervisión en Gestionar.</li>
+                    <li>El dueño, empresa o usuario, solo lo cambia quien tenga Registro de vehículos en Gestionar.</li>
                     <li>Si cambia la fecha de SOAT o tecnomecánica, adjunte el PDF.</li>
                 </ul>
             </div>

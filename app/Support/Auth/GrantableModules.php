@@ -32,6 +32,7 @@ final class GrantableModules
             if ($company->hasSupervisionPackage()) {
                 $allowed['devices'] = true;
                 $allowed['geo'] = true;
+                $allowed['fleet'] = true;
             }
 
             return array_filter(
@@ -101,6 +102,12 @@ final class GrantableModules
                     'view' => ['company.supervision.view'],
                     'manage' => ['company.supervision.view'],
                     'route' => 'company.supervision.index',
+                ],
+                'fleet' => [
+                    'label' => 'Registro de vehículos',
+                    'view' => ['company.fleet.view'],
+                    'manage' => ['company.fleet.view', 'company.fleet.manage'],
+                    'route' => 'company.supervision.vehicles.index',
                 ],
                 'panics' => [
                     'label' => 'Atención de pánicos',

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Company;
 
-use App\Enums\AccessGrantLevel;
-use App\Enums\AccessGrantScope;
 use App\Enums\SupervisorFleetOwnerType;
 use App\Models\SupervisorFleetVehicle;
 use App\Models\User;
@@ -62,33 +60,26 @@ final class SupervisorFleetVehicleAccess
         return $this->supervisorCanUse($user, $vehicle);
     }
 
+    public function adminCanView(User $user, SupervisorFleetVehicle $vehicle): bool
+    {
+        return $this->inActingCompany($user, $vehicle) && $user->can('company.fleet.view');
+    }
+
     public function adminCanManage(User $user, SupervisorFleetVehicle $vehicle): bool
     {
-        $companyId = $this->actingCompany->id($user);
-
-        return $user->can('company.supervision.view')
-            && $companyId !== null
-            && (int) $vehicle->security_company_id === $companyId;
+        return $this->inActingCompany($user, $vehicle) && $user->can('company.fleet.manage');
     }
 
     public function canAssignOwner(User $user): bool
     {
-        if ($user->hasRole('super-admin') || $user->hasRole('company-admin')) {
-            return true;
-        }
+        return $user->can('company.fleet.manage');
+    }
 
-        $companyId = (int) $user->security_company_id;
-        if ($companyId < 1) {
-            return false;
-        }
+    private function inActingCompany(User $user, SupervisorFleetVehicle $vehicle): bool
+    {
+        $companyId = $this->actingCompany->id($user);
 
-        $grant = $user->moduleGrants()
-            ->where('scope', AccessGrantScope::Company->value)
-            ->where('scope_id', $companyId)
-            ->where('module', 'supervision')
-            ->first();
-
-        return $grant?->level === AccessGrantLevel::Manage;
+        return $companyId !== null && (int) $vehicle->security_company_id === $companyId;
     }
 
     /** @param  Builder<SupervisorFleetVehicle>  $query

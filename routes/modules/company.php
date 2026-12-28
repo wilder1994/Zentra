@@ -374,43 +374,43 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
             ->middleware('permission:company.supervision.view')
             ->name('supervision.index');
         Route::get('/supervision/vehiculos', [SupervisorFleetVehicleController::class, 'index'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.view')
             ->name('supervision.vehicles.index');
         Route::post('/supervision/vehiculos', [SupervisorFleetVehicleController::class, 'store'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->name('supervision.vehicles.store');
         Route::put('/supervision/vehiculos/{vehicle}', [SupervisorFleetVehicleController::class, 'update'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->name('supervision.vehicles.update');
         Route::post('/supervision/vehiculos/{vehicle}/documentos', [SupervisorFleetVehicleController::class, 'storeDocument'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->name('supervision.vehicles.documents.store');
         Route::get('/supervision/vehiculos/{vehicle}/documentos/{kind}', [SupervisorFleetVehicleController::class, 'showDocument'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.view')
             ->whereIn('kind', ['soat', 'technical_review'])
             ->name('supervision.vehicles.documents.show');
         Route::get('/supervision/vehiculos/{vehicle}/historial', [SupervisorFleetVehicleController::class, 'history'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.view')
             ->whereNumber('vehicle')
             ->name('supervision.vehicles.history');
         Route::post('/supervision/vehiculos/{vehicle}/desactivar', [SupervisorFleetVehicleController::class, 'deactivate'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->whereNumber('vehicle')
             ->name('supervision.vehicles.deactivate');
         Route::post('/supervision/vehiculos/{vehicle}/activar', [SupervisorFleetVehicleController::class, 'activate'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->whereNumber('vehicle')
             ->name('supervision.vehicles.activate');
         Route::post('/supervision/vehiculos/{vehicle}/archivar', [SupervisorFleetVehicleController::class, 'archive'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->whereNumber('vehicle')
             ->name('supervision.vehicles.archive');
         Route::post('/supervision/vehiculos/{vehicle}/desarchivar', [SupervisorFleetVehicleController::class, 'restore'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->whereNumber('vehicle')
             ->name('supervision.vehicles.restore');
         Route::delete('/supervision/vehiculos/{vehicle}', [SupervisorFleetVehicleController::class, 'destroy'])
-            ->middleware('permission:company.supervision.view')
+            ->middleware('permission:company.fleet.manage')
             ->whereNumber('vehicle')
             ->name('supervision.vehicles.destroy');
         Route::get('/supervision/live.json', [SupervisionMapController::class, 'liveFeed'])

@@ -33,6 +33,7 @@ import { installMapShare, shareButton, createCornerCard } from './map-share';
 import { authorizationValidityPicker } from './authorization-validity';
 import { panelSidebar } from './panel-sidebar';
 import { fleetRegistry } from './fleet-registry';
+import { usersDirectory } from './users-directory';
 import { opsLiveAlerts } from './ops-live-alerts';
 import { deviceChangeAlerts } from './device-change-alerts';
 import { geoRequestAlerts } from './geo-request-alerts';
@@ -51,6 +52,7 @@ window.ZentraMaps = { createClusterer, CLUSTER_TONES, dropSvg, dropIcon, numberD
 installMapShare();
 Alpine.data('panelSidebar', panelSidebar);
 Alpine.data('fleetRegistry', fleetRegistry);
+Alpine.data('usersDirectory', usersDirectory);
 Alpine.data('opsLiveAlerts', opsLiveAlerts);
 Alpine.data('deviceChangeAlerts', deviceChangeAlerts);
 Alpine.data('geoRequestAlerts', geoRequestAlerts);
