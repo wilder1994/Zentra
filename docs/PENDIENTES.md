@@ -55,6 +55,9 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 
 ## Hecho
 
+### 28 dic 2026 · Tema claro con superficies claras
+En tema claro, las tarjetas del hub, el pulso y las pastillas de Mi empresa, las carpetas y modales de Documentos, las filas y el modal de tipos del expediente, las pestañas y las cabeceras de las tablas de Riesgos pasan a superficie clara con tinta oscura. Pánico, Satélite, Guardar teal y las pastillas de instalación conservan tinta clara. El menú Crear de la instalación pasa a superficie clara. El tema oscuro no cambia. Commit `26eea95`.
+
 ### 28 dic 2026 · Contraste del tema claro en Riesgos
 En `/company/ajustes/riesgos`, tema claro: los códigos de Umbrales, Guardar y Eliminar del catálogo, y el título Comunas/Veredas quedan en tinta oscura sobre la tabla clara. El tema oscuro conserva los tonos claros. Commit `78f2787`.
 
