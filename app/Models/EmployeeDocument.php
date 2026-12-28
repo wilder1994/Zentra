@@ -21,8 +21,6 @@ use InvalidArgumentException;
 
 final class EmployeeDocument extends Model
 {
-    public const DELETE_GRACE_HOURS = 12;
-
     protected $fillable = [
         'security_company_id',
         'employee_id',
@@ -97,10 +95,6 @@ final class EmployeeDocument extends Model
 
     public function canDelete(): bool
     {
-        if (! $this->hasFile() || $this->created_at === null) {
-            return false;
-        }
-
-        return $this->created_at->gt(now()->subHours(self::DELETE_GRACE_HOURS));
+        return $this->hasFile();
     }
 }

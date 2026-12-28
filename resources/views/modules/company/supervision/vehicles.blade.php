@@ -39,6 +39,7 @@
             }
             .fleet-grid td { font-size: .75rem; }
             .fleet-grid .fleet-sub { color: #94a3b8; font-weight: 400; }
+            html[data-theme="light"] .fleet-grid .fleet-sub { color: #4d675f; }
         </style>
     @endpush
 

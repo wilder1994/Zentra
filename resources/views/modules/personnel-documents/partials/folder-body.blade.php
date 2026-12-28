@@ -120,21 +120,21 @@
                         @php $doc = $row['document']; @endphp
                         <div class="folder-doc-row" data-doc-search="{{ mb_strtolower($doc->label().' '.$row['type']->label()) }}">
                             <span class="drop-icon {{ $isParafiscal ? 'drop-icon-xlsx' : 'drop-icon-pdf' }}" aria-hidden="true">{{ $isParafiscal ? 'XLS' : 'PDF' }}</span>
-                            <div class="min-w-0">
-                                <p class="text-white">{{ $doc->label() }}</p>
+                            <p class="min-w-0 truncate text-white">
+                                {{ $doc->label() }}
                                 @if ($isCourse)
-                                    <p class="text-xs text-slate-400">{{ $doc->provider ?: '—' }} · {{ $doc->taken_on?->format('d/m/Y') ?: '—' }}</p>
+                                    <span class="text-slate-400"> · {{ $doc->provider ?: '—' }} · {{ $doc->taken_on?->format('d/m/Y') ?: '—' }}</span>
                                 @elseif ($isParafiscal)
-                                    <p class="text-xs text-slate-400">{{ $doc->taken_on?->format('m/Y') ?: '—' }}</p>
+                                    <span class="text-slate-400"> · {{ $doc->taken_on?->format('m/Y') ?: '—' }}</span>
                                 @endif
-                            </div>
+                            </p>
                             <div class="folder-doc-actions">
                                 <button class="folder-link" type="button" data-preview="{{ route($previewRoute, $doc) }}" data-name="{{ $doc->label() }}">Ver</button>
                                 @if ($canDownload)
                                     <a class="folder-link" href="{{ route($downloadRoute, $doc) }}">Descargar</a>
                                 @endif
                                 @if ($canUpload && $doc->canDelete())
-                                    <form method="post" action="{{ route($destroyRoute, $doc) }}" onsubmit="return confirm({{ $isParafiscal ? '\'¿Eliminar este archivo? Solo puede hacerlo durante 12 horas.\'' : '\'¿Eliminar este PDF? Solo puede hacerlo durante 12 horas.\'' }});">
+                                    <form method="post" action="{{ route($destroyRoute, $doc) }}" onsubmit="return confirm('Este archivo se eliminará de la base de datos y no se podrá recuperar.');">
                                         @csrf
                                         @method('DELETE')
                                         <button class="folder-link is-danger" type="submit">Eliminar</button>
@@ -150,10 +150,10 @@
                     <p class="text-xs uppercase tracking-wider text-slate-500 mt-4 mb-2">Pendientes</p>
                     @foreach ($pending as $row)
                         <div class="folder-doc-row is-pending" data-doc-search="{{ mb_strtolower($row['type']->label()) }}">
-                            <div>
-                                <p class="text-white">{{ $row['type']->label() }}</p>
-                                <p class="text-xs text-slate-400">{{ $row['status'] === 'na' ? 'N/A' : 'Falta' }} · {{ $row['type']->requirement()->label() }}</p>
-                            </div>
+                            <p class="min-w-0 truncate text-white">
+                                {{ $row['type']->label() }}
+                                <span class="text-slate-400"> · {{ $row['status'] === 'na' ? 'N/A' : 'Falta' }} · {{ $row['type']->requirement()->label() }}</span>
+                            </p>
                             @if ($row['status'] !== 'na' && $block['na'])
                                 <form method="post" action="{{ route($block['na'], ['employee' => $employee, 'folder' => $block['folder']->value]) }}">
                                     @csrf

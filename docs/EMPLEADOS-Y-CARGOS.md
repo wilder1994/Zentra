@@ -1,6 +1,6 @@
 # Empleados, cargos y tipos (empresa)
 
-**Última actualización:** 21 septiembre 2026
+**Última actualización:** 28 diciembre 2026
 
 Maestro de colaboradores de la **empresa** de seguridad. **No** son las **personas** del censo de una instalación (`structure_members`). Esa gente vive en **Personas** del panel cliente / portería. Ver [`PORTERIA.md`](PORTERIA.md) y [`CLIENTES-Y-ESTRUCTURA.md`](CLIENTES-Y-ESTRUCTURA.md).
 
@@ -136,9 +136,9 @@ En el Excel, la columna **Estado** sigue siendo `Activo` o `Inactivo`. `Inactivo
 
 Miniaturas del lote: el worker de pdf.js es un `.mjs`. CloudPanel lo sirve como `application/octet-stream` y Chrome lo bloquea. El indexador lo vuelve a servir como blob `application/javascript` y reutiliza ese blob en la pestaña. La vista previa acepta rangos HTTP (`Accept-Ranges: bytes`) para que pdf.js pinte la primera página sin bajar el archivo entero. Mientras llega, la rejilla no muestra hojas en blanco: barra con el porcentaje de descarga y, luego, el avance de pintado. **Ampliar** sigue siendo el iframe nativo. El formulario (izq.) usa `minmax(24rem, 32rem)`; las miniaturas se pintan al ancho de la tarjeta (tope 360px).
 
-Tablas: `employee_documents`, `employee_document_batches`. Disco: `storage/app/companies/{id}/employees/{id}/{carpeta}/`. Borrar PDF solo durante 12 h.
+Tablas: `employee_documents`, `employee_document_batches`. Disco: `storage/app/companies/{id}/employees/{id}/{carpeta}/`. En `/company/documents/{empleado}`, junto a Ver y Descargar, **Eliminar** lo ve quien tiene Documentos en Gestionar, sin tope de horas. Aviso: «Este archivo se eliminará de la base de datos y no se podrá recuperar.» Al aceptar se borra el archivo del disco y el registro. Parafiscales (xlsx) igual. El panel cliente `/client/documents` no tiene Eliminar. El listado y las filas del expediente van al mismo alto que el registro de vehículos. En tema claro, las carpetas, el modal y la barra de búsqueda conservan contraste legible.
 
-El indexador `/company/documents` exige el producto **Indexación** (`indexing_seats` > 0). El cliente **solo** ve carpetas si la empresa tiene Indexación, el cliente tiene Accesos y `show_personnel_folders`. En Operar cliente: `/client/documents`, solo empleados con puesto en ese cliente. **Ver** = preview; **Gestionar** = descargar. Reasignar puesto cambia la visibilidad; los PDF siguen en la empresa.
+El indexador `/company/documents` exige el producto **Indexación** (`indexing_seats` > 0). El cliente **solo** ve carpetas si la empresa tiene Indexación, el cliente tiene Accesos y `show_personnel_folders`. En Operar cliente: `/client/documents`, solo empleados con puesto en ese cliente. **Ver** = preview; **Gestionar** = descargar y eliminar. Reasignar puesto cambia la visibilidad; los PDF siguen en la empresa.
 
 ## Pendiente (otro corte)
 

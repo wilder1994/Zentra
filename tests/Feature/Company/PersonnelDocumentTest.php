@@ -10,12 +10,17 @@ use App\Enums\DocumentFolder;
 use App\Enums\LaborHistoryDocumentType;
 use App\Enums\ParafiscalDocumentType;
 use App\Models\Client;
+use App\Models\CompanyCollaboratorType;
+use App\Models\CompanyJobTitle;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
 use App\Models\EmployeeDocumentBatch;
 use App\Models\SupervisorPost;
 use App\Models\User;
 use App\Models\UserModuleGrant;
+use App\Enums\BloodGroup;
+use App\Services\Company\GrantEmployeeAccessService;
+use App\Services\User\ParseAccessGrants;
 use App\Support\Files\SimplePdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -274,7 +279,81 @@ final class PersonnelDocumentTest extends TestCase
         $this->actingAs($clientAdmin)->withSession($session)
             ->get(route('client.personnel-documents.folder', $assigned))
             ->assertOk()
-            ->assertSee('Descargar');
+            ->assertSee('Descargar')
+            ->assertDontSee('Eliminar');
+    }
+
+    public function test_manage_sees_delete_on_old_file_and_view_does_not(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->companyAdmin();
+        $employee = $this->pilotVigilante();
+        $document = $this->storedPersonnelPdf($employee);
+        $document->forceFill(['created_at' => now()->subDays(30)])->save();
+
+        $this->actingAs($admin)
+            ->get(route('company.personnel-documents.folder', $employee))
+            ->assertOk()
+            ->assertSee('Eliminar')
+            ->assertSee('Este archivo se eliminará de la base de datos y no se podrá recuperar.');
+
+        $viewer = $this->documentsCollaborator('view', '1098000333');
+        $this->actingAs($viewer)
+            ->get(route('company.personnel-documents.folder', $employee))
+            ->assertOk()
+            ->assertDontSee('Eliminar');
+        $this->actingAs($viewer)
+            ->delete(route('company.personnel-documents.destroy', $document))
+            ->assertForbidden();
+        $this->assertDatabaseHas('employee_documents', ['id' => $document->id]);
+    }
+
+    public function test_manage_deletes_old_pdf_and_parafiscal_file(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->companyAdmin();
+        $employee = $this->pilotVigilante();
+        $pdf = $this->storedPersonnelPdf($employee);
+        $pdf->forceFill(['created_at' => now()->subDays(30)])->save();
+        $xlsx = $this->storedParafiscal($employee);
+
+        $this->actingAs($admin)
+            ->from(route('company.personnel-documents.folder', $employee))
+            ->delete(route('company.personnel-documents.destroy', $pdf))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('employee_documents', ['id' => $pdf->id]);
+        $this->assertFileDoesNotExist(storage_path('app/'.$pdf->disk_path));
+
+        $this->actingAs($admin)
+            ->from(route('company.personnel-documents.folder', $employee))
+            ->delete(route('company.personnel-documents.destroy', $xlsx))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('employee_documents', ['id' => $xlsx->id]);
+        $this->assertFileDoesNotExist(storage_path('app/'.$xlsx->disk_path));
+    }
+
+    public function test_client_cannot_delete_personnel_document(): void
+    {
+        $this->seedWithPilot();
+        $palmas = Client::query()->where('slug', 'palmas-del-ingenio')->firstOrFail();
+        $palmas->update(['show_personnel_folders' => true]);
+        $assigned = $this->pilotVigilante();
+        $post = SupervisorPost::query()->where('client_id', $palmas->id)->firstOrFail();
+        $post->employees()->sync([$assigned->id]);
+        $document = $this->storedPersonnelPdf($assigned);
+        $clientAdmin = User::query()->where('email', 'admin@palmasdelingenio.test')->firstOrFail();
+        $this->grantPersonnelDocuments($clientAdmin, 'manage');
+
+        $this->actingAs($clientAdmin)
+            ->withSession(['tenancy.active_client_id' => $palmas->id])
+            ->get(route('client.personnel-documents.folder', $assigned))
+            ->assertOk()
+            ->assertDontSee('Eliminar');
+        $this->actingAs($clientAdmin)
+            ->delete(route('company.personnel-documents.destroy', $document))
+            ->assertForbidden();
+        $this->assertDatabaseHas('employee_documents', ['id' => $document->id]);
+        $this->assertFileExists(storage_path('app/'.$document->disk_path));
     }
 
     public function test_client_without_flag_cannot_open_personnel_documents(): void
@@ -567,6 +646,81 @@ final class PersonnelDocumentTest extends TestCase
             'size_bytes' => filesize($absolute) ?: 0,
             'not_applicable' => false,
         ]);
+    }
+
+    private function storedParafiscal(Employee $employee): EmployeeDocument
+    {
+        $relative = 'testing/personnel/'.$employee->id.'/planilla.xlsx';
+        $absolute = storage_path('app/'.$relative);
+        $dir = dirname($absolute);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $book = new Spreadsheet;
+        $book->getActiveSheet()->setCellValue('A1', 'CC'.$employee->document_number);
+        (new Xlsx($book))->save($absolute);
+        $book->disconnectWorksheets();
+
+        $document = EmployeeDocument::query()->create([
+            'security_company_id' => $employee->security_company_id,
+            'employee_id' => $employee->id,
+            'folder' => DocumentFolder::Parafiscales,
+            'document_type' => ParafiscalDocumentType::Planilla->value,
+            'display_name' => 'Planilla',
+            'original_name' => 'planilla.xlsx',
+            'disk_path' => $relative,
+            'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'size_bytes' => filesize($absolute) ?: 0,
+            'not_applicable' => false,
+        ]);
+        $document->forceFill(['created_at' => now()->subDays(40)])->save();
+
+        return $document;
+    }
+
+    private function documentsCollaborator(string $level, string $document): User
+    {
+        $admin = $this->companyAdmin();
+        $companyId = (int) $admin->security_company_id;
+        $title = CompanyJobTitle::query()->firstOrCreate(
+            ['security_company_id' => $companyId, 'name' => 'Analista'],
+            ['is_active' => true, 'sort_order' => 20],
+        );
+        $type = CompanyCollaboratorType::query()->firstOrCreate(
+            ['security_company_id' => $companyId, 'name' => 'OPERATIVO'],
+            ['is_active' => true, 'sort_order' => 10],
+        );
+        $employee = Employee::query()->create([
+            'security_company_id' => $companyId,
+            'job_title_id' => $title->id,
+            'collaborator_type_id' => $type->id,
+            'document_type' => 'CC',
+            'document_number' => $document,
+            'last_name_paternal' => 'Lopes',
+            'last_name_maternal' => '',
+            'first_names' => 'Ana',
+            'sex' => 'mujer',
+            'birth_date' => '1990-01-01',
+            'email' => $document.'@sj-seguridad.test',
+            'nationality' => 'COLOMBIANA',
+            'blood_group' => BloodGroup::OPositive,
+            'is_active' => true,
+        ]);
+        $user = app(GrantEmployeeAccessService::class)->execute(
+            $employee,
+            $admin,
+            'colaborador',
+            'Clave1234!',
+            [],
+            'ana.lopes.'.substr($document, -4),
+            $employee->jobTitle?->name,
+            app(ParseAccessGrants::class)->fromInput([
+                'company' => ['documents' => $level],
+            ], $companyId),
+        );
+        $user->update(['must_change_password' => false]);
+
+        return $user->fresh();
     }
 
     private function pilotVigilante(): Employee

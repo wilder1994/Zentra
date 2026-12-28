@@ -235,6 +235,14 @@ html[data-theme="light"] .panel-sidebar-toggle {
     background: var(--ui-surface);
     border-color: var(--ui-border);
 }
+html[data-theme="light"] .bg-gradient-to-br.from-slate-900.to-slate-950 {
+    background-image: none !important;
+    background-color: var(--ui-surface) !important;
+    box-shadow: 0 8px 20px rgb(18 33 29 / 0.06);
+}
+html[data-theme="light"] .settings-hub-card .text-indigo-300\/80 {
+    color: var(--ui-accent) !important;
+}
 html[data-theme="light"] .panel-sidebar-toggle:hover {
     color: var(--ui-text);
     background: var(--ui-surface-muted);

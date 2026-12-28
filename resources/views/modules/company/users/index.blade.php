@@ -16,6 +16,10 @@
                 white-space: nowrap;
             }
             .users-grid td { font-size: .75rem; }
+            .users-grid tbody td {
+                height: 33px;
+                vertical-align: middle;
+            }
         </style>
     @endpush
 

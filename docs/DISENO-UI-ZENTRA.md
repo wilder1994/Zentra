@@ -109,6 +109,8 @@ Fuente: **Figtree** (`font-sans`). Base operativa: **14px** (`text-sm`).
 
 Claro: mate verdoso, fondo en degradado suave. Datos, KPIs y cards (incl. `.company-cc-card`) sobre `--ui-surface`. Chart.js toma ticks/grid de `ZentraTheme.chartPalette()`.
 
+En claro, `.text-white` y los slate se remapean a tinta oscura. Las superficies que siguen oscuras (tarjetas del hub de Ajustes con degradado `from-slate-900`, modal de tipos del expediente, carpetas y modales de Documentos) conservan texto claro. La barra de búsqueda de la carpeta del empleado pasa a superficie clara.
+
 Chips: `.ui-chip` / `.ui-chip-link` (+ `success|caution|warning|danger`). En claro, badges `*-900/30` + `*-300` se remapean a esos tokens para no verse opacos.
 
 ### Variantes (`x-ui.button`)
@@ -383,4 +385,4 @@ focus:border-violet-500 focus:ring-1 focus:ring-violet-500/30
 
 ---
 
-*Última actualización: 13 septiembre 2026 — avisos centrados en español (`flash-toasts` + `form-feedback.js`).*
+*Última actualización: 28 diciembre 2026 — contraste del tema claro en Ajustes y Documentos.*

@@ -2,7 +2,7 @@
 
 Gestión de usuarios web (`users`) por panel, perfil de empresa con geolocalización y datos de clientes.
 
-**Última actualización:** 28 septiembre 2026
+**Última actualización:** 28 diciembre 2026
 
 La **ficha de empleado** (listado, 4 bloques SJ-SIG, foto, Excel WM + extras) vive en el sidebar **Empleados**. Es gente de la **empresa**, no del censo del predio. El Excel **no** crea usuario: solo la ficha de empleado. Reimportar el mismo documento **fusiona** la ficha por campo (vacío deja lo que hay; no duplica). Cargos, tipos y catálogos de Supervisión de campo: **Ajustes**. Ver [`EMPLEADOS-Y-CARGOS.md`](EMPLEADOS-Y-CARGOS.md), [`PORTERIA.md`](PORTERIA.md) y [`SUPERVISION-CAMPO.md`](SUPERVISION-CAMPO.md). Este documento cubre **usuarios** (`users`): login y roles. Login y formularios: mensajes en español al centro de la pantalla ([`DISENO-UI-ZENTRA.md`](DISENO-UI-ZENTRA.md)). **Una sesión** por usuario en el panel web, salvo el **súper admin**, que puede tener varias abiertas. Para el resto: si hay sesión abierta en **otro equipo**, pregunta una vez «Tienes una sesión abierta. ¿Cerrar la otra y seguir aquí?» (Sí no vuelve a pedir la contraseña; vale 2 min). En el mismo equipo (cookie `zentra_device`) no vuelve a preguntar. La app de campo (APK/PWA) va aparte: ver **Cambio de dispositivo** en [`SUPERVISION-CAMPO.md`](SUPERVISION-CAMPO.md).
 
@@ -35,7 +35,7 @@ Oficios (no son un collage):
 
 Panel `/company/users`. **Crear y editar usan el mismo formulario** (`modules/company/users/partials/form.blade.php`). No se da acceso desde la ficha de Empleados.
 
-**Listado:** pestañas **Activos | Desactivados** en el header (`x-slot:headerTabs`, igual que Ajustes). Sin título ni texto en el cuerpo. Misma fila: buscador, **Filtros** y **+ Nuevo usuario**. El listado trae todos los usuarios de la pestaña. El buscador filtra la grilla al escribir, sin recargar y sin lista desplegable, por nombre, usuario, correo, cédula, cargo, rol o cliente. Filtros recorta por rol. Filas compactas, como el registro de vehículos.
+**Listado:** pestañas **Activos | Desactivados** en el header (`x-slot:headerTabs`, igual que Ajustes). Sin título ni texto en el cuerpo. Misma fila: buscador, **Filtros** y **+ Nuevo usuario**. El listado trae todos los usuarios de la pestaña. El buscador filtra la grilla al escribir, sin recargar y sin lista desplegable, por nombre, usuario, correo, cédula, cargo, rol o cliente. Filtros recorta por rol. Filas del mismo alto que el registro de vehículos.
 
 **Formulario:**
 
@@ -233,7 +233,7 @@ Reglas:
 | `platform.users.view` / `platform.users.manage` | Listado y CRUD global |
 | `company.users.view` / `company.users.assign` | Ver / crear-editar usuarios en panel empresa |
 | `company.employees.view` / `company.employees.manage` | Listar / mutar fichas de empleados |
-| `company.documents.view` / `company.documents.manage` | Ver carpetas y preview / indexar, subir y **descargar** |
+| `company.documents.view` / `company.documents.manage` | Ver carpetas y preview / indexar, subir, **descargar** y **eliminar** |
 | `company.billing.manage` | Facturación (matriz) |
 | `company.profile.manage` | **Mis datos** (perfil legal/geo) |
 | `company.downloads.view` | Descargas PWA/APK |

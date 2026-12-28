@@ -13,12 +13,8 @@ final class DeleteEmployeeDocumentService
 {
     public function execute(EmployeeDocument $document): void
     {
-        if (! $document->hasFile()) {
-            throw new RuntimeException('Este registro no tiene un archivo para eliminar.');
-        }
-
         if (! $document->canDelete()) {
-            throw new RuntimeException('Solo se puede eliminar durante las 12 horas siguientes a la carga.');
+            throw new RuntimeException('Este registro no tiene un archivo para eliminar.');
         }
 
         $absolute = StoredFileResponder::absolute((string) $document->disk_path);
