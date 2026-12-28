@@ -201,7 +201,10 @@ html[data-theme="light"] .text-violet-400,
 html[data-theme="light"] .hover\:text-violet-300:hover,
 html[data-theme="light"] .text-cyan-300,
 html[data-theme="light"] .text-cyan-400,
-html[data-theme="light"] .text-sky-300 {
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-teal-200,
+html[data-theme="light"] .text-teal-300,
+html[data-theme="light"] .hover\:text-teal-200:hover {
     color: var(--ui-accent) !important;
 }
 html[data-theme="light"] .bg-indigo-950\/30,

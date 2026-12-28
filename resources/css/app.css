@@ -454,6 +454,15 @@ html[data-theme="light"] .admin-enter-btn:hover {
 html[data-theme="light"] .risk-sheet { color: #0f172a; background: #fff; }
 html[data-theme="light"] .risk-sheet tbody td { background: #fff; border-color: #e2e8f0; color: #0f172a; }
 html[data-theme="light"] .risk-sheet tbody tr:nth-child(even) td { background: #f8fafc; }
+html[data-theme="light"] .risk-sheet tr.tone-indigo td:first-child { color: #3730a3; }
+html[data-theme="light"] .risk-sheet tr.tone-amber td:first-child { color: #92400e; }
+html[data-theme="light"] .risk-sheet tr.tone-sky td:first-child { color: #075985; }
+html[data-theme="light"] .risk-sheet tr.tone-emerald td:first-child { color: #065f46; }
+html[data-theme="light"] .risk-sheet tr.tone-orange td:first-child { color: #9a3412; }
+html[data-theme="light"] .risk-sheet tr.tone-rose td:first-child { color: #9f1239; }
+html[data-theme="light"] .risk-sheet .cell-link-save { color: #3730a3; }
+html[data-theme="light"] .risk-sheet .cell-link-delete,
+html[data-theme="light"] .risk-sheet .cell-btn-ghost { color: #9f1239; }
 .risk-matrix { width: 100%; min-width: 62rem; table-layout: fixed; border-collapse: collapse; font-size: 0.7rem; }
 .risk-matrix col.axis-label { width: 11.5rem; }
 .risk-matrix col.axis-num { width: 2rem; }
