@@ -23,6 +23,22 @@
             }
             .fleet-help-tab span { writing-mode: vertical-rl; transform: rotate(180deg); line-height: 1; }
             html[data-theme="light"] .fleet-help-tab { background: var(--ui-accent); color: var(--ui-accent-ink); }
+            .fleet-grid { overflow: auto; border-radius: 0; }
+            .fleet-grid thead th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                background: rgb(15 23 42 / .96);
+            }
+            html[data-theme="light"] .fleet-grid thead th { background: #f8fafc; }
+            .fleet-grid th,
+            .fleet-grid td {
+                padding: .28rem .55rem;
+                line-height: 1.2;
+                white-space: nowrap;
+            }
+            .fleet-grid td { font-size: .75rem; }
+            .fleet-grid .fleet-sub { color: #94a3b8; font-weight: 400; }
         </style>
     @endpush
 
@@ -42,64 +58,50 @@
             'soat_expires_at' => old('soat_expires_at', ''),
             'technical_review_expires_at' => old('technical_review_expires_at', ''),
         ];
+        $boot = [
+            'createOpen' => $openCreate,
+            'editOpen' => $openEdit,
+            'form' => $blank,
+            'editUrl' => $openEdit ? route('company.supervision.vehicles.update', $editId) : '',
+            'editId' => $editId,
+        ];
+        $selectClass = 'mt-1 block h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white';
     @endphp
 
     <div
-        class="space-y-4"
-        x-data="{
-            createOpen: @js($openCreate),
-            editOpen: @js($openEdit),
-            historyOpen: false,
-            historyLoading: false,
-            historyHtml: '',
-            historyError: '',
-            helpOpen: false,
-            confirmOpen: false,
-            confirmTitle: '',
-            confirmText: '',
-            confirmAction: '',
-            confirmMethod: 'POST',
-            form: @js($blank),
-            editUrl: @js($openEdit ? route('company.supervision.vehicles.update', $editId) : ''),
-            editId: @js($editId),
-            openCreate() {
-                this.form = { plate: '', brand: '', line: '', model: '', type: '', displacement_cc: '', owner_type: 'company', owner_id: '', soat_expires_at: '', technical_review_expires_at: '' };
-                this.createOpen = true;
-            },
-            openEdit(vehicle) {
-                this.form = vehicle;
-                this.editId = vehicle.id;
-                this.editUrl = vehicle.update_url;
-                this.editOpen = true;
-            },
-            async openHistory(url) {
-                this.historyOpen = true;
-                this.historyLoading = true;
-                this.historyError = '';
-                this.historyHtml = '';
-                try {
-                    const res = await fetch(url, { headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
-                    if (! res.ok) throw new Error('No se pudo cargar el historial.');
-                    this.historyHtml = await res.text();
-                } catch (e) {
-                    this.historyError = e?.message || 'Error al cargar.';
-                } finally {
-                    this.historyLoading = false;
-                }
-            },
-            ask(title, text, action, method) {
-                this.confirmTitle = title;
-                this.confirmText = text;
-                this.confirmAction = action;
-                this.confirmMethod = method || 'POST';
-                this.confirmOpen = true;
-            },
-        }"
-        x-on:keydown.escape.window="createOpen = false; editOpen = false; historyOpen = false; helpOpen = false; confirmOpen = false"
+        class="space-y-3"
+        x-data="fleetRegistry()"
+        x-init="boot(@js($boot))"
+        x-on:keydown.escape.window="createOpen = false; editOpen = false; historyOpen = false; helpOpen = false; confirmOpen = false; filtersOpen = false; menu = null"
     >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <a href="{{ route('company.supervision.index') }}" class="inline-flex h-9 items-center rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 hover:bg-slate-800">Volver</a>
-            <button type="button" class="inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-500" @click="openCreate()">Alta de vehículo</button>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('company.supervision.index') }}" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 hover:bg-slate-800">Volver</a>
+            <input
+                type="search"
+                x-model="q"
+                @input="apply()"
+                @keydown.enter.prevent
+                placeholder="Buscar placa, dueño, fecha, estado…"
+                autocomplete="off"
+                class="h-9 min-w-[7rem] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-500"
+            >
+            <button
+                type="button"
+                class="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800"
+                @click="showFilters()"
+            >
+                <span>Filtros</span>
+                <span
+                    x-show="filterCount > 0"
+                    x-cloak
+                    class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-semibold text-slate-950"
+                    x-text="filterCount"
+                ></span>
+            </button>
+            <button type="button" class="inline-flex h-9 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-500 sm:px-4" @click="openCreate()">
+                <span class="sm:hidden">Alta</span>
+                <span class="hidden sm:inline">Alta de vehículo</span>
+            </button>
         </div>
 
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
@@ -111,9 +113,9 @@
                 ['Usuarios', $kpis['users']],
                 ['Documentos vencidos', $kpis['expired']],
             ] as [$label, $value])
-                <div class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-3">
+                <div class="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2">
                     <p class="text-[11px] uppercase tracking-wide text-slate-500">{{ $label }}</p>
-                    <p class="mt-1 text-xl font-semibold {{ $label === 'Documentos vencidos' && $value > 0 ? 'text-red-300' : 'text-white' }}">{{ $value }}</p>
+                    <p class="mt-0.5 text-lg font-semibold {{ $label === 'Documentos vencidos' && $value > 0 ? 'text-red-300' : 'text-white' }}">{{ $value }}</p>
                 </div>
             @endforeach
         </div>
@@ -122,42 +124,38 @@
             <x-ui.field-error :messages="$errors->all()" />
         @endif
 
-        <div class="overflow-visible rounded-xl border border-slate-800">
+        <div class="fleet-grid border border-slate-800" x-ref="grid">
             <table class="min-w-full text-sm">
-                <thead class="bg-slate-900/80 text-xs uppercase text-slate-400">
+                <thead class="text-[11px] uppercase text-slate-400">
                     <tr>
-                        <th class="px-3 py-3 text-left">Placa</th>
-                        <th class="px-3 py-3 text-left">Modelo</th>
-                        <th class="px-3 py-3 text-left">Línea</th>
-                        <th class="px-3 py-3 text-left">Cilindraje</th>
-                        <th class="px-3 py-3 text-left">SOAT</th>
-                        <th class="px-3 py-3 text-left">Tecnomecánica</th>
-                        <th class="px-3 py-3 text-left">Estado</th>
-                        <th class="px-3 py-3 text-right">Acciones</th>
+                        <th class="text-left">Placa</th>
+                        <th class="text-left">Modelo</th>
+                        <th class="text-left">Línea</th>
+                        <th class="text-left">Cilindraje</th>
+                        <th class="text-left">SOAT</th>
+                        <th class="text-left">Tecnomecánica</th>
+                        <th class="text-left">Estado</th>
+                        <th class="text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800">
                     @forelse ($vehicles as $vehicle)
                         @php
-                            $status = $vehicle->document_status;
                             $docs = $vehicle->documents->keyBy(fn ($doc) => $doc->kind->value);
                             $archived = $vehicle->isArchived();
-                            $inactive = ! $archived && ! ($vehicle->is_active ?? true);
-                            $rowClass = match (true) {
-                                $archived => 'bg-slate-900/40',
-                                $inactive => 'bg-slate-800/50',
-                                (bool) ($status['blocked'] ?? false) => 'bg-red-900/30',
-                                (bool) ($status['alert'] ?? false) || collect($status['items'] ?? [])->contains(fn (array $item) => $item['state'] === 'missing') => 'bg-amber-900/30',
+                            $stateKey = \App\Support\Supervision\SupervisorFleetVehicleRegistry::stateKey($vehicle);
+                            $stateLabel = \App\Support\Supervision\SupervisorFleetVehicleRegistry::stateLabel($stateKey);
+                            $rowClass = match ($stateKey) {
+                                'archived' => 'bg-slate-900/40',
+                                'inactive' => 'bg-slate-800/50',
+                                'expired' => 'bg-red-900/30',
+                                'soon', 'missing' => 'bg-amber-900/30',
                                 default => 'bg-emerald-900/30',
                             };
-                            $stateLabel = match (true) {
-                                $archived => 'Archivado',
-                                $inactive => 'Inactivo',
-                                (bool) ($status['blocked'] ?? false) => 'Documentos vencidos',
-                                (bool) ($status['alert'] ?? false) => 'Por vencer',
-                                collect($status['items'] ?? [])->contains(fn (array $item) => $item['state'] === 'missing') => 'Sin fecha',
-                                default => 'Al día',
-                            };
+                            $soat = $vehicle->soat_expires_at?->format('d/m/Y') ?? 'Sin fecha';
+                            $review = $vehicle->technical_review_expires_at?->format('d/m/Y') ?? 'Sin fecha';
+                            $hasSoatPdf = filled($docs->get('soat')?->pdf_path);
+                            $hasReviewPdf = filled($docs->get('technical_review')?->pdf_path);
                             $payload = [
                                 'id' => $vehicle->id,
                                 'plate' => $vehicle->plate,
@@ -172,58 +170,151 @@
                                 'technical_review_expires_at' => $vehicle->technical_review_expires_at?->toDateString(),
                                 'update_url' => route('company.supervision.vehicles.update', $vehicle),
                             ];
+                            $menu = [
+                                'id' => $vehicle->id,
+                                'history_url' => route('company.supervision.vehicles.history', $vehicle),
+                                'edit' => $payload,
+                                'archived' => $archived,
+                                'active' => (bool) ($vehicle->is_active ?? true),
+                                'has_registry' => (bool) $hasRegistry,
+                                'can_delete' => (int) $vehicle->shifts_count === 0,
+                                'deactivate_url' => route('company.supervision.vehicles.deactivate', $vehicle),
+                                'activate_url' => route('company.supervision.vehicles.activate', $vehicle),
+                                'archive_url' => route('company.supervision.vehicles.archive', $vehicle),
+                                'restore_url' => route('company.supervision.vehicles.restore', $vehicle),
+                                'destroy_url' => route('company.supervision.vehicles.destroy', $vehicle),
+                            ];
+                            $search = implode(' ', array_filter([
+                                $vehicle->plate,
+                                $vehicle->brand,
+                                $vehicle->ownerLabel(),
+                                $vehicle->typeKey(),
+                                $vehicle->model,
+                                $vehicle->line,
+                                $vehicle->displacement_cc ? $vehicle->displacement_cc.' cc' : null,
+                                $soat,
+                                $review,
+                                $stateLabel,
+                                $hasSoatPdf ? 'PDF SOAT' : null,
+                                $hasReviewPdf ? 'PDF tecnomecanica' : null,
+                            ], fn ($value) => filled($value)));
                         @endphp
-                        <tr class="{{ $rowClass }}">
-                            <td class="px-3 py-3 font-medium text-white">
+                        <tr
+                            class="{{ $rowClass }}"
+                            data-fleet-row
+                            data-search="{{ $search }}"
+                            data-type="{{ $vehicle->typeKey() }}"
+                            data-owner="{{ $vehicle->owner_type?->value ?? 'company' }}"
+                            data-state="{{ $stateKey }}"
+                        >
+                            <td class="font-medium text-white">
                                 {{ $vehicle->plate }}
-                                <span class="mt-0.5 block text-[11px] font-normal text-slate-400">{{ $vehicle->ownerLabel() }} · {{ $vehicle->brand }}</span>
+                                <span class="fleet-sub"> · {{ $vehicle->ownerLabel() }} · {{ $vehicle->brand }}</span>
                             </td>
-                            <td class="px-3 py-3 text-slate-300">{{ $vehicle->model ?: '—' }}</td>
-                            <td class="px-3 py-3 text-slate-300">{{ $vehicle->line ?: '—' }}</td>
-                            <td class="px-3 py-3 text-slate-300">{{ $vehicle->displacement_cc ? $vehicle->displacement_cc.' cc' : '—' }}</td>
-                            <td class="px-3 py-3 text-slate-300">
-                                {{ $vehicle->soat_expires_at?->format('d/m/Y') ?? 'Sin fecha' }}
-                                @if (filled($docs->get('soat')?->pdf_path))
-                                    <a class="mt-0.5 block text-[11px] text-indigo-300" href="{{ route('company.supervision.vehicles.documents.show', [$vehicle, 'soat']) }}">PDF</a>
+                            <td class="text-slate-300">{{ $vehicle->model ?: '—' }}</td>
+                            <td class="text-slate-300">{{ $vehicle->line ?: '—' }}</td>
+                            <td class="text-slate-300">{{ $vehicle->displacement_cc ? $vehicle->displacement_cc.' cc' : '—' }}</td>
+                            <td class="text-slate-300">
+                                {{ $soat }}
+                                @if ($hasSoatPdf)
+                                    <a class="ml-1 text-[11px] text-indigo-300" href="{{ route('company.supervision.vehicles.documents.show', [$vehicle, 'soat']) }}">PDF</a>
                                 @endif
                             </td>
-                            <td class="px-3 py-3 text-slate-300">
-                                {{ $vehicle->technical_review_expires_at?->format('d/m/Y') ?? 'Sin fecha' }}
-                                @if (filled($docs->get('technical_review')?->pdf_path))
-                                    <a class="mt-0.5 block text-[11px] text-indigo-300" href="{{ route('company.supervision.vehicles.documents.show', [$vehicle, 'technical_review']) }}">PDF</a>
+                            <td class="text-slate-300">
+                                {{ $review }}
+                                @if ($hasReviewPdf)
+                                    <a class="ml-1 text-[11px] text-indigo-300" href="{{ route('company.supervision.vehicles.documents.show', [$vehicle, 'technical_review']) }}">PDF</a>
                                 @endif
                             </td>
-                            <td class="px-3 py-3 text-xs text-slate-200">{{ $stateLabel }}</td>
-                            <td class="relative px-3 py-3 text-right" x-data="{ menu: false }" @click.outside="menu = false">
-                                <button type="button" class="inline-flex h-7 items-center rounded-full border border-slate-700 px-3 text-[11px] font-semibold text-slate-200 hover:bg-slate-800" @click="menu = !menu">Gestionar</button>
-                                <div x-show="menu" x-cloak class="absolute right-3 z-30 mt-1 w-40 rounded-lg border border-slate-700 bg-slate-900 py-1 text-left shadow-xl">
-                                    <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="menu = false; openHistory(@js(route('company.supervision.vehicles.history', $vehicle)))">Historial</button>
-                                    @unless ($archived)
-                                        <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="menu = false; openEdit(@js($payload))">Editar</button>
-                                        @if ($hasRegistry)
-                                            @if ($vehicle->is_active ?? true)
-                                                <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="menu = false; ask('Desactivar vehículo', 'El vehículo dejará de estar disponible para abrir turno.', @js(route('company.supervision.vehicles.deactivate', $vehicle)))">Desactivar</button>
-                                            @else
-                                                <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-emerald-300 hover:bg-slate-800" @click="menu = false; ask('Activar vehículo', 'El vehículo volverá a estar disponible para abrir turno.', @js(route('company.supervision.vehicles.activate', $vehicle)))">Activar</button>
-                                            @endif
-                                            <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-amber-300 hover:bg-slate-800" @click="menu = false; ask('Archivar vehículo', 'El vehículo sale de la flota operativa. El historial de turnos se conserva.', @js(route('company.supervision.vehicles.archive', $vehicle)))">Archivar</button>
-                                        @endif
-                                    @else
-                                        @if ($hasRegistry)
-                                            <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-emerald-300 hover:bg-slate-800" @click="menu = false; ask('Desarchivar vehículo', 'El vehículo vuelve a la flota y queda activo.', @js(route('company.supervision.vehicles.restore', $vehicle)))">Desarchivar</button>
-                                        @endif
-                                    @endunless
-                                    @if ((int) $vehicle->shifts_count === 0)
-                                        <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-red-300 hover:bg-slate-800" @click="menu = false; ask('Eliminar vehículo', 'Se elimina el registro porque no tiene turnos.', @js(route('company.supervision.vehicles.destroy', $vehicle)), 'DELETE')">Eliminar</button>
-                                    @endif
-                                </div>
+                            <td class="text-slate-200">{{ $stateLabel }}</td>
+                            <td class="text-right">
+                                <button type="button" data-fleet-manage class="inline-flex h-6 items-center rounded-full border border-slate-700 px-2.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800" @click.stop="openMenu(@js($menu), $event)">Gestionar</button>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-4 py-8 text-center text-slate-500">Sin vehículos registrados.</td></tr>
+                        <tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Sin vehículos registrados.</td></tr>
                     @endforelse
+                    @if ($vehicles->isNotEmpty())
+                        <tr x-show="total > 0 && visible === 0" x-cloak>
+                            <td colspan="8" class="px-4 py-6 text-center text-slate-500">Sin coincidencias.</td>
+                        </tr>
+                    @endif
                 </tbody>
             </table>
+        </div>
+
+        <template x-teleport="body">
+            <div
+                x-show="menu"
+                x-cloak
+                data-fleet-menu
+                class="fixed z-[70] w-40 rounded-lg border border-slate-700 bg-slate-900 py-1 text-left shadow-xl"
+                :style="menuStyle"
+                @click.outside="if (! $event.target.closest('[data-fleet-manage]')) menu = null"
+            >
+                <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="openHistory(menu.history_url)">Historial</button>
+                <template x-if="menu && ! menu.archived">
+                    <div>
+                        <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="openEdit(menu.edit)">Editar</button>
+                        <template x-if="menu.has_registry && menu.active">
+                            <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800" @click="ask('Desactivar vehículo', 'El vehículo dejará de estar disponible para abrir turno.', menu.deactivate_url)">Desactivar</button>
+                        </template>
+                        <template x-if="menu.has_registry && ! menu.active">
+                            <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-emerald-300 hover:bg-slate-800" @click="ask('Activar vehículo', 'El vehículo volverá a estar disponible para abrir turno.', menu.activate_url)">Activar</button>
+                        </template>
+                        <template x-if="menu.has_registry">
+                            <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-amber-300 hover:bg-slate-800" @click="ask('Archivar vehículo', 'El vehículo sale de la flota operativa. El historial de turnos se conserva.', menu.archive_url)">Archivar</button>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="menu && menu.archived && menu.has_registry">
+                    <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-emerald-300 hover:bg-slate-800" @click="ask('Desarchivar vehículo', 'El vehículo vuelve a la flota y queda activo.', menu.restore_url)">Desarchivar</button>
+                </template>
+                <template x-if="menu && menu.can_delete">
+                    <button type="button" class="block w-full px-3 py-1.5 text-left text-xs text-red-300 hover:bg-slate-800" @click="ask('Eliminar vehículo', 'Se elimina el registro porque no tiene turnos.', menu.destroy_url, 'DELETE')">Eliminar</button>
+                </template>
+            </div>
+        </template>
+
+        <div x-show="filtersOpen" x-cloak class="fixed inset-0 z-[85] flex items-start justify-center p-4 pt-24 sm:items-center sm:pt-4" @keydown.escape.window="filtersOpen = false">
+            <div class="absolute inset-0 bg-slate-950/70" @click="filtersOpen = false"></div>
+            <div class="relative w-full max-w-[22rem] rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
+                <p class="text-sm font-semibold text-white">Filtros</p>
+                <div class="mt-3 grid grid-cols-1 gap-3">
+                    <label class="block">
+                        <span class="text-xs text-slate-500">Tipo</span>
+                        <select x-model="draftType" class="{{ $selectClass }}">
+                            <option value="">Todos</option>
+                            <option value="carro">Carro</option>
+                            <option value="moto">Moto</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="text-xs text-slate-500">Dueño</span>
+                        <select x-model="draftOwner" class="{{ $selectClass }}">
+                            <option value="">Todos</option>
+                            <option value="company">Empresa</option>
+                            <option value="user">Usuario</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="text-xs text-slate-500">Estado</span>
+                        <select x-model="draftState" class="{{ $selectClass }}">
+                            <option value="">Todos</option>
+                            <option value="expired">Documentos vencidos</option>
+                            <option value="missing">Sin fecha</option>
+                            <option value="soon">Por vencer</option>
+                            <option value="ok">Al día</option>
+                            <option value="inactive">Inactivo</option>
+                            <option value="archived">Archivado</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button type="button" class="h-9 rounded-lg bg-slate-800 px-3 text-xs font-semibold text-slate-300" @click="clearFilters()">Limpiar</button>
+                    <button type="button" class="h-9 rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white" @click="applyFilters()">Aplicar</button>
+                </div>
+            </div>
         </div>
 
         <div x-show="createOpen" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" @click.self="createOpen = false">
@@ -300,9 +391,12 @@
                     <button type="button" class="text-xs text-slate-400 hover:text-white" @click="helpOpen = false">Cerrar</button>
                 </div>
                 <ul class="mt-3 list-disc space-y-2 pl-4 text-xs text-slate-300">
+                    <li>El buscador filtra al escribir por cualquier valor de la grilla.</li>
+                    <li>Filtros recorta por tipo, dueño y estado.</li>
                     <li>Los indicadores cuentan la flota que no está archivada.</li>
                     <li>Carros y motos salen del tipo registrado. Sin tipo no suma en esas dos cifras.</li>
-                    <li>La fila se pinta según el estado: al día, por vencer o sin fecha, documentos vencidos, inactivo o archivado.</li>
+                    <li>La fila se pinta según el estado y la grilla pone primero lo más grave.</li>
+                    <li>Si hay más filas de las que caben en la pantalla, la grilla hace scroll interno.</li>
                     <li>Desactivar deja el vehículo fuera del alta de turno. Archivar lo saca de la flota y conserva los turnos.</li>
                     <li>Eliminar solo aparece si el vehículo no tiene turnos.</li>
                     <li>El dueño, empresa o usuario, solo lo cambia un administrador o quien tenga Supervisión en Gestionar.</li>

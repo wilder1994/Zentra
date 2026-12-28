@@ -14,6 +14,7 @@ use App\Services\Company\SaveSupervisorFleetVehicleService;
 use App\Services\Company\SupervisorFleetVehicleAccess;
 use App\Support\Platform\ActingCompanyResolver;
 use App\Support\Supervision\SupervisorFleetDocumentStatus;
+use App\Support\Supervision\SupervisorFleetVehicleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -47,7 +48,14 @@ final class SupervisorFleetVehicleController extends Controller
                 $vehicle->setAttribute('document_status', SupervisorFleetDocumentStatus::forVehicle($vehicle));
 
                 return $vehicle;
-            });
+            })
+            ->sort(function (SupervisorFleetVehicle $left, SupervisorFleetVehicle $right): int {
+                $rank = SupervisorFleetVehicleRegistry::rank(SupervisorFleetVehicleRegistry::stateKey($left))
+                    <=> SupervisorFleetVehicleRegistry::rank(SupervisorFleetVehicleRegistry::stateKey($right));
+
+                return $rank !== 0 ? $rank : strcasecmp((string) $left->plate, (string) $right->plate);
+            })
+            ->values();
 
         $fleet = $vehicles->filter(fn (SupervisorFleetVehicle $vehicle) => ! $vehicle->isArchived());
 

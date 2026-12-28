@@ -155,13 +155,24 @@ final class SupervisorFleetVehicleManagementTest extends TestCase
             'technical_review_expires_at' => now()->addDays(5)->toDateString(),
         ]);
 
+        SupervisorFleetVehicle::query()->create([
+            'security_company_id' => $admin->security_company_id,
+            'plate' => 'ZZZ999',
+            'brand' => 'Honda',
+            'soat_expires_at' => now()->addYear()->toDateString(),
+            'technical_review_expires_at' => now()->addYear()->toDateString(),
+        ]);
+
         $this->actingAs($admin)
             ->get(route('company.supervision.vehicles.index'))
             ->assertOk()
             ->assertSee('Registro de vehículos')
             ->assertSee('ADM001')
             ->assertSee('Documentos vencidos')
-            ->assertSee('Alta de vehículo');
+            ->assertSee('Alta de vehículo')
+            ->assertSee('Filtros')
+            ->assertSee('Buscar placa, dueño, fecha, estado')
+            ->assertSeeInOrder(['ADM001', 'ZZZ999']);
     }
 
     public function test_vehicle_expiry_dates_require_pdf_evidence(): void
