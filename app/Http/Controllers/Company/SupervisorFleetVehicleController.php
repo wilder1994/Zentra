@@ -38,6 +38,7 @@ final class SupervisorFleetVehicleController extends Controller
         $companyId = app(ActingCompanyResolver::class)->requireId($request->user());
         $hasRegistry = Schema::hasColumn('supervisor_fleet_vehicles', 'is_active')
             && Schema::hasColumn('supervisor_fleet_vehicles', 'archived_at');
+        $view = $request->string('view')->toString() === 'archived' ? 'archived' : 'fleet';
 
         $vehicles = SupervisorFleetVehicle::query()
             ->where('security_company_id', $companyId)
@@ -59,6 +60,11 @@ final class SupervisorFleetVehicleController extends Controller
             ->values();
 
         $fleet = $vehicles->filter(fn (SupervisorFleetVehicle $vehicle) => ! $vehicle->isArchived());
+        $listed = $vehicles
+            ->filter(fn (SupervisorFleetVehicle $vehicle) => $view === 'archived'
+                ? $vehicle->isArchived()
+                : ! $vehicle->isArchived())
+            ->values();
 
         $kpis = [
             'total' => $fleet->count(),
@@ -76,11 +82,32 @@ final class SupervisorFleetVehicleController extends Controller
         $owners = User::query()
             ->where('security_company_id', $companyId)
             ->where('is_active', true)
+            ->role('supervisor')
             ->orderBy('name')
-            ->get(['id', 'name', 'username']);
+            ->get(['id', 'name', 'username', 'document_number']);
+
+        $currentOwnerIds = $vehicles
+            ->filter(fn (SupervisorFleetVehicle $vehicle) => $vehicle->owner_type === SupervisorFleetOwnerType::User)
+            ->pluck('owner_id')
+            ->filter()
+            ->unique()
+            ->diff($owners->pluck('id'));
+
+        if ($currentOwnerIds->isNotEmpty()) {
+            $owners = $owners
+                ->concat(
+                    User::query()
+                        ->where('security_company_id', $companyId)
+                        ->whereIn('id', $currentOwnerIds)
+                        ->get(['id', 'name', 'username', 'document_number'])
+                )
+                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
+        }
 
         return view('modules.company.supervision.vehicles', [
-            'vehicles' => $vehicles,
+            'vehicles' => $listed,
+            'view' => $view,
             'kpis' => $kpis,
             'owners' => $owners,
             'ownerTypes' => SupervisorFleetOwnerType::cases(),
@@ -165,7 +192,9 @@ final class SupervisorFleetVehicleController extends Controller
             return redirect()->route('company.supervision.vehicles.index')->withErrors($exception->errors());
         }
 
-        return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo archivado.');
+        return redirect()
+            ->route('company.supervision.vehicles.index', ['view' => 'archived'])
+            ->with('success', 'Vehículo archivado.');
     }
 
     public function restore(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
@@ -252,6 +281,12 @@ final class SupervisorFleetVehicleController extends Controller
         if ($this->access->canAssignOwner($request->user())) {
             if ($creating && ! isset($data['owner_type'])) {
                 $data['owner_type'] = SupervisorFleetOwnerType::Company->value;
+            }
+
+            if (($data['owner_type'] ?? null) === SupervisorFleetOwnerType::User->value && empty($data['owner_id'])) {
+                throw ValidationException::withMessages([
+                    'owner_id' => 'Seleccione el usuario de campo dueño del vehículo.',
+                ]);
             }
 
             return $data;

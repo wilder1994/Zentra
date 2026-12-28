@@ -35,7 +35,7 @@ Oficios (no son un collage):
 
 Panel `/company/users`. **Crear y editar usan el mismo formulario** (`modules/company/users/partials/form.blade.php`). No se da acceso desde la ficha de Empleados.
 
-**Listado:** pestañas **Activos | Desactivados** en el header (`x-slot:headerTabs`, igual que Ajustes). Sin título ni texto en el cuerpo. Misma fila: combobox de búsqueda + **+ Nuevo usuario**. El listado trae todos los usuarios de la pestaña. El combobox filtra al escribir, sin recargar, por nombre, usuario, correo, cédula, cargo, rol o cliente. Elegir una coincidencia abre la ficha.
+**Listado:** pestañas **Activos | Desactivados** en el header (`x-slot:headerTabs`, igual que Ajustes). Sin título ni texto en el cuerpo. Misma fila: buscador, **Filtros** y **+ Nuevo usuario**. El listado trae todos los usuarios de la pestaña. El buscador filtra la grilla al escribir, sin recargar y sin lista desplegable, por nombre, usuario, correo, cédula, cargo, rol o cliente. Filtros recorta por rol. Filas compactas, como el registro de vehículos.
 
 **Formulario:**
 
@@ -337,7 +337,7 @@ Usado en: signup paso 1, **Mis datos** (`/company/settings`), perfil/alta admin 
 | CRUD usuarios | `ManageScopedUserService` |
 | Grants colaborador | `ParseAccessGrants`, `SyncCollaboratorAccessService`, `GrantableModules` |
 | Roles / labels | `AssignableRoles` (`forCompanyActor` recorta `company-admin` al colaborador) |
-| Listado empresa | `UserRepository::listScoped()` (todas las filas de la pestaña; el combobox filtra en el navegador) |
+| Listado empresa | `UserRepository::listScoped()` (todas las filas de la pestaña; el buscador filtra la grilla en el navegador) |
 | Listado plataforma | `UserRepository::paginateScoped()` |
 
 Vistas empresa (crear = editar): `modules/company/users/partials/form.blade.php`. Foto: `x-client.member-photo-picker` (`name=avatar`). Cliente: `modules/client/users/partials/form.blade.php` (solo externos). Plataforma: `modules/shared/managed-user-form.blade.php`. Perfil: `modules/shared/company-profile-form.blade.php`. Asignación de instalaciones: `ClientUserInstallationAssignment`.

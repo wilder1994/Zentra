@@ -247,8 +247,33 @@ final class CompanyUserFromEmployeeTest extends TestCase
             ->assertOk()
             ->assertSee('extra.user.0001', false)
             ->assertSee('extra.user.0016', false)
-            ->assertSee('role="combobox"', false)
-            ->assertSee('Buscar nombre, usuario, rol, cliente', false);
+            ->assertDontSee('Archivados', false)
+            ->assertSee('Filtros', false)
+            ->assertSee('Buscar nombre, usuario, rol, cliente', false)
+            ->assertDontSee('role="listbox"', false);
+    }
+
+    public function test_inactive_tab_lists_deactivated_users(): void
+    {
+        $this->seedWithPilot();
+        $admin = $this->companyAdmin();
+        $user = User::query()->create([
+            'name' => 'Usuario Desactivado',
+            'username' => 'desactivado.0001',
+            'email' => 'desactivado@sj-seguridad.test',
+            'password' => 'Clave123!',
+            'security_company_id' => $admin->security_company_id,
+            'is_active' => false,
+            'must_change_password' => false,
+        ]);
+        $user->assignRole('supervisor');
+
+        $this->actingAs($admin)
+            ->get(route('company.users.index', ['status' => 'inactive']))
+            ->assertOk()
+            ->assertSee('desactivado.0001', false)
+            ->assertSee('Desactivados', false)
+            ->assertDontSee('Archivados', false);
     }
 
     public function test_cannot_deactivate_own_user(): void

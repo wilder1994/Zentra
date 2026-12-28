@@ -118,6 +118,7 @@ final class SaveSupervisorFleetVehicleService
                 (int) $vehicle->security_company_id,
                 $ownerType,
                 $data['owner_id'] ?? null,
+                $vehicle->owner_type === SupervisorFleetOwnerType::User ? (int) $vehicle->owner_id : null,
             );
         }
 
@@ -253,7 +254,7 @@ final class SaveSupervisorFleetVehicleService
         }
     }
 
-    private function resolveOwnerId(User $actor, int $companyId, SupervisorFleetOwnerType $ownerType, mixed $ownerId): int
+    private function resolveOwnerId(User $actor, int $companyId, SupervisorFleetOwnerType $ownerType, mixed $ownerId, ?int $currentOwnerId = null): int
     {
         if ($ownerType === SupervisorFleetOwnerType::Company) {
             return $companyId;
@@ -267,6 +268,12 @@ final class SaveSupervisorFleetVehicleService
         if ($owner === null) {
             throw ValidationException::withMessages([
                 'owner_id' => 'El usuario dueño no pertenece a esta empresa.',
+            ]);
+        }
+
+        if (! $owner->hasRole('supervisor') && (int) $owner->id !== (int) $currentOwnerId) {
+            throw ValidationException::withMessages([
+                'owner_id' => 'El dueño debe ser un usuario de campo.',
             ]);
         }
 

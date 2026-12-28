@@ -177,6 +177,7 @@ final class SupervisorFleetVehicleManagementTest extends TestCase
             ->assertSee('Documentos vencidos')
             ->assertSee('Alta de vehículo')
             ->assertSee('Filtros')
+            ->assertSee('Archivados')
             ->assertSee('Buscar placa, dueño, fecha, estado')
             ->assertSee('Modelo')
             ->assertSee('Cilindraje')
@@ -341,5 +342,82 @@ final class SupervisorFleetVehicleManagementTest extends TestCase
 
         $this->assertSame($review, $vehicle->fresh()->technical_review_expires_at?->toDateString());
         $this->assertSame(2, $vehicle->documents()->whereNotNull('pdf_path')->count());
+    }
+
+    public function test_owner_picker_lists_only_field_supervisors(): void
+    {
+        $this->seedWithPilot();
+        $admin = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+        $supervisor = $this->companySupervisor();
+
+        $html = $this->actingAs($admin)
+            ->get(route('company.supervision.vehicles.index'))
+            ->assertOk()
+            ->assertSee('Nombre o cédula', false)
+            ->getContent();
+
+        $this->assertStringContainsString($supervisor->username, $html);
+        $this->assertStringNotContainsString('integracion.local', $html);
+        $this->assertStringNotContainsString('santa librada', $html);
+
+        $this->actingAs($admin)
+            ->from(route('company.supervision.vehicles.index'))
+            ->post(route('company.supervision.vehicles.store'), [
+                'plate' => 'OWNADM',
+                'brand' => 'Yamaha',
+                'owner_type' => 'user',
+                'owner_id' => $admin->id,
+            ])
+            ->assertSessionHasErrors('owner_id');
+
+        $this->actingAs($admin)
+            ->post(route('company.supervision.vehicles.store'), [
+                'plate' => 'OWNSUP',
+                'brand' => 'Honda',
+                'owner_type' => 'user',
+                'owner_id' => $supervisor->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($supervisor->id, (int) SupervisorFleetVehicle::query()->where('plate', 'OWNSUP')->value('owner_id'));
+    }
+
+    public function test_archived_view_lists_only_archived_vehicles(): void
+    {
+        $this->seedWithPilot();
+        $admin = User::query()->where('email', 'empresa@sj-seguridad.test')->firstOrFail();
+        $active = SupervisorFleetVehicle::query()->create([
+            'security_company_id' => $admin->security_company_id,
+            'plate' => 'ACT001',
+            'brand' => 'Yamaha',
+        ]);
+        SupervisorFleetVehicle::query()->create([
+            'security_company_id' => $admin->security_company_id,
+            'plate' => 'ARC001',
+            'brand' => 'Honda',
+            'is_active' => false,
+            'archived_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('company.supervision.vehicles.index'))
+            ->assertOk()
+            ->assertSee('ACT001')
+            ->assertDontSee('ARC001')
+            ->assertSee('Archivados');
+
+        $this->actingAs($admin)
+            ->get(route('company.supervision.vehicles.index', ['view' => 'archived']))
+            ->assertOk()
+            ->assertSee('ARC001')
+            ->assertDontSee('ACT001')
+            ->assertSee('Buscar placa, dueño, fecha, estado')
+            ->assertSee('Filtros')
+            ->assertDontSee('Alta de vehículo');
+
+        $this->actingAs($admin)
+            ->from(route('company.supervision.vehicles.index'))
+            ->post(route('company.supervision.vehicles.archive', $active))
+            ->assertRedirect(route('company.supervision.vehicles.index', ['view' => 'archived']));
     }
 }

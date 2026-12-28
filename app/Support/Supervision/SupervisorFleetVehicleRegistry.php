@@ -13,6 +13,12 @@ final class SupervisorFleetVehicleRegistry
         if ($vehicle->isArchived()) {
             return 'archived';
         }
+
+        return self::filterKey($vehicle);
+    }
+
+    public static function filterKey(SupervisorFleetVehicle $vehicle): string
+    {
         if (! ($vehicle->is_active ?? true)) {
             return 'inactive';
         }

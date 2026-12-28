@@ -3,19 +3,26 @@ const fold = (text) => String(text || '')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-/** Listado de usuarios: combobox que filtra al escribir por cualquier valor, sin recargar. */
+/** Listado de usuarios: filtra la grilla al escribir, sin recargar ni taparla. */
 export function usersDirectory() {
     return {
         q: '',
-        open: false,
-        active: 0,
+        role: '',
+        draftRole: '',
+        filtersOpen: false,
         visible: 0,
         total: 0,
-        matches: [],
 
         init() {
             this.total = this.rows().length;
             this.apply();
+            this.fit();
+            this._onResize = () => this.fit();
+            window.addEventListener('resize', this._onResize);
+        },
+
+        destroy() {
+            window.removeEventListener('resize', this._onResize);
         },
 
         rows() {
@@ -26,59 +33,49 @@ export function usersDirectory() {
             return fold(this.q).trim().split(/\s+/).filter(Boolean);
         },
 
-        rowMatches(row, tokens) {
-            if (tokens.length === 0) {
-                return true;
-            }
-            const haystack = fold(row.getAttribute('data-search') || '');
-
-            return tokens.every((token) => haystack.includes(token));
-        },
-
         apply() {
             const tokens = this.tokens();
-            const matches = [];
             let visible = 0;
             this.rows().forEach((row) => {
-                const ok = this.rowMatches(row, tokens);
+                const haystack = fold(row.getAttribute('data-search') || '');
+                const ok = tokens.every((token) => haystack.includes(token))
+                    && (this.role === '' || row.getAttribute('data-role') === this.role);
                 row.classList.toggle('hidden', ! ok);
                 if (ok) {
                     visible += 1;
-                    matches.push({
-                        id: row.getAttribute('data-id') || '',
-                        label: row.getAttribute('data-label') || '',
-                        hint: row.getAttribute('data-hint') || '',
-                        url: row.getAttribute('data-url') || '',
-                    });
                 }
             });
             this.visible = visible;
-            this.matches = matches.slice(0, 40);
-            this.active = 0;
-            this.open = this.q.trim() !== '';
+            this.$nextTick(() => this.fit());
         },
 
-        move(step) {
-            if (! this.open) {
-                this.open = this.q.trim() !== '';
+        get filterCount() {
+            return this.role === '' ? 0 : 1;
+        },
+
+        showFilters() {
+            this.draftRole = this.role;
+            this.filtersOpen = true;
+        },
+
+        applyFilters() {
+            this.role = this.draftRole;
+            this.filtersOpen = false;
+            this.apply();
+        },
+
+        clearFilters() {
+            this.draftRole = '';
+        },
+
+        fit() {
+            const grid = this.$refs.grid;
+            if (! grid) {
                 return;
             }
-            const n = this.matches.length;
-            if (n > 0) {
-                this.active = (this.active + step + n) % n;
-            }
-        },
-
-        enter() {
-            if (this.open && this.matches[this.active]) {
-                this.pick(this.matches[this.active]);
-            }
-        },
-
-        pick(row) {
-            if (row?.url) {
-                window.location.href = row.url;
-            }
+            const top = grid.getBoundingClientRect().top;
+            const max = Math.max(168, Math.floor(window.innerHeight - top - 16));
+            grid.style.maxHeight = `${max}px`;
         },
     };
 }

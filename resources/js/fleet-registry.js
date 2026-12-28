@@ -36,6 +36,10 @@ export function fleetRegistry() {
         form: {},
         editUrl: '',
         editId: 0,
+        owners: [],
+        ownerQuery: '',
+        ownerOpen: false,
+        ownerActive: 0,
 
         boot(config) {
             this.createOpen = Boolean(config.createOpen);
@@ -43,6 +47,49 @@ export function fleetRegistry() {
             this.form = config.form || {};
             this.editUrl = config.editUrl || '';
             this.editId = Number(config.editId || 0);
+            this.owners = Array.isArray(config.owners) ? config.owners : [];
+            this.syncOwnerQuery();
+        },
+
+        get ownerMatches() {
+            const tokens = this.fold(this.ownerQuery).trim().split(/\s+/).filter(Boolean);
+            return this.owners.filter((owner) => {
+                if (tokens.length === 0) {
+                    return true;
+                }
+                const haystack = this.fold([owner.name, owner.username, owner.document_number].filter(Boolean).join(' '));
+
+                return tokens.every((token) => haystack.includes(token));
+            }).slice(0, 40);
+        },
+
+        openOwnerList() {
+            this.ownerOpen = true;
+            this.ownerActive = 0;
+        },
+
+        moveOwner(step) {
+            this.openOwnerList();
+            const n = this.ownerMatches.length;
+            if (n > 0) {
+                this.ownerActive = (this.ownerActive + step + n) % n;
+            }
+        },
+
+        pickOwner(owner) {
+            if (! owner) {
+                return;
+            }
+            this.form.owner_id = String(owner.id);
+            this.ownerQuery = owner.name;
+            this.ownerOpen = false;
+        },
+
+        syncOwnerQuery() {
+            const current = this.owners.find((owner) => String(owner.id) === String(this.form.owner_id || ''));
+            this.ownerQuery = current ? current.name : '';
+            this.ownerOpen = false;
+            this.ownerActive = 0;
         },
 
         init() {
@@ -165,6 +212,7 @@ export function fleetRegistry() {
                 technical_review_expires_at: '',
             };
             this.createOpen = true;
+            this.syncOwnerQuery();
         },
 
         openEdit(vehicle) {
@@ -173,6 +221,7 @@ export function fleetRegistry() {
             this.editUrl = vehicle.update_url;
             this.editOpen = true;
             this.menu = null;
+            this.syncOwnerQuery();
         },
 
         async openHistory(url) {

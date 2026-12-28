@@ -64,6 +64,12 @@
             'form' => $blank,
             'editUrl' => $openEdit ? route('company.supervision.vehicles.update', $editId) : '',
             'editId' => $editId,
+            'owners' => $owners->map(fn ($owner) => [
+                'id' => (int) $owner->id,
+                'name' => (string) $owner->name,
+                'username' => (string) $owner->username,
+                'document_number' => (string) ($owner->document_number ?? ''),
+            ])->values(),
         ];
         $selectClass = 'mt-1 block h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white';
     @endphp
@@ -75,7 +81,11 @@
         x-on:keydown.escape.window="createOpen = false; editOpen = false; historyOpen = false; helpOpen = false; confirmOpen = false; filtersOpen = false; menu = null"
     >
         <div class="flex items-center gap-2">
+            @if ($view === 'archived')
+            <a href="{{ route('company.supervision.vehicles.index') }}" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 hover:bg-slate-800">Volver</a>
+            @else
             <a href="{{ auth()->user()?->can('company.supervision.view') ? route('company.supervision.index') : route('company.dashboard') }}" class="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-700 px-3 text-sm font-medium text-slate-200 hover:bg-slate-800">Volver</a>
+            @endif
             <input
                 type="search"
                 x-model="q"
@@ -98,7 +108,15 @@
                     x-text="filterCount"
                 ></span>
             </button>
-            @if ($canManage)
+            <a
+                href="{{ route('company.supervision.vehicles.index', ['view' => 'archived']) }}"
+                @class([
+                    'inline-flex h-9 shrink-0 items-center rounded-lg border px-3 text-sm font-medium',
+                    'border-indigo-500 bg-indigo-600/20 text-white' => $view === 'archived',
+                    'border-slate-700 text-slate-200 hover:bg-slate-800' => $view !== 'archived',
+                ])
+            >Archivados</a>
+            @if ($canManage && $view !== 'archived')
             <button type="button" class="inline-flex h-9 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-500 sm:px-4" @click="openCreate()">
                 <span class="sm:hidden">Alta</span>
                 <span class="hidden sm:inline">Alta de vehículo</span>
@@ -106,6 +124,7 @@
             @endif
         </div>
 
+        @if ($view !== 'archived')
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
             @foreach ([
                 ['Total', $kpis['total']],
@@ -121,6 +140,7 @@
                 </div>
             @endforeach
         </div>
+        @endif
 
         @if ($errors->any())
             <x-ui.field-error :messages="$errors->all()" />
@@ -146,6 +166,9 @@
                             $docs = $vehicle->documents->keyBy(fn ($doc) => $doc->kind->value);
                             $archived = $vehicle->isArchived();
                             $stateKey = \App\Support\Supervision\SupervisorFleetVehicleRegistry::stateKey($vehicle);
+                            $filterState = $view === 'archived'
+                                ? \App\Support\Supervision\SupervisorFleetVehicleRegistry::filterKey($vehicle)
+                                : $stateKey;
                             $stateLabel = \App\Support\Supervision\SupervisorFleetVehicleRegistry::stateLabel($stateKey);
                             $rowClass = match ($stateKey) {
                                 'archived' => 'bg-slate-900/40',
@@ -208,7 +231,7 @@
                             data-search="{{ $search }}"
                             data-type="{{ $vehicle->typeKey() }}"
                             data-owner="{{ $vehicle->owner_type?->value ?? 'company' }}"
-                            data-state="{{ $stateKey }}"
+                            data-state="{{ $filterState }}"
                             data-model="{{ $vehicle->model }}"
                             data-cc="{{ $vehicle->displacement_cc }}"
                             data-soat="{{ $vehicle->soat_expires_at?->toDateString() }}"
@@ -239,7 +262,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">Sin vehículos registrados.</td></tr>
+                        <tr><td colspan="8" class="px-4 py-6 text-center text-slate-500">{{ $view === 'archived' ? 'Sin vehículos archivados.' : 'Sin vehículos registrados.' }}</td></tr>
                     @endforelse
                     @if ($vehicles->isNotEmpty())
                         <tr x-show="total > 0 && visible === 0" x-cloak>
@@ -313,7 +336,6 @@
                             <option value="soon">Por vencer</option>
                             <option value="ok">Al día</option>
                             <option value="inactive">Inactivo</option>
-                            <option value="archived">Archivado</option>
                         </select>
                     </label>
                     <label class="block">
@@ -342,7 +364,7 @@
             </div>
         </div>
 
-        @if ($canManage)
+        @if ($canManage && $view !== 'archived')
         <div x-show="createOpen" x-cloak class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4" role="dialog" aria-modal="true" @click.self="createOpen = false">
             <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-xl" @click.outside="createOpen = false">
                 <div class="mb-3 flex items-center justify-between">
@@ -424,7 +446,8 @@
                     <li>Carros y motos salen del tipo registrado. Sin tipo no suma en esas dos cifras.</li>
                     <li>La fila se pinta según el estado y la grilla pone primero lo más grave.</li>
                     <li>Si hay más filas de las que caben en la pantalla, la grilla hace scroll interno.</li>
-                    <li>Desactivar deja el vehículo fuera del alta de turno. Archivar lo saca de la flota y conserva los turnos.</li>
+                    <li>Desactivar deja el vehículo fuera del alta de turno. Archivar lo saca de la flota y lo deja en Archivados. El historial de turnos se conserva.</li>
+                    <li>Archivados abre la grilla de vehículos archivados, con el mismo buscador y filtros.</li>
                     <li>Eliminar solo aparece si el vehículo no tiene turnos.</li>
                     <li>El dueño, empresa o usuario, solo lo cambia quien tenga Registro de vehículos en Gestionar.</li>
                     <li>Si cambia la fecha de SOAT o tecnomecánica, adjunte el PDF.</li>
