@@ -61,6 +61,9 @@ Definido 28 dic 2026. El código del panel ya puede publicarse sin esas columnas
 
 ## Hecho
 
+### 28 dic 2026 · Grilla de vehículos: buscador, filtros y scroll
+Commit `c45deac`. En `/company/supervision/vehiculos` el buscador filtra al escribir sin recargar. Filtros en la misma fila que Volver y Alta. Filas compactas, orden por gravedad, bordes rectos y scroll interno según el alto de la pantalla.
+
 ### 28 dic 2026 · Registro de vehículos, soporte y menú de plataforma
 Commit `71e7196`. Panel `/company/supervision/vehiculos` con Volver, KPIs, grilla, Gestionar, historial y Ayuda. El súper admin en sesión de soporte puede gestionar la flota de la empresa activa. En `/admin` la hamburguesa abre el menú por debajo de 1024 px. La migración de estado del vehículo queda en Abiertos 9.
 
