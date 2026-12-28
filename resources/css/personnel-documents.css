@@ -304,29 +304,102 @@ html[data-theme="light"] .folder-search.is-toolbar::placeholder {
     opacity: 0.85;
 }
 
-html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card, .folder-card) .text-white,
-html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card) .text-slate-100 {
-    color: #f8fafc !important;
+html[data-theme="light"] .personnel-docs .folder-card,
+html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card, .load-block-card) {
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+    color: var(--ui-text);
 }
-html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card, .folder-card) :is(.text-slate-200, .text-slate-300) {
-    color: #cbd5e1 !important;
+html[data-theme="light"] .personnel-docs .folder-card .text-white,
+html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card) .text-white,
+html[data-theme="light"] .drop-card-title,
+html[data-theme="light"] .folder-modal-title,
+html[data-theme="light"] .expediente-file-name,
+html[data-theme="light"] .preview-bar {
+    color: var(--ui-text) !important;
 }
-html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card, .folder-card) :is(.text-slate-400, .text-slate-500, .text-slate-600) {
-    color: #94a3b8 !important;
+html[data-theme="light"] .personnel-docs .folder-card :is(.text-slate-400, .text-slate-500),
+html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600),
+html[data-theme="light"] .expediente-file-meta,
+html[data-theme="light"] .preview-status,
+html[data-theme="light"] .preview-zoom-label,
+html[data-theme="light"] #preview-page-label,
+html[data-theme="light"] .preview-thumb,
+html[data-theme="light"] .page-thumb-bar {
+    color: var(--ui-muted) !important;
+}
+html[data-theme="light"] .folder-link {
+    color: var(--ui-text-secondary);
+    border-color: var(--ui-border-strong);
+}
+html[data-theme="light"] .folder-link:hover {
+    background: var(--ui-surface-muted);
+    color: var(--ui-text);
+}
+html[data-theme="light"] .folder-link.is-danger {
+    color: var(--ui-danger);
+    border-color: color-mix(in srgb, var(--ui-danger) 45%, var(--ui-border));
+}
+html[data-theme="light"] :is(.folder-search, .combo-input, .combo-list) {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border-color: var(--ui-border-strong);
 }
 html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card) :is(input, select, textarea) {
-    background-color: #020617 !important;
-    color: #f8fafc !important;
-    border-color: #334155 !important;
+    background-color: var(--ui-surface) !important;
+    color: var(--ui-text) !important;
+    border-color: var(--ui-border-strong) !important;
 }
+html[data-theme="light"] :is(.folder-search, .combo-input)::placeholder,
 html[data-theme="light"] :is(.folder-frame, .upload-frame, .preview-frame, .expediente-modal-card) :is(input, select, textarea)::placeholder {
-    color: #64748b !important;
+    color: var(--ui-faint) !important;
+}
+html[data-theme="light"] :is(.preview-pages, .preview-stage, .page-thumb, .page-thumb-hit, .page-thumb-bar, .slice-row, .drop-card) {
+    background: var(--ui-surface-muted);
+    border-color: var(--ui-border);
+}
+html[data-theme="light"] .preview-burger {
+    color: var(--ui-muted);
+    border-color: var(--ui-border-strong);
+}
+html[data-theme="light"] .preview-burger[aria-pressed="true"] {
+    color: var(--ui-text);
+}
+html[data-theme="light"] .combo-option {
+    color: var(--ui-text);
+}
+html[data-theme="light"] .combo-option:hover,
+html[data-theme="light"] .combo-option.is-on {
+    background: var(--ui-surface-muted);
+    color: var(--ui-text);
+}
+html[data-theme="light"] .expediente-file {
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+    color: var(--ui-text);
+}
+html[data-theme="light"] .expediente-file:hover {
+    background: var(--ui-surface-muted);
+    border-color: var(--ui-border-strong);
+}
+html[data-theme="light"] .expediente-modal-bar,
+html[data-theme="light"] .expediente-type-row,
+html[data-theme="light"] .folder-doc-row,
+html[data-theme="light"] .expediente-tree-file,
+html[data-theme="light"] .preview-bar,
+html[data-theme="light"] .preview-pages {
+    border-color: var(--ui-border);
 }
 html[data-theme="light"] .expediente-tree-folder {
-    color: #12211d;
+    color: var(--ui-text);
 }
-html[data-theme="light"] .personnel-docs .expediente-tree-file .text-white {
-    color: #12211d !important;
+html[data-theme="light"] .personnel-docs .expediente-tree-file .text-white,
+html[data-theme="light"] .folder-doc-row .text-white {
+    color: var(--ui-text) !important;
+}
+html[data-theme="light"] .load-block-bar,
+html[data-theme="light"] .index-load-track {
+    background: var(--ui-border);
 }
 
 .folder-doc-actions {

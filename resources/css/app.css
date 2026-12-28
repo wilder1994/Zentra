@@ -92,6 +92,16 @@
 .admin-header-tab.is-active::after {
     background: var(--admin-tab-bg-active);
 }
+html[data-theme="light"] .admin-header-tab {
+    --admin-tab-border: var(--ui-border-strong);
+    --admin-tab-bg: var(--ui-surface-muted);
+    --admin-tab-bg-active: var(--ui-surface);
+    --admin-tab-bg-hover: var(--ui-surface);
+    color: var(--ui-text-secondary);
+}
+html[data-theme="light"] .admin-header-tab.is-active {
+    color: var(--ui-text);
+}
 
 .api-manual { font-size: 0.875rem; line-height: 1.6; color: #cbd5e1; }
 .api-manual h2 { margin: 1.25rem 0 0.4rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #c4b5fd; }
@@ -452,6 +462,16 @@ html[data-theme="light"] .admin-enter-btn:hover {
 .risk-sheet-sky thead th { background: #082f49; color: #bae6fd; border-bottom-color: #38bdf8; border-right-color: #0c4a6e; }
 
 html[data-theme="light"] .risk-sheet { color: #0f172a; background: #fff; }
+html[data-theme="light"] .risk-sheet thead th {
+    background: #e4efe9;
+    color: #12211d;
+    border-bottom-color: #9bb5ad;
+    border-right-color: #c5d6d0;
+}
+html[data-theme="light"] .risk-sheet-amber thead th { background: #fef3c7; color: #78350f; border-bottom-color: #d97706; border-right-color: #fde68a; }
+html[data-theme="light"] .risk-sheet-teal thead th { background: #ccfbf1; color: #115e59; border-bottom-color: #0f766e; border-right-color: #99f6e4; }
+html[data-theme="light"] .risk-sheet-sky thead th { background: #e0f2fe; color: #075985; border-bottom-color: #0284c7; border-right-color: #bae6fd; }
+html[data-theme="light"] .risk-sheet-violet thead th { background: #ede9fe; color: #5b21b6; border-bottom-color: #7c3aed; border-right-color: #ddd6fe; }
 html[data-theme="light"] .risk-sheet tbody td { background: #fff; border-color: #e2e8f0; color: #0f172a; }
 html[data-theme="light"] .risk-sheet tbody tr:nth-child(even) td { background: #f8fafc; }
 html[data-theme="light"] .risk-sheet tr.tone-indigo td:first-child { color: #3730a3; }

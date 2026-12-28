@@ -109,7 +109,7 @@ Fuente: **Figtree** (`font-sans`). Base operativa: **14px** (`text-sm`).
 
 Claro: mate verdoso, fondo en degradado suave. Datos, KPIs y cards (incl. `.company-cc-card`) sobre `--ui-surface`. Chart.js toma ticks/grid de `ZentraTheme.chartPalette()`.
 
-En claro, `.text-white` y los slate se remapean a tinta oscura. Las superficies que siguen oscuras (tarjetas del hub de Ajustes con degradado `from-slate-900`, modal de tipos del expediente, carpetas y modales de Documentos) conservan texto claro. La barra de búsqueda de la carpeta del empleado pasa a superficie clara. En las tablas de Riesgos, los códigos de color y los enlaces Guardar/Eliminar pasan a tinta oscura; `.text-teal-200` (Comunas/Veredas) se remapea al acento.
+En claro, `.text-white` y los slate se remapean a tinta oscura. Las tarjetas del hub, el pulso y las pastillas de Mi empresa, las carpetas y modales de Documentos, las filas y el modal de tipos del expediente, las pestañas y las cabeceras de las tablas de Riesgos pasan a superficie clara con tinta oscura. En esas tablas, los códigos de color y los enlaces Guardar/Eliminar también usan tinta oscura; `.text-teal-200` (Comunas/Veredas) se remapea al acento. Los botones de color saturado (Pánico, Satélite, Guardar teal, pastillas de instalación) conservan tinta clara. El menú Crear de la instalación pasa a superficie clara.
 
 Chips: `.ui-chip` / `.ui-chip-link` (+ `success|caution|warning|danger`). En claro, badges `*-900/30` + `*-300` se remapean a esos tokens para no verse opacos.
 
@@ -385,4 +385,4 @@ focus:border-violet-500 focus:ring-1 focus:ring-violet-500/30
 
 ---
 
-*Última actualización: 28 diciembre 2026 — contraste del tema claro en Ajustes, Documentos y Riesgos.*
+*Última actualización: 28 diciembre 2026 — el tema claro usa superficies claras y tinta legible en botones saturados, menús y fichas.*
