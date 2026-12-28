@@ -8,6 +8,7 @@ use App\Enums\SupervisorFleetDocumentKind;
 use App\Enums\SupervisorFleetOwnerType;
 use App\Http\Controllers\Controller;
 use App\Models\SupervisorFleetVehicle;
+use App\Models\SupervisorShift;
 use App\Models\User;
 use App\Services\Company\SaveSupervisorFleetVehicleService;
 use App\Services\Company\SupervisorFleetVehicleAccess;
@@ -17,7 +18,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -32,10 +35,12 @@ final class SupervisorFleetVehicleController extends Controller
     {
         abort_unless($request->user()?->can('company.supervision.view'), 403);
         $companyId = app(ActingCompanyResolver::class)->requireId($request->user());
+        $hasRegistry = Schema::hasColumn('supervisor_fleet_vehicles', 'displacement_cc');
 
         $vehicles = SupervisorFleetVehicle::query()
             ->where('security_company_id', $companyId)
             ->with(['ownerUser', 'documents'])
+            ->withCount('shifts')
             ->orderBy('plate')
             ->get()
             ->map(function (SupervisorFleetVehicle $vehicle) {
@@ -44,12 +49,20 @@ final class SupervisorFleetVehicleController extends Controller
                 return $vehicle;
             });
 
-        $alerts = $vehicles->filter(function (SupervisorFleetVehicle $vehicle) {
-            $status = $vehicle->getAttribute('document_status');
+        $fleet = $vehicles->filter(fn (SupervisorFleetVehicle $vehicle) => ! $vehicle->isArchived());
 
-            return ($status['blocked'] ?? false) || ($status['alert'] ?? false)
-                || collect($status['items'] ?? [])->contains(fn (array $item) => $item['state'] === 'missing');
-        })->values();
+        $kpis = [
+            'total' => $fleet->count(),
+            'cars' => $fleet->filter(fn (SupervisorFleetVehicle $vehicle) => $vehicle->typeKey() === 'carro')->count(),
+            'motos' => $fleet->filter(fn (SupervisorFleetVehicle $vehicle) => $vehicle->typeKey() === 'moto')->count(),
+            'company' => $fleet->filter(fn (SupervisorFleetVehicle $vehicle) => $vehicle->owner_type === SupervisorFleetOwnerType::Company)->count(),
+            'users' => $fleet->filter(fn (SupervisorFleetVehicle $vehicle) => $vehicle->owner_type === SupervisorFleetOwnerType::User)->count(),
+            'expired' => $fleet->filter(function (SupervisorFleetVehicle $vehicle) {
+                $status = $vehicle->getAttribute('document_status');
+
+                return (bool) ($status['blocked'] ?? false);
+            })->count(),
+        ];
 
         $owners = User::query()
             ->where('security_company_id', $companyId)
@@ -59,9 +72,11 @@ final class SupervisorFleetVehicleController extends Controller
 
         return view('modules.company.supervision.vehicles', [
             'vehicles' => $vehicles,
-            'alerts' => $alerts,
+            'kpis' => $kpis,
             'owners' => $owners,
             'ownerTypes' => SupervisorFleetOwnerType::cases(),
+            'canAssignOwner' => $this->access->canAssignOwner($request->user()),
+            'hasRegistry' => $hasRegistry,
         ]);
     }
 
@@ -70,6 +85,7 @@ final class SupervisorFleetVehicleController extends Controller
         abort_unless($request->user()?->can('company.supervision.view'), 403);
         $companyId = app(ActingCompanyResolver::class)->requireId($request->user());
         $data = $this->validated($request, true);
+        $data = $this->ownerPayload($request, $data, true);
 
         $this->vehicles->create($request->user(), $companyId, $data, $this->evidence($request));
 
@@ -80,9 +96,94 @@ final class SupervisorFleetVehicleController extends Controller
     {
         abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
         $data = $this->validated($request, false);
+        $data = $this->ownerPayload($request, $data, false);
         $this->vehicles->update($vehicle, $data, $request->user(), $this->evidence($request));
 
         return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo actualizado.');
+    }
+
+    public function history(Request $request, SupervisorFleetVehicle $vehicle): View
+    {
+        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+
+        $shifts = SupervisorShift::query()
+            ->where('supervisor_fleet_vehicle_id', $vehicle->id)
+            ->with('user:id,name')
+            ->orderByDesc('started_at')
+            ->limit(40)
+            ->get();
+
+        return view('modules.company.supervision.partials.vehicle-history', [
+            'vehicle' => $vehicle,
+            'shifts' => $shifts,
+        ]);
+    }
+
+    public function deactivate(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
+    {
+        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+
+        try {
+            $this->vehicles->setActive($vehicle, false);
+        } catch (ValidationException $exception) {
+            return redirect()->route('company.supervision.vehicles.index')->withErrors($exception->errors());
+        }
+
+        return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo desactivado.');
+    }
+
+    public function activate(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
+    {
+        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+
+        try {
+            $this->vehicles->setActive($vehicle, true);
+        } catch (ValidationException $exception) {
+            return redirect()->route('company.supervision.vehicles.index')->withErrors($exception->errors());
+        }
+
+        return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo activado.');
+    }
+
+    public function archive(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
+    {
+        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+
+        try {
+            $this->vehicles->archive($vehicle);
+        } catch (ValidationException $exception) {
+            return redirect()->route('company.supervision.vehicles.index')->withErrors($exception->errors());
+        }
+
+        return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo archivado.');
+    }
+
+    public function restore(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
+    {
+        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+
+        try {
+            $this->vehicles->restore($vehicle);
+        } catch (ValidationException $exception) {
+            return redirect()->route('company.supervision.vehicles.index')->withErrors($exception->errors());
+        }
+
+        return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo desarchivado.');
+    }
+
+    public function destroy(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
+    {
+        abort_unless($this->access->adminCanManage($request->user(), $vehicle), 403);
+
+        try {
+            $this->vehicles->deleteIfUnused($vehicle);
+        } catch (ValidationException $exception) {
+            return redirect()
+                ->route('company.supervision.vehicles.index')
+                ->withErrors($exception->errors());
+        }
+
+        return redirect()->route('company.supervision.vehicles.index')->with('success', 'Vehículo eliminado.');
     }
 
     public function storeDocument(Request $request, SupervisorFleetVehicle $vehicle): RedirectResponse
@@ -132,6 +233,28 @@ final class SupervisorFleetVehicleController extends Controller
         return $evidence;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function ownerPayload(Request $request, array $data, bool $creating): array
+    {
+        if ($this->access->canAssignOwner($request->user())) {
+            if ($creating && ! isset($data['owner_type'])) {
+                $data['owner_type'] = SupervisorFleetOwnerType::Company->value;
+            }
+
+            return $data;
+        }
+
+        unset($data['owner_type'], $data['owner_id']);
+        if ($creating) {
+            $data['owner_type'] = SupervisorFleetOwnerType::Company->value;
+        }
+
+        return $data;
+    }
+
     /** @return array<string, mixed> */
     private function validated(Request $request, bool $creating): array
     {
@@ -140,17 +263,25 @@ final class SupervisorFleetVehicleController extends Controller
             'brand' => [$creating ? 'required' : 'sometimes', 'string', 'max:80'],
             'line' => ['nullable', 'string', 'max:80'],
             'model' => ['nullable', 'string', 'max:40'],
-            'type' => ['nullable', 'string', 'max:40'],
+            'type' => ['nullable', 'in:carro,moto'],
+            'displacement_cc' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'soat_expires_at' => ['nullable', 'date'],
             'technical_review_expires_at' => ['nullable', 'date'],
             'soat_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
             'technical_review_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            '_vehicle_id' => ['nullable', 'integer'],
         ];
-        if ($creating) {
-            $rules['owner_type'] = ['required', 'in:company,user'];
+        if ($this->access->canAssignOwner($request->user())) {
+            $rules['owner_type'] = [$creating ? 'required' : 'sometimes', 'in:company,user'];
             $rules['owner_id'] = ['nullable', 'integer'];
         }
 
-        return Arr::except($request->validate($rules), ['soat_pdf', 'technical_review_pdf']);
+        $request->merge([
+            'type' => $request->input('type') === '' ? null : $request->input('type'),
+            'displacement_cc' => $request->input('displacement_cc') === '' ? null : $request->input('displacement_cc'),
+            'owner_id' => $request->input('owner_id') === '' ? null : $request->input('owner_id'),
+        ]);
+
+        return Arr::except($request->validate($rules), ['soat_pdf', 'technical_review_pdf', '_vehicle_id']);
     }
 }

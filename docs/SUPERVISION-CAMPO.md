@@ -4,7 +4,7 @@ Zentra es la fuente de verdad. La PWA (`field-app/` y el host `zentra_supervisio
 
 No choca con: minuta de portería (`/access/supervision`), `SupervisorReview`, `PlatformDocument`, zonas/vehículos de Accesos, `locations` (accesos) ni correspondencia.
 
-**Última actualización:** 27 diciembre 2026
+**Última actualización:** 28 diciembre 2026
 
 Árbol del cliente (instalación → puesto): [`CLIENTES-Y-ESTRUCTURA.md`](CLIENTES-Y-ESTRUCTURA.md). La app **no** usa puntos de Accesos como puesto.
 
@@ -36,6 +36,8 @@ Si Zonas/Turnos/Modalidades/Preoperacional están vacíos, se siembran defaults 
 Flota: `supervisor_fleet_vehicles` (placa/marca la primera vez). **No** es `vehicles` de Accesos.
 
 **Dueño y documentos del vehículo (27 dic 2026):** `owner_type` = `company` (de la empresa) o `user` (de un supervisor), con `owner_id`. Al abrir turno el supervisor solo ve los de la empresa y los suyos. Panel `/company/supervision/vehiculos` («Registro de vehículos», `company.supervision.view`): alta y edición con vencimiento de SOAT y tecnomecánica. Aviso desde 30 días antes; vencido bloquea la apertura del turno con 422. En el panel, cambiar una fecha exige adjuntar el PDF (`supervisor_fleet_vehicle_documents`, `storage/app/supervision/{empresa}/fleet/{vehículo}`).
+
+**Registro de vehículos (28 dic 2026):** Volver a Supervisión, KPIs (Total, Carros, Motos, Empresa, Usuarios, Documentos vencidos), grilla y menú **Gestionar** (Historial, Editar, Desactivar, Archivar; Eliminar solo si no tiene turnos). Pestaña **Ayuda** al borde derecho. El súper admin en sesión de soporte gestiona la flota de la empresa activa (`ActingCompanyResolver`); sin esa sesión no entra a `/company`. `displacement_cc`, `is_active` y `archived_at` llegan con `2026_12_28_084000_supervisor_fleet_vehicle_registry_status.php`. Mientras falten esas columnas, el listado, el alta, la edición y el historial siguen; Desactivar y Archivar no se ofrecen.
 
 ---
 

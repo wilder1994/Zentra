@@ -560,7 +560,7 @@ Variantes de botón: `primary` (indigo), `secondary`, `success` (emerald), `plat
 
 | Elemento | Detalle |
 |----------|---------|
-| Layout | `resources/views/layouts/admin.blade.php` — shell `h-screen`; sidebar violet plegable en desktop; hamburguesa en móvil; pie (nombre + Cerrar sesión) siempre visible; nav con scroll interno |
+| Layout | `resources/views/layouts/admin.blade.php` — shell `h-screen`; sidebar violet plegable en desktop (flecha); en móvil hamburguesa + drawer; pie (nombre + Cerrar sesión) siempre visible; nav con scroll interno |
 | Dashboard | Mapa geográfico (Google Maps), KPIs, estado de cartera (6 segmentos), modalidad/cupo/ciclo, TOP 5 facturación, KPIs comerciales, tendencia MRR (Chart.js) |
 | Empresas | 3 KPIs: Riesgo (suspendidas/archivadas/eliminadas), Total empresas, Total conjuntos; tabla de cartera |
 | Analytics | `PlatformDashboardAnalytics` — agregación de métricas y marcadores del mapa |

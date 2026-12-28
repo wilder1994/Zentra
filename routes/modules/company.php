@@ -389,6 +389,30 @@ Route::middleware(['auth', 'password.changed', 'active', 'company', 'tenant.unsc
             ->middleware('permission:company.supervision.view')
             ->whereIn('kind', ['soat', 'technical_review'])
             ->name('supervision.vehicles.documents.show');
+        Route::get('/supervision/vehiculos/{vehicle}/historial', [SupervisorFleetVehicleController::class, 'history'])
+            ->middleware('permission:company.supervision.view')
+            ->whereNumber('vehicle')
+            ->name('supervision.vehicles.history');
+        Route::post('/supervision/vehiculos/{vehicle}/desactivar', [SupervisorFleetVehicleController::class, 'deactivate'])
+            ->middleware('permission:company.supervision.view')
+            ->whereNumber('vehicle')
+            ->name('supervision.vehicles.deactivate');
+        Route::post('/supervision/vehiculos/{vehicle}/activar', [SupervisorFleetVehicleController::class, 'activate'])
+            ->middleware('permission:company.supervision.view')
+            ->whereNumber('vehicle')
+            ->name('supervision.vehicles.activate');
+        Route::post('/supervision/vehiculos/{vehicle}/archivar', [SupervisorFleetVehicleController::class, 'archive'])
+            ->middleware('permission:company.supervision.view')
+            ->whereNumber('vehicle')
+            ->name('supervision.vehicles.archive');
+        Route::post('/supervision/vehiculos/{vehicle}/desarchivar', [SupervisorFleetVehicleController::class, 'restore'])
+            ->middleware('permission:company.supervision.view')
+            ->whereNumber('vehicle')
+            ->name('supervision.vehicles.restore');
+        Route::delete('/supervision/vehiculos/{vehicle}', [SupervisorFleetVehicleController::class, 'destroy'])
+            ->middleware('permission:company.supervision.view')
+            ->whereNumber('vehicle')
+            ->name('supervision.vehicles.destroy');
         Route::get('/supervision/live.json', [SupervisionMapController::class, 'liveFeed'])
             ->middleware('permission:company.supervision.view')
             ->name('supervision.live-feed');

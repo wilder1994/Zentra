@@ -2,6 +2,8 @@
 
 **Última actualización:** 28 diciembre 2026
 
+Corte 28 dic 2026 (registro de vehículos, soporte y menú plataforma): **sin migrate** y sin seeder. Pull + `npm ci && npm run build` en el VPS + `route:cache` + `view:cache`. El panel `/company/supervision/vehiculos` lista, da de alta, edita y muestra historial aunque falten `displacement_cc`, `is_active` y `archived_at`. Desactivar y Archivar esperan `2026_12_28_084000_supervisor_fleet_vehicle_registry_status.php`. El súper admin en soporte ya puede gestionar esa flota. En `/admin`, por debajo de 1024 px, la hamburguesa abre el menú. Siguen pendientes `2026_12_20_233000_create_api_key_pickups_table` y esa migración de vehículos.
+
 Corte 28 dic 2026 (APK Supervisión 2.13): **sin migrate**. Pull. Binario `public/downloads/zentra-supervision.apk` (versionCode 23), misma firma que el 2.12 y mismo contenido que la PWA `zentra-sup-v72`. El commit `89a850d` se desplegó el 28 dic con sus tres migraciones (`migrate --force --path` de cada una). Respaldo selectivo en `/root/zentra-deploy-2026-12-28`. Sigue pendiente `2026_12_20_233000_create_api_key_pickups_table`, que ya estaba sin aplicar.
 
 Corte 27 dic 2026 (sesión tras suspensión, flota de vehículos e inicio del supervisor con mapa): **con migrate**, sin seeder. Pull + `npm ci && npm run build` en el VPS (panel de vehículos) + `migrate --force` + `config:cache` + `route:cache` + `view:cache` + `queue:restart`.

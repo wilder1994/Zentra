@@ -22,6 +22,9 @@ final class SupervisorFleetVehicle extends Model
         'model',
         'color',
         'type',
+        'displacement_cc',
+        'is_active',
+        'archived_at',
         'soat_expires_at',
         'technical_review_expires_at',
         'last_km',
@@ -44,6 +47,9 @@ final class SupervisorFleetVehicle extends Model
         return [
             'owner_type' => SupervisorFleetOwnerType::class,
             'owner_id' => 'integer',
+            'displacement_cc' => 'integer',
+            'is_active' => 'boolean',
+            'archived_at' => 'datetime',
             'soat_expires_at' => 'date',
             'technical_review_expires_at' => 'date',
             'last_km' => 'integer',
@@ -68,6 +74,27 @@ final class SupervisorFleetVehicle extends Model
     public function shifts(): HasMany
     {
         return $this->hasMany(SupervisorShift::class);
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    public function isOperational(): bool
+    {
+        return ! $this->isArchived() && ($this->is_active ?? true);
+    }
+
+    public function typeKey(): string
+    {
+        $type = mb_strtolower(trim((string) $this->type));
+
+        return match (true) {
+            in_array($type, ['moto', 'motocicleta', 'motorcycle'], true) => 'moto',
+            in_array($type, ['carro', 'car', 'auto', 'automovil', 'automóvil'], true) => 'carro',
+            default => '',
+        };
     }
 
     public function ownerLabel(): string

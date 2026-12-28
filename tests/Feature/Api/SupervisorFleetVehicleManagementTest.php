@@ -160,8 +160,8 @@ final class SupervisorFleetVehicleManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Registro de vehículos')
             ->assertSee('ADM001')
-            ->assertSee('Alertas de documentos')
-            ->assertSee('vencido');
+            ->assertSee('Documentos vencidos')
+            ->assertSee('Alta de vehículo');
     }
 
     public function test_vehicle_expiry_dates_require_pdf_evidence(): void

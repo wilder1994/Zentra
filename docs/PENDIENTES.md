@@ -56,7 +56,13 @@ Definido 15 oct 2026. Código: `app/Services/Personnel/PilaPlanillaClipper.php`.
 ### 8. Migración `api_key_pickups` sin aplicar en el VPS
 Detectado 28 dic 2026. `database/migrations/2026_12_20_233000_create_api_key_pickups_table.php` crea `api_key_pickups` y agrega `api_integration_keys.visible_to_company`. Falta confirmar si se aplica.
 
+### 9. Registro de vehículos: migración nueva sin aplicar en el VPS
+Definido 28 dic 2026. El código del panel ya puede publicarse sin esas columnas: listado, alta, edición e historial siguen. Falta aplicar `database/migrations/2026_12_28_084000_supervisor_fleet_vehicle_registry_status.php` (`displacement_cc`, `is_active`, `archived_at`) para cilindraje persistido, Desactivar y Archivar.
+
 ## Hecho
+
+### 28 dic 2026 · Registro de vehículos, soporte y menú de plataforma
+Panel `/company/supervision/vehiculos` con Volver, KPIs, grilla, Gestionar, historial y Ayuda. El súper admin en sesión de soporte puede gestionar la flota de la empresa activa. En `/admin` la hamburguesa abre el menú por debajo de 1024 px. La migración de estado del vehículo queda en Abiertos 9.
 
 ### 28 dic 2026 · Despliegue del corte del 27 dic y APK 2.13
 `89a850d` desplegado en el VPS con sus tres migraciones aditivas. APK 2.13 (versionCode 23) con el mismo contenido que la PWA `zentra-sup-v72`.

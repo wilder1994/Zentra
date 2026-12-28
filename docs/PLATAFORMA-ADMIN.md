@@ -2,7 +2,7 @@
 
 Documentación del panel `/admin`: dashboard operativo, ciclo comercial, archivo de cartera y retención legal de datos.
 
-**Última actualización:** 16 diciembre 2026
+**Última actualización:** 28 diciembre 2026
 
 Desde el 16 dic 2026 ese panel ya no se publica en Zentra. `routes/web.php` no carga `modules/admin.php` y `/admin` redirige a [https://wcodex.cloud](https://wcodex.cloud). Lo que sigue describe el módulo que queda en el código, no una ruta activa. Empresas, precios y personal de soporte se administran en el panel corporativo.
 
@@ -15,7 +15,7 @@ Desde el 16 dic 2026 ese panel ya no se publica en Zentra. `routes/web.php` no c
 | `/admin` | `super-admin` | `platform.dashboard`, `platform.companies.view`, `platform.companies.manage` |
 
 Layout: `resources/views/layouts/admin.blade.php` (acento **violet**).  
-Shell: altura de viewport fija (`h-screen`); nav del sidebar con scroll interno; pie (nombre + Cerrar sesión) anclado abajo; flecha a media altura para ocultar/mostrar el menú.  
+Shell: altura de viewport fija (`h-screen`); nav del sidebar con scroll interno; pie (nombre + Cerrar sesión) anclado abajo; flecha a media altura para ocultar/mostrar el menú en escritorio. Por debajo de 1024 px el menú queda en drawer y se abre con la hamburguesa de la cabecera (`partials.sidebar-hamburger`).  
 Nav: Dashboard, Empresas, **Comercial**, Precios, Documentos, Descargas, Ajustes.  
 **Comercial** (`/admin/comercial`): propuesta PDF, cotización PDF y presentación PPTX — [`COMERCIAL-DOCUMENTOS.md`](COMERCIAL-DOCUMENTOS.md).  
 Módulo Documentos (definición + v1 implementado; fases futuras §12): [`MODULO-DOCUMENTOS.md`](MODULO-DOCUMENTOS.md).  

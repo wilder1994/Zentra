@@ -13,6 +13,7 @@ use App\Support\Supervision\SupervisorFleetDocumentStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 final class SaveSupervisorFleetVehicleService
@@ -29,6 +30,7 @@ final class SaveSupervisorFleetVehicleService
      *     model?: string|null,
      *     color?: string|null,
      *     type?: string|null,
+     *     displacement_cc?: int|null,
      *     owner_type: string,
      *     owner_id?: int|null,
      *     soat_expires_at?: string|null,
@@ -57,7 +59,7 @@ final class SaveSupervisorFleetVehicleService
         }
 
         return DB::transaction(function () use ($actor, $companyId, $data, $evidence, $ownerType, $ownerId, $plate): SupervisorFleetVehicle {
-            $vehicle = SupervisorFleetVehicle::query()->create([
+            $payload = [
                 'security_company_id' => $companyId,
                 'registered_by_user_id' => $actor->id,
                 'owner_type' => $ownerType,
@@ -71,7 +73,15 @@ final class SaveSupervisorFleetVehicleService
                 'soat_expires_at' => $data['soat_expires_at'] ?? null,
                 'technical_review_expires_at' => $data['technical_review_expires_at'] ?? null,
                 'last_km' => 0,
-            ]);
+            ];
+            if (Schema::hasColumn('supervisor_fleet_vehicles', 'displacement_cc')) {
+                $payload['displacement_cc'] = $data['displacement_cc'] ?? null;
+            }
+            if (Schema::hasColumn('supervisor_fleet_vehicles', 'is_active')) {
+                $payload['is_active'] = true;
+            }
+
+            $vehicle = SupervisorFleetVehicle::query()->create($payload);
             $this->storeEvidence($vehicle, $actor, $evidence ?? []);
 
             return $vehicle;
@@ -86,6 +96,9 @@ final class SaveSupervisorFleetVehicleService
      *     model?: string|null,
      *     color?: string|null,
      *     type?: string|null,
+     *     displacement_cc?: int|null,
+     *     owner_type?: string,
+     *     owner_id?: int|null,
      *     soat_expires_at?: string|null,
      *     technical_review_expires_at?: string|null
      * }  $data
@@ -95,6 +108,17 @@ final class SaveSupervisorFleetVehicleService
     {
         if ($evidence !== null) {
             $this->assertEvidence($vehicle, $data, $evidence);
+        }
+
+        if ($actor !== null && isset($data['owner_type']) && $this->access->canAssignOwner($actor)) {
+            $ownerType = SupervisorFleetOwnerType::from($data['owner_type']);
+            $vehicle->owner_type = $ownerType;
+            $vehicle->owner_id = $this->resolveOwnerId(
+                $actor,
+                (int) $vehicle->security_company_id,
+                $ownerType,
+                $data['owner_id'] ?? null,
+            );
         }
 
         if (isset($data['plate'])) {
@@ -112,7 +136,11 @@ final class SaveSupervisorFleetVehicleService
             $vehicle->plate = $plate;
         }
 
-        foreach (['brand', 'line', 'model', 'color', 'type', 'soat_expires_at', 'technical_review_expires_at'] as $field) {
+        $fields = ['brand', 'line', 'model', 'color', 'type', 'soat_expires_at', 'technical_review_expires_at'];
+        if (Schema::hasColumn('supervisor_fleet_vehicles', 'displacement_cc')) {
+            $fields[] = 'displacement_cc';
+        }
+        foreach ($fields as $field) {
             if (array_key_exists($field, $data)) {
                 $vehicle->{$field} = $data[$field];
             }
@@ -159,6 +187,56 @@ final class SaveSupervisorFleetVehicleService
         return $document;
     }
 
+    public function setActive(SupervisorFleetVehicle $vehicle, bool $active): SupervisorFleetVehicle
+    {
+        $this->assertRegistryColumns();
+
+        if ($vehicle->isArchived()) {
+            throw ValidationException::withMessages([
+                'vehicle' => 'Desarchive el vehículo antes de cambiar su estado.',
+            ]);
+        }
+
+        $vehicle->is_active = $active;
+        $vehicle->save();
+
+        return $vehicle;
+    }
+
+    public function archive(SupervisorFleetVehicle $vehicle): SupervisorFleetVehicle
+    {
+        $this->assertRegistryColumns();
+
+        $vehicle->archived_at = now();
+        $vehicle->is_active = false;
+        $vehicle->save();
+
+        return $vehicle;
+    }
+
+    public function restore(SupervisorFleetVehicle $vehicle): SupervisorFleetVehicle
+    {
+        $this->assertRegistryColumns();
+
+        $vehicle->archived_at = null;
+        $vehicle->is_active = true;
+        $vehicle->save();
+
+        return $vehicle;
+    }
+
+    public function deleteIfUnused(SupervisorFleetVehicle $vehicle): void
+    {
+        if ($vehicle->shifts()->exists()) {
+            throw ValidationException::withMessages([
+                'vehicle' => 'Este vehículo tiene turnos. Archívelo en lugar de eliminarlo.',
+            ]);
+        }
+
+        $vehicle->documents()->delete();
+        $vehicle->delete();
+    }
+
     public function assertUsableForShift(User $user, SupervisorFleetVehicle $vehicle): void
     {
         if (! $this->access->supervisorCanUse($user, $vehicle)) {
@@ -192,7 +270,7 @@ final class SaveSupervisorFleetVehicleService
             ]);
         }
 
-        if (! $actor->can('company.supervision.view') && (int) $owner->id !== (int) $actor->id) {
+        if (! $this->access->canAssignOwner($actor) && (int) $owner->id !== (int) $actor->id) {
             throw ValidationException::withMessages([
                 'owner_id' => 'Solo puede registrar un vehículo a su nombre.',
             ]);
@@ -246,5 +324,19 @@ final class SaveSupervisorFleetVehicleService
                 ->where('kind', $kind)
                 ->update(['expires_at' => $vehicle->{$kind->dateColumn()}]);
         }
+    }
+
+    private function assertRegistryColumns(): void
+    {
+        if (
+            Schema::hasColumn('supervisor_fleet_vehicles', 'is_active')
+            && Schema::hasColumn('supervisor_fleet_vehicles', 'archived_at')
+        ) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'vehicle' => 'El estado del vehículo aún no está disponible en este entorno.',
+        ]);
     }
 }
